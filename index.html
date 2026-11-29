@@ -3169,7 +3169,7 @@ li { margin: 3px 0; }
 .sidebar.collapsed .ponto { position: absolute; top: 6px; right: 8px; margin: 0; }
 #app { max-width: calc(var(--size-content) + 64px); margin: 0 auto; padding: 32px 32px 64px; outline: none; }
 .aviso-armaz { padding-inline: 32px; }
-.app-main { min-height: 100vh; }
+.app-main { min-height: 100vh; overflow-x: clip; } /* a entrada da direita (#app.entra) não abre rolagem lateral */
 .app-main > #app { width: 100%; flex: 1 0 auto; } /* em coluna flex, margin auto encolheria o conteúdo */
 /* tela inicial (Empresas sem empresas): padrão Tela inicial do Grin, com o mesmo cabeçalho e as mesmas margens das outras telas */
 .start-screen .cab { margin-bottom: 0; }
@@ -3857,22 +3857,21 @@ tr.r-falha td { background: var(--crit-bg); }
 /* ===================== TRANSIÇÕES: as durações e curvas do Grin, só como resposta a uma ação; "reduzir movimento" desliga tudo (global do Grin) ===================== */
 @keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } /* o grin-rise, com o nome que o teste de transições lê */
 .surge { animation: grin-rise var(--dur) var(--ease); }
-#app.entra { animation: surgir var(--dur) var(--ease); }
-/* View Transitions (trocarSuave): o velho e o novo se cruzam; o mapa dos países voa do tamanho grande para o pequeno e volta */
-::view-transition-old(root) { animation-duration: var(--dur-fast); animation-timing-function: var(--ease); } /* o velho sai antes, para os textos não se sobreporem */
-::view-transition-new(root) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
-::view-transition-group(mapa-pais) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
-::view-transition-old(mapa-pais), ::view-transition-new(mapa-pais) { height: 100%; animation-duration: var(--dur-slow); }
-.mapa-pais { view-transition-name: mapa-pais; }
-/* os cartões novos entram um depois do outro */
-.pais-lista li, .comecos-met .comeco { animation: surgir var(--dur) var(--ease) both; }
-.pais-lista li:nth-child(2), .comecos-met .comeco:nth-child(2) { animation-delay: 30ms; }
-.pais-lista li:nth-child(3), .comecos-met .comeco:nth-child(3) { animation-delay: 60ms; }
-.pais-lista li:nth-child(4), .comecos-met .comeco:nth-child(4) { animation-delay: 90ms; }
-.pais-lista li:nth-child(5) { animation-delay: 120ms; }
-.pais-lista li:nth-child(6) { animation-delay: 150ms; }
-.pais-lista li:nth-child(7) { animation-delay: 180ms; }
-@media (prefers-reduced-motion: reduce) { .pais-lista li, .comecos-met .comeco { animation: none; } }
+/* troca de tela e de passo, fundido da direita para a esquerda: com View Transitions (trocarSuave), o conteúdo velho se apaga
+   indo um pouco para a esquerda enquanto o novo aparece vindo da direita, ao mesmo tempo. Sem a API, só a entrada (#app.entra).
+   A barra lateral fica parada: só o #app tem nome de transição. */
+@keyframes entra-dir { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes sai-esq { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-32px); } }
+#app.entra { animation: entra-dir 450ms cubic-bezier(.4, 0, .2, 1) both; }
+#app { view-transition-name: conteudo; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(conteudo) { animation: none; }
+::view-transition-old(conteudo) { animation: sai-esq 450ms cubic-bezier(.4, 0, .2, 1) both; }
+::view-transition-new(conteudo) { animation: entra-dir 450ms cubic-bezier(.4, 0, .2, 1) both; }
+/* o cabeçalho da tela não desliza: quando é o mesmo (Empresas → métodos), fica parado; quando muda, só se funde no lugar */
+#app > :is(.cab, .ws-cab):first-child, #app > .start-screen-body > .cab:first-child { view-transition-name: cabecalho; }
+::view-transition-group(cabecalho) { animation-duration: 450ms; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+::view-transition-old(cabecalho), ::view-transition-new(cabecalho) { animation-duration: 450ms; height: 100%; }
 /* janelinhas presas a um botão: entram e saem com um leve deslize */
 .menu-pop { opacity: 0; transform: translateY(4px) scale(.98); transform-origin: top left; pointer-events: none; transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .menu-pop.visivel { opacity: 1; transform: none; pointer-events: auto; }
@@ -3963,7 +3962,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.16.1';
+const VERSAO_APP = '4.17.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6343,7 +6342,7 @@ function render(rolarTopo = false) {
   fecharPop(); Grin.hideTip();
   app.innerHTML = t.render(UI.rota);
   // trocar de tela entra com uma transição curta; redesenhar a mesma tela não repete
-  if (rolarTopo && !reduzMov()) { app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra'); }
+  if (rolarTopo) animarEntrada();
   if (t.depois) t.depois(UI.rota);
   marcarIndice(); // índice do resultado, se a tela tiver um
   const tit = typeof t.titulo === 'function' ? t.titulo(UI.rota) : t.titulo;
@@ -6351,12 +6350,14 @@ function render(rolarTopo = false) {
   renderNav();
   if (rolarTopo) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
 }
-// troca de tela ou de passo com View Transitions: o conteúdo velho some enquanto o novo aparece, e o que tem o mesmo
-// view-transition-name (o mapa dos países) muda de lugar e de tamanho. Sem a API, o conteúdo novo só sobe (#app.entra).
-// Com menos animação pedida, troca direto. Devolve a promessa de quando o DOM novo já está na página.
+// troca de tela ou de passo: com View Transitions, fundido do velho com o novo, que vem da direita; sem a API, só a entrada (#app.entra).
+// Sem a API, só a entrada. Com menos animação pedida, troca direto. Devolve a promessa de quando o DOM novo já está na página.
+// UI.ultimaTroca diz qual das duas animou ('vt' ou 'entra'); dentro da View Transition a entrada do #app não roda, para não dobrar
+let emTroca = false;
+function animarEntrada() { const app = $('#app'); if (!app || reduzMov() || emTroca) return; app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra'); UI.ultimaTroca = 'entra'; }
 function trocarSuave(fn) {
-  if (reduzMov() || !document.startViewTransition) { fn(); return Promise.resolve(); }
-  return document.startViewTransition(fn).updateCallbackDone.catch(() => {});
+  if (reduzMov() || !document.startViewTransition) { fn(); animarEntrada(); return Promise.resolve(); }
+  return document.startViewTransition(() => { emTroca = true; try { fn(); } finally { emTroca = false; } UI.ultimaTroca = 'vt'; $('#app').classList.remove('entra'); }).updateCallbackDone.catch(() => {});
 }
 // redesenha a tela atual sem perder a posição da rolagem
 function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y); }

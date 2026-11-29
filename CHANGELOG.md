@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.17.0] - 2026-11-29
+
+### Alterado
+- **Transição em fundido, da direita para a esquerda.** Ao trocar de tela ou de passo, o conteúdo velho se apaga indo um pouco para a esquerda enquanto o novo aparece vindo da direita, ao mesmo tempo (0,45 s). O título da tela e a barra lateral ficam parados. Sai o mapa que encolhia até o cartão do país e a entrada dos cartões um a um. Sem View Transitions no navegador, só a entrada do conteúdo novo.
+
+### Corrigido
+- **Rolagem lateral durante a entrada.** A área principal corta o que passa da borda (`overflow-x: clip`).
+
 ## [4.16.1] - 2026-11-29
 
 ### Documentação

@@ -54,7 +54,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
   const d = await dialogo(p);
   check('Diálogo abre, sai com a classe de transição, fecha e só então responde', d.abriu && d.saiu && d.fechou && d.resp === 'ok', JSON.stringify(d));
   await p.ir('#/glossario');
-  check('Trocar de tela entra com uma transição curta', await p.evaluate(() => document.getElementById('app').classList.contains('entra') && getComputedStyle(document.getElementById('app')).animationName === 'surgir'));
+  check('Trocar de tela entra com uma transição curta, da direita para a esquerda', await p.evaluate(() => UI.ultimaTroca === 'vt' || (document.getElementById('app').classList.contains('entra') && getComputedStyle(document.getElementById('app')).animationName === 'entra-dir')));
   check('Campos mudam de cor aos poucos, não de repente', await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#gl-busca')).transitionDuration.split(',')[0]) > 0));
   await p.context().close();
 
