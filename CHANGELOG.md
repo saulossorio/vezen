@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.16.0] - 2026-11-29
+
+### Alterado
+- **Transições suaves.** Trocar de tela, escolher o país, trocar de país, escolher o método e voltar aos métodos usam View Transitions: a tela velha some enquanto a nova aparece, e o mapa grande dos países encolhe até o mapa pequeno do cartão (e volta). Os cartões de países e de métodos entram um depois do outro. Com menos animação pedida no sistema, tudo troca direto.
+
+### Corrigido
+- **Barra lateral piscava a cada troca.** Os nomes dos itens repetiam a entrada (grin-fade) toda vez que a tela era redesenhada; agora a barra só é redesenhada quando muda.
+- **Clique rápido durante a troca de tela.** Um segundo endereço pedido enquanto a tela trocava era ignorado; agora a tela segue para o último.
+
 ## [4.15.0] - 2026-11-29
 
 ### Alterado

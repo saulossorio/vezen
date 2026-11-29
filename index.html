@@ -3858,6 +3858,21 @@ tr.r-falha td { background: var(--crit-bg); }
 @keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } } /* o grin-rise, com o nome que o teste de transições lê */
 .surge { animation: grin-rise var(--dur) var(--ease); }
 #app.entra { animation: surgir var(--dur) var(--ease); }
+/* View Transitions (trocarSuave): o velho e o novo se cruzam; o mapa dos países voa do tamanho grande para o pequeno e volta */
+::view-transition-old(root) { animation-duration: var(--dur-fast); animation-timing-function: var(--ease); } /* o velho sai antes, para os textos não se sobreporem */
+::view-transition-new(root) { animation-duration: var(--dur); animation-timing-function: var(--ease); }
+::view-transition-group(mapa-pais) { animation-duration: var(--dur-slow); animation-timing-function: var(--ease); }
+::view-transition-old(mapa-pais), ::view-transition-new(mapa-pais) { height: 100%; animation-duration: var(--dur-slow); }
+.mapa-pais { view-transition-name: mapa-pais; }
+/* os cartões novos entram um depois do outro */
+.pais-lista li, .comecos-met .comeco { animation: surgir var(--dur) var(--ease) both; }
+.pais-lista li:nth-child(2), .comecos-met .comeco:nth-child(2) { animation-delay: 30ms; }
+.pais-lista li:nth-child(3), .comecos-met .comeco:nth-child(3) { animation-delay: 60ms; }
+.pais-lista li:nth-child(4), .comecos-met .comeco:nth-child(4) { animation-delay: 90ms; }
+.pais-lista li:nth-child(5) { animation-delay: 120ms; }
+.pais-lista li:nth-child(6) { animation-delay: 150ms; }
+.pais-lista li:nth-child(7) { animation-delay: 180ms; }
+@media (prefers-reduced-motion: reduce) { .pais-lista li, .comecos-met .comeco { animation: none; } }
 /* janelinhas presas a um botão: entram e saem com um leve deslize */
 .menu-pop { opacity: 0; transform: translateY(4px) scale(.98); transform-origin: top left; pointer-events: none; transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .menu-pop.visivel { opacity: 1; transform: none; pointer-events: auto; }
@@ -3948,7 +3963,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.15.0';
+const VERSAO_APP = '4.16.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6313,8 +6328,11 @@ async function aoMudarRota() {
     if (velha.tela !== nova.tela && TELAS[velha.tela] && TELAS[velha.tela].sair && !(await TELAS[velha.tela].sair(nova))) { history.replaceState(null, '', hashDe(velha)); return; }
     if (TELAS[nova.tela].entrar && (await TELAS[nova.tela].entrar(nova)) === false) { history.replaceState(null, '', hashDe(velha)); return; }
     UI.rota = lerRota();
-    render(true);
+    // a primeira tela, ao abrir a página, entra direto: não há tela velha para cruzar
+    if ($('#app').childElementCount) await trocarSuave(() => render(true)); else render(true);
   } finally { mudandoRota = false; }
+  // o endereço mudou de novo enquanto a tela trocava (clique rápido): vai para o último
+  if (hashDe(lerRota()) !== hashDe(UI.rota)) aoMudarRota();
 }
 // o país da tela: o da análise aberta; nas outras telas, o Brasil (cada empresa de outro país é calculada com comPais)
 function paisDaTela() { PAIS = CONFIG.paises[UI.rota.tela === 'analise' && UI.atual ? paisDe(UI.atual.dados) : 'BR']; }
@@ -6333,6 +6351,13 @@ function render(rolarTopo = false) {
   renderNav();
   if (rolarTopo) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
 }
+// troca de tela ou de passo com View Transitions: o conteúdo velho some enquanto o novo aparece, e o que tem o mesmo
+// view-transition-name (o mapa dos países) muda de lugar e de tamanho. Sem a API, o conteúdo novo só sobe (#app.entra).
+// Com menos animação pedida, troca direto. Devolve a promessa de quando o DOM novo já está na página.
+function trocarSuave(fn) {
+  if (reduzMov() || !document.startViewTransition) { fn(); return Promise.resolve(); }
+  return document.startViewTransition(fn).updateCallbackDone.catch(() => {});
+}
 // redesenha a tela atual sem perder a posição da rolagem
 function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
@@ -6342,21 +6367,23 @@ function renderNav() {
   const t = UI.rota.tela, cur = x => x ? ' aria-current="page"' : '';
   const a = UI.atual, nomeA = a ? (a.dados.nome.trim() || 'Nova análise') : '';
   // recolhida, o sidebar.js do Grin mostra só os ícones e põe o nome de cada item no tooltip
-  nav.innerHTML = `
+  // só redesenha o que mudou: redesenhar à toa repetiria a entrada dos nomes (grin-fade) a cada troca de tela
+  const poe = (el, h) => { if (el._ult !== h) { el.innerHTML = h; el._ult = h; } };
+  poe(nav, `
     <button type="button" class="lat-nova btn primary sidebar-action" data-acao="nova">${ico('mais')}<span class="rot label">Nova análise</span></button>
     <a class="lat-item nav-item" href="#/empresas"${cur(t === 'empresas')}>${ico('empresas')}<span class="rot label">Empresas</span><span class="lat-n nav-count">${S.empresas.length || ''}</span></a>
     ${a ? `<div class="nav-sub"><a class="lat-sub nav-item" href="#/analise/${encodeURIComponent(a.id)}"${cur(t === 'analise')} title="${esc(nomeA)}">${ico('analise')}<span class="rot label">${esc(nomeA)}</span>${UI.sujo ? '<i class="ponto dot warn" aria-label="alterações não salvas"></i>' : ''}</a></div>` : ''}
     <a class="lat-item nav-item" href="#/listas"${cur(t === 'listas')}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a>
     <div class="lat-sep nav-divider" role="separator"></div>
     <a class="lat-item nav-item" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
-    <a class="lat-item nav-item" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>`;
+    <a class="lat-item nav-item" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>`);
   const escuro = document.documentElement.dataset.tema === 'escuro', b = S.ultimoBackup, d = diasDesde(b);
   const pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b), atencao = S.empresas.length && (!b || d > 7 || pend);
-  $('#lat-pe').innerHTML = `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Nenhum backup exportado ainda'}</div>
+  poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Nenhum backup exportado ainda'}</div>
     <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>` : ''}
     <button type="button" class="lat-item nav-item small" data-popover="painel-ajuda" aria-expanded="false">${ico('ajuda')}<span class="rot label">Ajuda</span></button>
     <button type="button" class="lat-item nav-item small" data-theme-toggle>${ico(escuro ? 'sol' : 'lua')}<span class="rot label">${escuro ? 'Tema claro' : 'Tema escuro'}</span></button>
-    <button type="button" class="lat-item nav-item small" data-popover="aparencia" aria-expanded="false">${ico('ajustes')}<span class="rot label">Aparência</span></button>`;
+    <button type="button" class="lat-item nav-item small" data-popover="aparencia" aria-expanded="false">${ico('ajustes')}<span class="rot label">Aparência</span></button>`);
 }
 
 /* ---------- ações dos botões: cada tela registra as suas pelo nome usado em data-acao ---------- */
@@ -7874,11 +7901,11 @@ TELAS.analise = {
 acoes({
   'nova': () => novaAnalise(),
   'nova-modo': async b => { const p = UI.filtroPais; await novaAnalise(); UI.filtroPais = p; if (UI.atual.dados.modo === '') abrirComMetodo(b.dataset.v); },
-  'escolher-pais': b => { if (UI.filtroPais === b.dataset.p) return; UI.filtroPais = b.dataset.p; renderAqui(); const c = $('.comecos-met .comeco'); if (c) c.focus({ preventScroll: true }); },
-  'outro-pais': () => { UI.filtroPais = ''; renderAqui(); const c = $('.pais-lista .pais-op'); if (c) c.focus({ preventScroll: true }); },
-  'voltar-metodo': () => { UI.filtroPais = paisDe(UI.atual.dados); UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; navegar('#/analise/' + encodeURIComponent(UI.atual.id)); renderAqui(); },
+  'escolher-pais': b => { if (UI.filtroPais === b.dataset.p) return; const p = b.dataset.p; trocarSuave(() => { UI.filtroPais = p; renderAqui(); const c = $('.comecos-met .comeco'); if (c) c.focus({ preventScroll: true }); }); },
+  'outro-pais': () => trocarSuave(() => { UI.filtroPais = ''; renderAqui(); const c = $('.pais-lista .pais-op'); if (c) c.focus({ preventScroll: true }); }),
+  'voltar-metodo': () => trocarSuave(() => { UI.filtroPais = paisDe(UI.atual.dados); UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; history.replaceState(null, '', '#/analise/' + encodeURIComponent(UI.atual.id)); UI.rota = lerRota(); render(true); }),
   'pers-editar': () => { if (!UI.formDireta && !UI.formMinha) UI.formDireta = novoFormDireta(); renderAqui(); const s = $('#sec-pers'); if (s) { s.scrollIntoView({ block: 'start', behavior: reduzMov() ? 'auto' : 'smooth' }); const i = $('#sec-pers [data-dirl="0"][data-parte="p"]'); if (i) i.focus({ preventScroll: true }); } },
-  'escolher-modo': b => abrirComMetodo(b.dataset.v),
+  'escolher-modo': b => trocarSuave(() => abrirComMetodo(b.dataset.v)),
   'modelo': () => abrirEmpresaModelo(),
   'salvar': () => salvarEmpresa(),
   'descartar': () => descartar(),
