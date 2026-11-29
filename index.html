@@ -3927,7 +3927,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.10.1';
+const VERSAO_APP = '4.10.2';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4658,8 +4658,8 @@ CONFIG.paises.US = montarPais(CONFIG.paises.BR, {
   codigo: 'US', nome: 'Estados Unidos', locale: 'en-US', moeda: 'USD', simbolo: 'US$', nomeMoeda: 'Dólar americano (US$)', noPais: 'nos Estados Unidos', doPais: 'dos Estados Unidos',
   // as médias internacionais já são, na prática, americanas: fator 1, sem a mistura com as empresas brasileiras
   nivel: { kPais: 1.00, tiPib: 0.0596, sNivel: 0.10, sCapu: 0.20, anoBase: 2022 },
-  rpe: { tecnologia: 589000, servicos: 268000, saude: 157000, educacao: 145000, industria: 580000, comercio: 838000, logistica: 222000, outros: 375000 },
-  codAtiv: { tecnologia: 'NAICS 51', servicos: 'NAICS 54', saude: 'NAICS 62', educacao: 'NAICS 61', industria: 'NAICS 31 a 33', comercio: 'NAICS 42 e 44 a 45', logistica: 'NAICS 48 e 49', outros: 'todos os setores' },
+  rpe: { seguros: 1114000, tecnologia: 589000, servicos: 268000, saude: 157000, educacao: 145000, industria: 580000, comercio: 838000, logistica: 222000, outros: 375000 },
+  codAtiv: { seguros: 'NAICS 524', tecnologia: 'NAICS 51', servicos: 'NAICS 54', saude: 'NAICS 62', educacao: 'NAICS 61', industria: 'NAICS 31 a 33', comercio: 'NAICS 42 e 44 a 45', logistica: 'NAICS 48 e 49', outros: 'todos os setores' },
   fonteRpe: 'Census Bureau, SUSB 2022', rotRpe: 'todas as empresas',
   // receita por funcionário de cada faixa ÷ a de todas as empresas (US$ 375 mil): 5 a 9 pessoas 240; 10 a 99, 229 a 265; 100 a 499, 340; 500 ou mais, 450
   porte: [{ ate: 10, faixa: 'até 10', f1: 1, f2: 1, fr: 0.64 }, { ate: 50, faixa: '11 a 50', f1: 1, f2: 1, fr: 0.66 }, { ate: 250, faixa: '51 a 250', f1: 1, f2: 1, fr: 0.80 }, { ate: null, faixa: '251 ou mais', f1: 1, f2: 1, fr: 1.20 }],
@@ -4741,7 +4741,7 @@ CONFIG.paises.US = montarPais(CONFIG.paises.BR, {
     nivel: ['Os Estados Unidos têm fator 1: as medianas internacionais por setor (Avasant e Gartner) vêm de empresas dos EUA e do Canadá. A mediana geral da Avasant 2025 é 2,9% da receita.',
       'Conferência: o JPMorgan gasta cerca de 11% da receita em tecnologia, acima do nível da ferramenta para bancos, porque a mediana mistura bancos grandes e pequenos.'],
     atividades: 'Atividades (NAICS)',
-    rpeNotas: 'Receita por funcionário: Census Bureau, SUSB 2022. Comércio junta atacado e varejo. Bancos e seguros: digite a receita (FDIC, SEC); a receita do Census para finanças mistura juros brutos.',
+    rpeNotas: 'Receita por funcionário: Census Bureau, SUSB 2022. Comércio junta atacado e varejo. Seguros: seguradoras e corretoras (NAICS 524), com os prêmios como receita. Bancos: digite a receita (FDIC, SEC); a receita do Census para bancos é a de juros brutos.',
     cambio: '',
     etapas: [['Autorização', 'O valor que o Congresso autorizou gastar'], ['Compromisso', 'A reserva do valor antes do contrato'], ['Obrigação', 'O contrato ou pedido assinado: é a etapa usada como gasto do ano'], ['Desembolso', 'O pagamento feito']],
     limites: ['Identificação: o EIN só é público nas empresas listadas e nas sem fins lucrativos. Nome, estado, setor e funcionários são digitados; nas listadas, a SEC tem a receita e os funcionários.',

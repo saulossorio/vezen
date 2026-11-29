@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.10.2] - 2026-11-29
+
+### Adicionado
+- **Vezen US, seguros.** Receita por funcionário de seguradoras e corretoras: US$ 1,114 mi (Census Bureau, SUSB 2022, NAICS 524). Antes era preciso digitar a receita. Bancos continuam sem valor, porque a receita do Census para eles é a de juros brutos.
+
 ## [4.10.1] - 2026-11-29
 
 ### Corrigido
