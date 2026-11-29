@@ -1,0 +1,26 @@
+# Atualiza dados/cl/ (empresas do Chile por RUT, da nómina de empresas personas jurídicas do SII) no dia 5 de cada mês.
+# O SII publica um ano comercial novo por ano (por volta de novembro); nos outros meses o resultado é o mesmo e nada é publicado.
+# Também roda à mão, em Actions > Empresas do Chile (SII) > Run workflow.
+name: Empresas do Chile (SII)
+on:
+  schedule:
+    - cron: '0 10 5 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/empresas-cl.cjs
+      - name: Publicar se mudou
+        run: |
+          git add dados/cl
+          if git diff --cached --quiet; then echo "Sem mudança"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Empresas do Chile (SII) atualizadas"
+          git push

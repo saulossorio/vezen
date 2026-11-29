@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.12.0] - 2026-11-29
+
+### Adicionado
+- **Busca pelo RUT (Vezen CL).** A lupa no campo RUT preenche nome, região, segmento, natureza e funcionários pela nómina de empresas personas jurídicas do SII (ano comercial 2025, cerca de 526.000 empresas ativas), com o selo via RUT, e mostra a faixa de vendas. A nómina é compilada todo mês por uma tarefa do GitHub (`tools/empresas-cl.cjs`) em blocos de 10.000 RUTs, e o navegador baixa só o bloco do RUT buscado.
+
 ## [4.11.0] - 2026-11-29
 
 ### Adicionado

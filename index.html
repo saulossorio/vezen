@@ -3927,7 +3927,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.11.0';
+const VERSAO_APP = '4.12.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4442,6 +4442,7 @@ CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
 });
 
 CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
+  consulta: { rot: 'Buscar este RUT na nómina de empresas do SII', chave: v => { const t = String(v || '').toUpperCase().replace(/[^\dK]/g, ''); return t.length >= 8 ? String(+t.slice(0, -1)) : ''; }, fn: n => consultaRUT(n) },
   codigo: 'CL', nome: 'Chile', locale: 'es-CL', moeda: 'CLP', simbolo: 'CL$', nomeMoeda: 'Peso chileno (CL$)', noPais: 'no Chile', doPais: 'do Chile',
   // vendas por trabalhador em tempo integral (SII, ano comercial 2025, em UF) × UF média de 2025 (CL$ 39.157)
   nivel: { kPais: 0.67, tiPib: 0.0288, sNivel: 0.28, sCapu: 0.25, anoBase: 2025 },
@@ -4477,7 +4478,7 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
   id: { rot: 'RUT', ph: '76.123.456-7', max: 12,
     aviso(v) { const t = String(v || '').toUpperCase().replace(/[^\dK]/g, ''); if (!t) return ''; if (t.length < 8 || t.length > 9 || /K./.test(t)) return 'Formato de RUT não reconhecido: o número e o dígito verificador (0 a 9 ou K).';
       const r = dvMod11(t.slice(0, -1), [2, 3, 4, 5, 6, 7]), dv = 11 - r; return (dv === 11 ? '0' : dv === 10 ? 'K' : String(dv)) === t.slice(-1) ? '' : 'O dígito verificador do RUT não confere: confira.'; } },
-  ajuda: { cnpj: 'RUT da empresa, com o dígito verificador. A ferramenta confere o dígito; a nómina do SII mostra a faixa de vendas, a atividade, a região e os trabalhadores, que são digitados.',
+  ajuda: { cnpj: 'RUT da empresa, com o dígito verificador. Com o RUT conferido, a lupa fica verde. O clique preenche nome, região, segmento, natureza e funcionários pela nómina de empresas do SII e mostra a faixa de vendas.',
     contratos: 'Setor público: despesa de TI do ano na DIPRES, com a etapa. Prefira a devengada; orçada e comprometida baixam a confiança. Estatal: contratos de TI do ano.' },
   naturezas: natsPais('Bolsa de Santiago', 'Micro ou pequena (até 50 pessoas)', 'Setor público ou empresa estatal', 'Sem fins lucrativos (corporação, fundação)'),
   etapas: ETAPAS_DEVENGADO,
@@ -4510,13 +4511,13 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
     rpeNotas: 'Receita por funcionário: SII, vendas ÷ trabalhadores em tempo integral, ano comercial 2025, em UF × CL$ 39.157. Bancos e seguros: sem valor, porque as vendas do rubro financeiro no SII são cerca de 21 vezes os ingressos dos bancos; digite a receita (CMF).',
     cambio: 'Dólar observado do Banco Central do Chile no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
     etapas: [['Orçada', 'O valor da Lei de Orçamentos'], ['Comprometida', 'O contrato ou pedido feito com um fornecedor'], ['Devengada', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Paga', 'O pagamento feito']],
-    limites: ['Identificação: a ferramenta confere o dígito do RUT; nome, região, segmento e funcionários são digitados. A nómina do SII traz a faixa de vendas e os trabalhadores de cada empresa, com um ano de atraso.',
+    limites: ['Identificação: a busca pelo RUT preenche nome, região, segmento, natureza e funcionários pela nómina de empresas do SII, com um ano de atraso. Os funcionários são os trabalhadores dependentes informados pela empresa (quem tem dois empregos conta duas vezes). Ficam de fora pessoas naturais, empresas encerradas e micro sem trabalhadores. Holdings e fundos de investimento ficam sem segmento.',
       'Receita oficial pela busca: a CMF publica os estados financeiros, mas sem acesso aberto que a ferramenta possa ler. A receita é digitada, com a origem.']
   }
 });
 
 CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
-  consulta: { rot: 'Buscar este NIT no RUES e na Supersociedades', fn: n => consultaNIT(n) },
+  consulta: { rot: 'Buscar este NIT no RUES e na Supersociedades', chave: v => { const t = soDigitos(v); return t.length >= 9 ? t.slice(0, 9) : ''; }, fn: n => consultaNIT(n) },
   codigo: 'CO', nome: 'Colômbia', locale: 'es-CO', moeda: 'COP', simbolo: 'COL$', nomeMoeda: 'Peso colombiano (COL$)', noPais: 'na Colômbia', doPais: 'da Colômbia',
   nivel: { kPais: 0.70, tiPib: 0.0300, sNivel: 0.28, sCapu: 0.25, anoBase: 2024 },
   rpe: { tecnologia: 406800000, servicos: 170300000, saude: 230600000, educacao: 162700000, industria: 607400000, comercio: 762500000, logistica: 271800000, outros: 348800000 },
@@ -7686,8 +7687,8 @@ function aplicarNatSetor(sug, via, feitos) {
 }
 
 /* ---------- consulta pelo documento fora do Brasil ---------- */
-const idDigitos = d => soDigitos(d.cnpj).slice(0, 9);
-const idPronto = d => !!PAIS.consulta && soDigitos(d.cnpj).length >= 9 && !PAIS.id.aviso(d.cnpj) && d.cnpjBuscado !== idDigitos(d);
+const idDigitos = d => PAIS.consulta ? PAIS.consulta.chave(d.cnpj) : '';
+const idPronto = d => !!idDigitos(d) && !PAIS.id.aviso(d.cnpj) && d.cnpjBuscado !== idDigitos(d);
 function botaoId(d) {
   const rot = PAIS.consulta.rot, ja = !!d.cnpjBuscado;
   return `<button type="button" class="acao-dentro btn ${idPronto(d) ? 'primary' : 'ghost'} icon xs" data-acao="buscar-id" aria-label="${rot}" data-tooltip="${rot}">${ico(ja && !idPronto(d) ? 'atualizar' : 'busca')}</button>`;
@@ -7700,7 +7701,7 @@ async function consultarId() {
   const alvo = UI.atual, d = alvo.dados, ID = PAIS.id, n = idDigitos(d), aviso = t => { const v = $('#v-cnpj'); if (v) v.textContent = t; };
   if (!PAIS.consulta) return;
   if (!n.length) { aviso(`Digite o ${ID.rot} para buscar.`); const f = $('#f-cnpj'); if (f) f.focus(); return; }
-  if (n.length < 9 || ID.aviso(d.cnpj)) { aviso(ID.aviso(d.cnpj) || ID.aviso('0')); return; }
+  if (!n || ID.aviso(d.cnpj)) { aviso(ID.aviso(d.cnpj) || ID.aviso('0')); return; }
   const b = $('[data-acao=buscar-id]'); if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); }
   UI.cnpjMsg = 'Consultando…'; atualizarPainel();
   let r = null;
@@ -7714,7 +7715,8 @@ async function consultarId() {
     const via = d.viaCNPJ = d.viaCNPJ || {}, feitos = [];
     if (r.nome) { d.nome = r.nome; via.nome = true; feitos.push('nome'); }
     if (r.uf) { d.uf = r.uf; via.uf = true; feitos.push(PAIS.termos && PAIS.termos.unidade ? PAIS.termos.unidade.toLowerCase() : 'estado'); }
-    aplicarNatSetor({ natureza: r.natureza, tipoPublico: r.natureza === 'publico' ? '' : undefined, setor: r.setor }, via, feitos);
+    aplicarNatSetor({ natureza: r.natureza, tipoPublico: r.tipoPublico ?? (r.natureza === 'publico' ? '' : undefined), setor: r.setor }, via, feitos);
+    if (r.funcionarios > 0) { d.funcionarios = { v: r.funcionarios, o: 'oficial' }; via.funcionarios = true; feitos.push('funcionários'); if (d.semDado) delete d.semDado.funcionarios; }
     const partes = [];
     if (feitos.length) partes.push(`Preenchido pel${r.fonte}: ${juntarE(feitos)}. Confira e corrija se precisar.`);
     if (r.receita && Object.keys(r.receita).length) partes.push(`Receita de ${aplicarReceitaOficial(r.receita, false, a => ({ f: r.fRec, ...(r.consolidado && r.consolidado[a] ? { c: 1 } : {}) }))} preenchida com ${r.fonteRec}.`);
@@ -7723,6 +7725,23 @@ async function consultarId() {
   }
   UI.cnpjMsg = msgCNPJ(txt, tom);
   marcarAlterado(); if (UI.rota.tela === 'analise') rerenderAnalise();
+}
+// Chile: nómina de empresas personas jurídicas do SII, compilada em blocos de 10.000 RUTs (tools/empresas-cl.cjs)
+const TRAMOS_SII = ['', 'sem vendas informadas', 'até 200 UF', '200 a 600 UF', '600 a 2.400 UF', '2.400 a 5.000 UF', '5.000 a 10.000 UF', '10.000 a 25.000 UF',
+  '25.000 a 50.000 UF', '50.000 a 100.000 UF', '100.000 a 200.000 UF', '200.000 a 600.000 UF', '600.000 a 1 milhão de UF', 'mais de 1 milhão de UF'];
+async function consultaRUT(rut) {
+  const arq = `dados/cl/${Math.floor(+rut / 1e4)}.json`, ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+  let bloco;
+  try {
+    const r = await fetch((location.protocol === 'file:' ? 'https://saulossorio.github.io/vezen/' : '') + arq, { signal: ctl.signal });
+    if (r.status === 404) bloco = {}; else if (!r.ok) return null; else bloco = await r.json();
+  } finally { clearTimeout(t); }
+  const e = bloco[rut];
+  if (!e) return { achou: false, msg: 'Este RUT não está na nómina de empresas do SII. Ficam de fora pessoas naturais, empresas encerradas e micro sem trabalhadores; confira os números ou preencha à mão.' };
+  const [nome, tramo, trab, setor, uf, nat] = e;
+  return { achou: true, fonte: 'a nómina de empresas do SII', nome, setor: setor || undefined, uf: uf || undefined, funcionarios: trab,
+    natureza: nat === 'estatal' ? 'publico' : nat, tipoPublico: nat === 'estatal' ? 'estatal' : nat === 'publico' ? '' : undefined,
+    semRec: `Vendas no SII: ${TRAMOS_SII[tramo] || 'sem faixa'} por ano; a receita fica para você preencher.` };
 }
 // o nome mais longo de estado contido no texto ("Norte de Santander" antes de "Santander")
 function ufPorNome(t) {

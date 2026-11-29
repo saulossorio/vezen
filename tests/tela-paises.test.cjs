@@ -148,6 +148,32 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Colômbia: sem erros de JavaScript', !erros.length, erros.join(' | '));
     await p.close();
   }
+  // Chile: a busca pelo RUT lê o bloco da nómina do SII (dados/cl, servido do disco)
+  {
+    const fs = require('fs'), p = await b.newPage(), erros = [];
+    p.on('pageerror', e => erros.push(e.message));
+    await p.route('**/vezen/dados/cl/**', r => { const f = path.join(__dirname, '..', 'dados', 'cl', r.request().url().split('/').pop());
+      return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
+    const buscar = async rut => {
+      await p.goto(URL + '#/empresas'); await p.reload(); await p.waitForTimeout(400);
+      await p.click('.comecos-met .comeco[data-v=cl]'); await p.waitForTimeout(400);
+      await p.fill('#f-cnpj', rut); await p.waitForTimeout(100);
+      const verde = await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'));
+      await p.click('[data-acao=buscar-id]'); await p.waitForTimeout(600);
+      return [verde, await p.evaluate(() => { const d = UI.atual.dados; return [d.nome, d.natureza, d.tipoPublico, d.setor, d.uf, d.funcionarios.v, Object.keys(d.viaCNPJ).sort().join()].join('|'); }), (await p.textContent('#v-cnpj')).trim()];
+    };
+    let [verde, r, msg] = await buscar('97.004.000-5');
+    check('Chile: RUT conferido acende a busca', verde);
+    check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||banco|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
+    check('Chile: a mensagem diz a fonte e a faixa de vendas', /Preenchido pela nómina de empresas do SII/.test(msg) && /mais de 1 milhão de UF/.test(msg), msg);
+    check('Chile: selos via RUT', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via RUT').length)) >= 5);
+    [verde, r] = await buscar('61.704.000-K');
+    check('Chile: Codelco é estatal de mineração', r.startsWith('CORP NACIONAL DEL COBRE DE CHILE|publico|estatal|oleo|CL-RM|16898'), r);
+    [verde, r, msg] = await buscar('11.111.111-1');
+    check('Chile: RUT fora da nómina avisa', /não está na nómina/.test(msg), msg);
+    check('Chile: sem erros de JavaScript', !erros.length, erros.join(' | '));
+    await p.close();
+  }
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));
   console.log('FALHAS (' + falhas.length + '):\n  ' + falhas.join('\n  '));
   process.exitCode = falhas.length ? 1 : 0;
