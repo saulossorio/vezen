@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.13.0] - 2026-11-29
+
+### Adicionado
+- **Receita dos bancos pelo NIT (Vezen CO).** Bancos, corporações financeiras, financeiras e cooperativas financeiras trazem a receita do balanço na Superfinanciera (CUIF): juros recebidos menos juros pagos, mais valorização, câmbio, derivativos e comissões. Selo via Superfinanciera. Bancolombia 2025: COL$ 23,4 bilhões.
+
+### Alterado
+- **Nível de TI dos bancos calibrado no Chile, na Colômbia e na Argentina.** Antes era o do Brasil ajustado pelo mercado de TI do país; agora vem do gasto observado nos bancos de cada país, somada a equipe de TI (36% do gasto): Chile 7,5% da receita (CMF, 4,79% ÷ 0,64), Colômbia 5,2% (CUIF, 3,33% ÷ 0,64), Argentina 5,0% (Grupo Galicia, piso de 5% a 7%).
+
+### Corrigido
+- **Vezen AR, outros setores.** A receita por funcionário de “outros” incluía a seção K (finanças) do IVA. Sem ela: AR$ 204,6 mi (antes 211,3 mi).
+
 ## [4.12.0] - 2026-11-29
 
 ### Adicionado

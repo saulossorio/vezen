@@ -3927,7 +3927,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.12.0';
+const VERSAO_APP = '4.13.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4320,13 +4320,14 @@ function montarPais(BR, c) {
   const P = copiar(BR.parametros), r2 = x => Math.round(x * 100) / 100, arred = x => { const e = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / e) * e; };
   for (const [k, x] of Object.entries(P.setores)) {
     if (x.p != null) x.p = Math.round(x.p * N.rel * 1000) / 1000;
+    const cal = (c.calibrado || {})[k]; if (cal) x.p = cal.p; // setor com gasto de TI observado no país
     x.rpe = c.rpe[k] ?? null;
     // dois algarismos significativos: o CAPU sai de médias, não de uma medida
     x.capu = x.capu != null && x.p != null && x.rpe ? arred(x.p * x.rpe / x.u) : null;
     if (x.sE1 != null) x.sE1 = r2(Math.hypot(x.sE1, N.sNivel));
     if (x.sE2 != null) x.sE2 = r2(Math.hypot(x.sE2, N.sCapu));
     x.ded = 0; // receita sem imposto sobre vendas: estatísticas oficiais e balanços em NIIF ou US GAAP
-    x.base = 'Brasil ' + fmtPct(BR.parametros.setores[k].p ?? 0, 1) + ' × ' + nf(N.rel, 3) + (c.rpe[k] ? '; receita por funcionário: ' + c.codAtiv[k] : '');
+    x.base = (cal ? cal.base : 'Brasil ' + fmtPct(BR.parametros.setores[k].p ?? 0, 1) + ' × ' + nf(N.rel, 3)) + (c.rpe[k] ? '; receita por funcionário: ' + c.codAtiv[k] : '');
     x.ativ = c.codAtiv[k] || '';
   }
   P.nivel = N;
@@ -4373,9 +4374,10 @@ CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
   codigo: 'AR', nome: 'Argentina', locale: 'es-AR', moeda: 'ARS', simbolo: 'AR$', nomeMoeda: 'Peso argentino (AR$)', noPais: 'na Argentina', doPais: 'da Argentina',
   // receita por funcionário de 2024 (ARCA) levada a 2025 com o crescimento nominal da economia (+48%: inflação média de 41,9% e PIB real +4,5%, FMI)
   nivel: { kPais: 0.40, tiPib: 0.0161, sNivel: 0.35, sCapu: 0.25, anoBase: 2025 },
-  rpe: { seguros: 366200000, tecnologia: 194800000, servicos: 157600000, saude: 101100000, industria: 291600000, comercio: 365900000, logistica: 148100000, outros: 211300000 },
-  codAtiv: { seguros: 'CLAE 651', tecnologia: 'CLAE seção J', servicos: 'CLAE seção M', saude: 'CLAE seção Q', industria: 'CLAE seção C', comercio: 'CLAE seção G', logistica: 'CLAE seção H', outros: 'todas as atividades' },
+  rpe: { seguros: 366200000, tecnologia: 194800000, servicos: 157600000, saude: 101100000, industria: 291600000, comercio: 365900000, logistica: 148100000, outros: 204600000 },
+  codAtiv: { seguros: 'CLAE 651', tecnologia: 'CLAE seção J', servicos: 'CLAE seção M', saude: 'CLAE seção Q', industria: 'CLAE seção C', comercio: 'CLAE seção G', logistica: 'CLAE seção H', outros: 'todas as atividades, menos a seção K (finanças)' },
   fonteRpe: 'ARCA, Anuário de Estatísticas Tributárias 2024', rotRpe: 'empresas registradas',
+  calibrado: { bancos: { p: 0.050, base: 'Grupo Galicia 2025: gasto de TI entre 5% e 7% do ingresso operacional líquido (20-F na SEC), o ano inflado pela integração; usado o piso' } },
   porte: PORTE_MX, fatorCLT: 1.4, sCapex: 0.20, g: 0.35, gSetor: 0.35,
   regional: { mediaNacional: 3200000, grupos: [] },
   links: [
@@ -4430,7 +4432,7 @@ CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
     regional: 'A Argentina não tem salário de TI por província numa fonte aberta pronta: vale a média nacional em todas as províncias.',
     matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, que eram 304 das 500 maiores empresas em 2021 (INDEC).',
     nivel: ['O fator usado, 0,40, fica um pouco acima da conta macro, 0,37: o mercado argentino de TI pesa pouco porque as compras de equipamento importado ficaram contidas por anos, enquanto as empresas grandes gastam perto do nível da região. A incerteza do nível é a maior da região.',
-      'Conferência: o Grupo Galicia gastou em TI entre 5% e 7% do ingresso operacional líquido em 2025 (relatório 20-F na SEC), bem acima do nível da ferramenta para bancos. Bancos grandes podem estar subestimados.'],
+      'Bancos: o nível vem do Grupo Galicia, que gastou em TI entre 5% e 7% do ingresso operacional líquido em 2025 (relatório 20-F na SEC). A ferramenta usa 5,0%, o piso, porque 2025 teve os custos da compra de outro banco. É um banco só: a incerteza continua alta.'],
     atividades: 'Atividades (CLAE)',
     rpeNotas: 'Receita por funcionário: ARCA, vendas do IVA ÷ empregados registrados no SIPA, 2024, levada a 2025. Bancos e educação: sem valor, porque as vendas do IVA não medem a receita dos bancos e a educação não aparece na tabela; digite a receita.',
     cambio: 'Câmbio de referência do BCRA (Comunicação A 3500) no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
@@ -4449,6 +4451,7 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
   rpe: { tecnologia: 166300000, servicos: 106300000, saude: 41350000, educacao: 23420000, industria: 296000000, comercio: 330400000, logistica: 172400000, outros: 159900000 },
   codAtiv: { tecnologia: 'rubro J', servicos: 'rubro M', saude: 'rubro Q', educacao: 'rubro P', industria: 'rubro C', comercio: 'rubro G', logistica: 'rubro H', outros: 'todos os rubros, menos o financeiro' },
   fonteRpe: 'SII, Estatísticas de Empresas', rotRpe: 'todas as empresas',
+  calibrado: { bancos: { p: 0.075, base: 'CMF 2025: gastos de informática e comunicações dos 17 bancos, 4,79% dos ingressos operacionais, sem a equipe de TI (36% do gasto) ÷ 0,64' } },
   porte: PORTE_MX, fatorCLT: 1.2, sCapex: 0.20, g: 0.055, gSetor: 0.055,
   // ESI 2025 (INE): renda média de cada região ÷ média nacional, sobre o salário de TI nacional
   regional: { mediaNacional: 2500000, grupos: [
@@ -4506,7 +4509,7 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
     gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (memoria anual, gastos de informática e comunicações dos bancos na CMF, DIPRES).',
     regional: 'As regiões da tabela têm ajuste pela renda média da ESI do INE, de todos os trabalhadores. Nas outras, vale a média nacional.',
     matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, cujos sistemas, rede e licenças costumam ser pagos pela matriz.',
-    nivel: ['Conferência: os 17 bancos do Chile publicam na CMF os gastos de informática e comunicações, 4,79% dos ingressos operacionais em 2025, sem contar a equipe de TI nem a amortização de software. O nível da ferramenta para bancos fica perto dessa linha, que é só uma parte do gasto: bancos podem estar subestimados.'],
+    nivel: ['Bancos: os 17 bancos do Chile publicam na CMF os gastos de informática e comunicações, 4,79% dos ingressos operacionais em 2025, sem a equipe de TI. Com a equipe, que é 36% do gasto de TI, o total fica em 7,5% (4,79% ÷ 0,64), o nível que a ferramenta usa para bancos. A amortização de software também fica fora dessa conta: o valor ainda pode estar um pouco baixo.'],
     atividades: 'Atividades (rubro do SII)',
     rpeNotas: 'Receita por funcionário: SII, vendas ÷ trabalhadores em tempo integral, ano comercial 2025, em UF × CL$ 39.157. Bancos e seguros: sem valor, porque as vendas do rubro financeiro no SII são cerca de 21 vezes os ingressos dos bancos; digite a receita (CMF).',
     cambio: 'Dólar observado do Banco Central do Chile no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
@@ -4523,6 +4526,7 @@ CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
   rpe: { tecnologia: 406800000, servicos: 170300000, saude: 230600000, educacao: 162700000, industria: 607400000, comercio: 762500000, logistica: 271800000, outros: 348800000 },
   codAtiv: { tecnologia: 'CIIU 61 e 62', servicos: 'serviços (pesquisa anual)', saude: 'CIIU 86', educacao: 'CIIU 854', industria: 'CIIU 10 a 33', comercio: 'CIIU 45 a 47', logistica: 'CIIU 52', outros: 'as três pesquisas' },
   fonteRpe: 'DANE, pesquisas anuais de serviços, comércio e indústria 2024', rotRpe: 'empresas com 10 ou mais pessoas',
+  calibrado: { bancos: { p: 0.052, base: 'Superfinanciera 2025 (CUIF): sistematização, processamento de dados, amortização de software e depreciação de equipamento dos 30 bancos, 3,33% da receita, sem a equipe de TI (36% do gasto) ÷ 0,64' } },
   porte: PORTE_MX, fatorCLT: 1.4, sCapex: 0.20, g: 0.07, gSetor: 0.07,
   regional: { mediaNacional: 6500000, grupos: [] },
   links: [
@@ -4576,13 +4580,13 @@ CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
     gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (relatório de gestão, notas aos estados financeiros, SECOP).',
     regional: 'A Colômbia não tem salário de TI por departamento numa fonte pronta: vale a média nacional em todos os departamentos. Bogotá concentra 70% da receita da indústria de software.',
     matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, cujos sistemas, rede e licenças costumam ser pagos pela matriz.',
-    nivel: ['Conferência: nos 30 bancos, as contas de sistematização, processamento de dados e amortização de software somam 3,33% da receita em 2025 (CUIF), e a Asobancaria declara COL$ 3,6 bilhões investidos em tecnologia, cerca de 5%. O nível da ferramenta para bancos fica perto: um piso com só parte do gasto e o total do setor.'],
+    nivel: ['Bancos: nos 30 bancos, as contas de sistematização, processamento de dados, amortização de software e depreciação de equipamento somam 3,33% da receita em 2025 (CUIF), sem a equipe de TI. Com a equipe, que é 36% do gasto de TI, o total fica em 5,2% (3,33% ÷ 0,64), o nível que a ferramenta usa para bancos. Confere com a Asobancaria, que declara COL$ 3,6 bilhões investidos em tecnologia, cerca de 5%.'],
     atividades: 'Atividades (pesquisa do DANE)',
-    rpeNotas: 'Receita por funcionário: DANE, pesquisas anuais de 2024. Serviços em geral sem as agências de emprego temporário, cujas pessoas trabalham nos clientes. Bancos e seguros: sem pesquisa do DANE; digite a receita (Superfinanciera).',
+    rpeNotas: 'Receita por funcionário: DANE, pesquisas anuais de 2024. Serviços em geral sem as agências de emprego temporário, cujas pessoas trabalham nos clientes. Bancos e seguros: sem pesquisa do DANE; a busca pelo NIT traz a receita dos bancos e financeiras do balanço na Superfinanciera.',
     cambio: 'TRM (taxa representativa do mercado) em vigor em 31 de dezembro, certificada pela Superintendencia Financiera. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
     etapas: [['Apropriação', 'O valor do orçamento aprovado'], ['Compromisso', 'O registro orçamentário do contrato'], ['Obrigação', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Pagamento', 'O pagamento feito']],
     limites: ['Identificação: a busca pelo NIT preenche o nome e o segmento (RUES, pela CIIU), o departamento (Supersociedades; sem ela, o da câmara de comércio, quando o nome o traz) e a natureza só quando a forma jurídica a diz (sem fins lucrativos, pessoa natural, sucursal estrangeira). Funcionários são digitados.',
-      'Receita oficial pela busca: a Supersociedades publica o estado de resultados de cerca de 29.000 empresas por ano; a busca traz os anos publicados, o consolidado quando existe. Bancos e seguradoras ficam de fora: prestam contas à Superfinanciera.']
+      'Receita oficial pela busca: a Supersociedades publica o estado de resultados de cerca de 29.000 empresas por ano; a busca traz os anos publicados, o consolidado quando existe. Bancos, financeiras e cooperativas financeiras vêm do balanço na Superfinanciera (CUIF), sem o consolidado. Seguradoras e fiduciárias ficam para digitar.']
   }
 });
 
@@ -7116,10 +7120,10 @@ function campoReceita(d, R) {
     `<input class="input" type="text" inputmode="decimal" data-rec="${i}" data-parte="v" aria-label="Receita de ${esc(x.ano || 'outro ano')}" value="${esc(fmtIn(x.v))}" autocomplete="off">`,
     seletorPeriodo(`data-rec="${i}" data-parte="meses" aria-label="Período"`, x.meses), botaoOrigem('rec:' + i, x.o, temValor(x)), btnIco('lixo', 'Remover este ano', `data-acao="del-rec" data-i="${i}"`, 'peq')));
   // viaCVM guarda a fonte oficial da receita: a DRE na CVM ou, com f: 'ifdata', o balanço no IF.data
-  const via = d.viaCVM, viaIf = via && via.f === 'ifdata', viaSs = via && via.f === 'supersoc';
-  const cvm = !via ? '' : viaSs ? `<span class="dica dica-cvm">${ico('doc')}Estado de resultados de ${esc(via.ano)} na Supersociedades${via.c ? ', consolidado' : ''}: ingresos de actividades ordinarias. <a href="https://www.datos.gov.co/d/prwj-nzxa" target="_blank" rel="noopener">Abrir os dados</a></span>` : viaIf ? `<span class="dica dica-cvm">${ico('doc')}Balanço de ${esc(via.ano)} no IF.data do Banco Central${via.c ? ', do conglomerado' : ''}: intermediação financeira mais tarifas e serviços. <a href="${esc(PAIS.linkIfdata)}" target="_blank" rel="noopener">Abrir o IF.data</a></span>`
+  const via = d.viaCVM, viaIf = via && via.f === 'ifdata', viaSs = via && via.f === 'supersoc', viaCuif = via && via.f === 'cuif';
+  const cvm = !via ? '' : viaCuif ? `<span class="dica dica-cvm">${ico('doc')}Balanço de ${esc(via.ano)} na Superfinanciera (CUIF): juros recebidos menos juros pagos, mais valorização, câmbio e comissões. <a href="https://www.datos.gov.co/d/mxk5-ce6w" target="_blank" rel="noopener">Abrir os dados</a></span>` : viaSs ? `<span class="dica dica-cvm">${ico('doc')}Estado de resultados de ${esc(via.ano)} na Supersociedades${via.c ? ', consolidado' : ''}: ingresos de actividades ordinarias. <a href="https://www.datos.gov.co/d/prwj-nzxa" target="_blank" rel="noopener">Abrir os dados</a></span>` : viaIf ? `<span class="dica dica-cvm">${ico('doc')}Balanço de ${esc(via.ano)} no IF.data do Banco Central${via.c ? ', do conglomerado' : ''}: intermediação financeira mais tarifas e serviços. <a href="${esc(PAIS.linkIfdata)}" target="_blank" rel="noopener">Abrir o IF.data</a></span>`
     : `<span class="dica dica-cvm">${ico('doc')}DRE de ${esc(via.ano)} publicada na CVM. <a href="${esc(via.link)}" target="_blank" rel="noopener">Abrir o documento</a></span>`;
-  return `<div class="campo field largo campo-rec"><div class="campo-rot"><label for="f-faturamento">${esc(R.fat)}</label>${via ? `<span class="selo cnpj badge info">via ${viaSs ? 'Supersociedades' : viaIf ? 'IF.data' : 'CVM'}</span>` : ''}${seloCNPJ(d, 'faturamento')}${botaoAjuda('faturamento', R.fat)}</div>
+  return `<div class="campo field largo campo-rec"><div class="campo-rot"><label for="f-faturamento">${esc(R.fat)}</label>${via ? `<span class="selo cnpj badge info">via ${viaCuif ? 'Superfinanciera' : viaSs ? 'Supersociedades' : viaIf ? 'IF.data' : 'CVM'}</span>` : ''}${seloCNPJ(d, 'faturamento')}${botaoAjuda('faturamento', R.fat)}</div>
     ${seg ? `<div class="linha-dupla">${seg}</div>` : ''}
     <div class="rec-anos${per ? '' : ' sem-periodo'}"><div class="rec-cab" aria-hidden="true"><span>Ano</span><span>Valor</span>${per ? '<span>Período</span>' : ''}</div>${l0}${ls.join('')}</div>
     <div class="reais-acoes"><button type="button" class="btn xs" data-acao="add-rec">${ico('mais')}Adicionar ano</button>${botaoSemDado('faturamento', d)}</div>
@@ -7743,6 +7747,23 @@ async function consultaRUT(rut) {
     natureza: nat === 'estatal' ? 'publico' : nat, tipoPublico: nat === 'estatal' ? 'estatal' : nat === 'publico' ? '' : undefined,
     semRec: `Vendas no SII: ${TRAMOS_SII[tramo] || 'sem faixa'} por ano; a receita fica para você preencher.` };
 }
+// bancos, corporações financeiras, financeiras e cooperativas financeiras: receita = juros recebidos − juros pagos
+// + resultado líquido de valorização, câmbio e derivativos + comissões (o "ingresos de operaciones" bruto é inflado pelos derivativos)
+const CUIF_MAIS = ['410200', '410300', '419600', '411500', '410700', '410800', '411000', '411100', '412300', '412500', '412800', '412900', '413500', '413900'];
+const CUIF_MENOS = ['510200', '510300', '510400', '510600', '512300', '512500', '512800', '512900', '513500', '513900'];
+async function receitaCUIF(nit) {
+  const q = async (ds, w) => { const r = await fetch(`https://www.datos.gov.co/resource/${ds}.json?` + new URLSearchParams({ $where: w, $limit: 500 })); if (!r.ok) throw new Error('http'); return r.json(); };
+  const ent = (await q('sr9n-792w', `numeroidentificacion between ${nit}0 and ${nit}9`))[0];
+  if (!ent) return null;
+  const a = new Date().getFullYear(), datas = [a - 1, a - 2, a - 3].map(x => `'${x}-12-31T00:00:00'`).join(',');
+  const ls = await q('mxk5-ce6w', `tipo_entidad='${ent.tipo_entidad}' AND codigo_entidad='${ent.cod_entidad}' AND moneda='0' AND fecha_corte in(${datas}) AND cuenta in(${[...CUIF_MAIS, ...CUIF_MENOS].map(c => `'${c}'`).join(',')})`);
+  if (!ls.length) return { semFormula: true };
+  if (!/BANCARIO|FINANCIER|FINANCIAMIENTO|COOPERATIVA/i.test(ls[0].nombre_tipo_entidad || '')) return { semFormula: true };
+  const rec = {};
+  for (const x of ls) { const ano = +x.fecha_corte.slice(0, 4), v = +x.valor * (x.signo_valor === '-' ? -1 : 1); rec[ano] = (rec[ano] || 0) + (CUIF_MAIS.includes(x.cuenta) ? v : -v); }
+  for (const k of Object.keys(rec)) if (!(rec[k] > 0)) delete rec[k];
+  return { rec: Object.keys(rec).length ? rec : null, nome: String(ent.razon_social || '').split(/\s+podr[aá]\b/i)[0].trim() };
+}
 // o nome mais longo de estado contido no texto ("Norte de Santander" antes de "Santander")
 function ufPorNome(t) {
   const lim = x => ' ' + norm(x).replace(/[^a-z]+/g, ' ').trim() + ' ', n = lim(t); let m = null;
@@ -7782,6 +7803,11 @@ async function consultaNIT(nit) {
     const a = +x.fecha_corte.slice(0, 4), v = +x.valor * 1000, c = /consolid/i.test(x.punto_entrada || '');
     if (!(v > 0) || (a in rec && (cons[a] || !c))) continue;
     rec[a] = v; cons[a] = c;
+  }
+  if (!Object.keys(rec).length) {
+    const b = await receitaCUIF(nit).catch(() => null);
+    if (b && b.rec) { out.fRec = 'cuif'; out.fonteRec = 'o balanço na Superfinanciera (CUIF)'; out.receita = b.rec; out.consolidado = {}; if (!out.nome) out.nome = b.nome; return out; }
+    if (b && b.semFormula) { out.receita = {}; out.semRec = 'A empresa presta contas à Superfinanciera, mas não é banco nem financeira: a receita fica para você preencher.'; return out; }
   }
   out.receita = rec; out.consolidado = cons;
   out.semRec = reg && /^6[45]/.test(String(reg.cod_ciiu_act_econ_pri || '')) ? 'Bancos e seguradoras prestam contas à Superfinanciera, não à Supersociedades: a receita fica para você preencher.' : 'A empresa não tem estado de resultados na Supersociedades; a receita fica para você preencher.';
