@@ -3968,7 +3968,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.19.0';
+const VERSAO_APP = '4.20.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6914,16 +6914,44 @@ const EMPRESA_MODELO = {
       usa: 'funcionários, agências e gasto de TI de 2024' }
   ]
 };
+// uma empresa modelo por país, quando há documentos oficiais com receita e funcionários (Chile e Peru ainda não têm).
+// Todas são bancos, como o Banco do Brasil; sem gasto de TI publicado, a confiança fica menor.
+const EMPRESAS_MODELO = {
+  BR: EMPRESA_MODELO,
+  MX: { id: 'bbva-mx-2025',
+    dados: { pais: 'MX', nome: 'BBVA México', natureza: 'subsidiaria', setor: 'banco', uf: 'CDMX', fatAno: '2025', faturamento: { v: 294654e6, o: 'oficial' }, funcionarios: { v: 44718, o: 'oficial' },
+      semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'mx', modelo: 'bbva-mx-2025' },
+    fontes: [{ doc: 'Press Release BBVA México 4T25', url: 'https://investors.bbva.mx/wp-content/uploads/2026/02/Press-Release-BBVA-M%C3%A9xico-4T25.pdf',
+      usa: 'ingresos totales de la operación de 2025 (MX$ 294.654 mi) e empleados em dezembro de 2025 (44.718)' }] },
+  CO: { id: 'bancolombia-2025',
+    dados: { pais: 'CO', nome: 'Bancolombia', cnpj: '890903938-8', natureza: 'privada', setor: 'banco', uf: 'CO-ANT', fatAno: '2025', faturamento: { v: 23448.9e9, o: 'oficial' }, funcionarios: { v: 23447, o: 'oficial' },
+      gastosReais: [{ ano: 2025, v: 786e9, o: 'oficial' }], semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado' }, fatEstimar: true, modo: 'co', modelo: 'bancolombia-2025' },
+    fontes: [{ doc: 'Balanço de 2025 na Superfinanciera (CUIF)', url: 'https://www.datos.gov.co/d/mxk5-ce6w', usa: 'receita de 2025 (margem de intermediação e comissões, COL$ 23,45 bilhões), a mesma conta da busca pelo NIT' },
+      { doc: 'Informe de gestión 2025 de Bancolombia S.A.', url: 'https://www.grupocibest.com/wcm/connect/www.grupocibest.com4955/bf5091ab-dd4e-44fd-9d43-7db2eb451f57/Bancolombia_Informe_de_Gestion_2025.pdf?MOD=AJPERES&CVID=pQd3Fh1', usa: 'empleados de Bancolombia na Colômbia em 2025 (23.447)' },
+      { doc: 'Carta do presidente aos clientes, fevereiro de 2026 (Portafolio)', url: 'https://www.portafolio.co/negocios/empresas/presidente-de-bancolombia-pide-disculpas-por-fallos-digitales-del-banco-y-anuncia-un-nuevo-apagon-de-sistemas-489052', usa: 'investimento em tecnologia e evolução digital em 2025 (COL$ 786 mil milhões)' }] },
+  AR: { id: 'galicia-2025',
+    dados: { pais: 'AR', nome: 'Banco Galicia', natureza: 'privada', setor: 'banco', uf: 'AR-C', fatAno: '2025', faturamento: { v: 4305952e6, o: 'oficial' }, funcionarios: { v: 6302, o: 'oficial' },
+      semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'ar', modelo: 'galicia-2025' },
+    fontes: [{ doc: 'Grupo Financiero Galicia, resultados do 4º trimestre de 2025 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/GGAL/6-k-grupo-financiero-galicia-sa-current-report-foreign-issuer-e10df028a552.html',
+      usa: 'ingresso operacional líquido do Banco Galicia em 2025 (AR$ 4.305.952 mi, em moeda constante) e empregados do banco (6.302)' }] },
+  US: { id: 'jpm-2025',
+    dados: { pais: 'US', nome: 'JPMorganChase', natureza: 'listada', setor: 'banco', uf: 'US-NY', fatAno: '2025', faturamento: { v: 185.6e9, o: 'oficial' }, funcionarios: { v: 320000, o: 'oficial' },
+      semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-encontrado' }, fatEstimar: true, modo: 'us', modelo: 'jpm-2025' },
+    fontes: [{ doc: 'Carta do presidente aos acionistas, relatório anual de 2025', url: 'https://www.jpmorganchase.com/ir/annual-report/2025/ar-ceo-letters',
+      usa: 'receita de 2025 (US$ 185,6 bi, receita gerenciada) e mais de 320.000 empregados' }] }
+};
+const modeloPorId = id => Object.values(EMPRESAS_MODELO).find(m => m.id === id);
 function notaModelo(d) {
-  if (d.modelo !== EMPRESA_MODELO.id) return '';
-  return `<section class="nota-modelo" aria-label="Empresa modelo">${ico('lampada')}<div><p><b>Empresa modelo:</b> Banco do Brasil, com dados oficiais.</p>
-    <details><summary>Fontes</summary><ul>${EMPRESA_MODELO.fontes.map(f => `<li><a href="${f.url}" target="_blank" rel="noopener">${esc(f.doc)}</a>: ${esc(f.usa)}.</li>`).join('')}</ul></details></div></section>`;
+  const M = modeloPorId(d.modelo); if (!M) return '';
+  return `<section class="nota-modelo" aria-label="Empresa modelo">${ico('lampada')}<div><p><b>Empresa modelo:</b> ${esc(M.dados.nome)}, com dados oficiais.</p>
+    <details><summary>Fontes</summary><ul>${M.fontes.map(f => `<li><a href="${f.url}" target="_blank" rel="noopener">${esc(f.doc)}</a>: ${esc(f.usa)}.</li>`).join('')}</ul></details></div></section>`;
 }
 // abre a análise salva da empresa modelo, se houver; se não, uma nova com os dados dela
-async function abrirEmpresaModelo() {
-  const salva = S.empresas.find(e => e.dados && e.dados.modelo === EMPRESA_MODELO.id);
+async function abrirEmpresaModelo(p = 'BR') {
+  const M = EMPRESAS_MODELO[p] || EMPRESA_MODELO;
+  const salva = S.empresas.find(e => e.dados && e.dados.modelo === M.id);
   if (salva) return navegar('#/analise/' + encodeURIComponent(salva.id));
-  await novaAnalise(copiar(EMPRESA_MODELO.dados), true);
+  await novaAnalise(copiar(M.dados), true);
 }
 async function duplicarEmpresa(id) {
   if (!(await confirmarSaida())) return;
@@ -7919,7 +7947,7 @@ acoes({
   'voltar-metodo': () => trocarSuave(() => { UI.filtroPais = paisDe(UI.atual.dados); UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; history.replaceState(null, '', '#/analise/' + encodeURIComponent(UI.atual.id)); UI.rota = lerRota(); render(true); }),
   'pers-editar': () => { if (!UI.formDireta && !UI.formMinha) UI.formDireta = novoFormDireta(); renderAqui(); const s = $('#sec-pers'); if (s) { s.scrollIntoView({ block: 'start', behavior: reduzMov() ? 'auto' : 'smooth' }); const i = $('#sec-pers [data-dirl="0"][data-parte="p"]'); if (i) i.focus({ preventScroll: true }); } },
   'escolher-modo': b => trocarSuave(() => abrirComMetodo(b.dataset.v)),
-  'modelo': () => abrirEmpresaModelo(),
+  'modelo': b => abrirEmpresaModelo(b.dataset.p || UI.filtroPais || 'BR'),
   'salvar': () => salvarEmpresa(),
   'descartar': () => descartar(),
   'excluir-atual': () => excluirEmpresa(UI.atual.id),
@@ -8408,7 +8436,7 @@ function telaEmpresas() {
     <div class="acoes">${n ? `<button type="button" class="btn" data-acao="exp-xlsx">${ico('baixar')}Baixar Excel</button>` : ''}${n ? `<a class="btn" href="#/listas/nova">${ico('tabela')}Analisar uma lista</a><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button>` : ''}${btnIco('mais-v', 'Mais opções', 'data-acao="menu-empresas" aria-haspopup="menu" aria-expanded="false"')}</div></div>`;
   // sem empresas: tela inicial do Grin (.start-screen), com o cabeçalho das outras telas; com empresas, a lista
   if (!n) return `<div class="start-screen-body">${cab}<div class="escolha-metodo">${escolhaMetodo('Nova análise: ', 'nova-modo')}
-    ${!UI.filtroPais || UI.filtroPais === 'BR' ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo">Ver empresa modelo</button></p>` : ''}</div></div>`;
+    ${EMPRESAS_MODELO[UI.filtroPais || 'BR'] ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo">Ver empresa modelo${UI.filtroPais ? ': ' + esc(EMPRESAS_MODELO[UI.filtroPais].dados.nome) : ''}</button></p>` : ''}</div></div>`;
   const f = UI.filtro, setores = [...new Set(S.empresas.map(e => e.dados.setor).filter(Boolean))];
   return cab + lembreteBackup() + `<div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-filtro="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>

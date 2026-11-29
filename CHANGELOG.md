@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.20.0] - 2026-11-29
+
+### Adicionado
+- **Empresa modelo por país.** Além do Banco do Brasil: BBVA México (ingresos totales MX$ 294.654 mi e 44.718 empregados, press release do 4T25), Bancolombia (receita de 2025 pelo CUIF, COL$ 23,45 bilhões; 23.447 empregados, Informe de gestión 2025; investimento em tecnologia de COL$ 786 mil milhões em 2025, carta do presidente), Banco Galicia (ingresso operacional líquido AR$ 4.305.952 mi em moeda constante e 6.302 empregados, 6-K do 4T25) e JPMorganChase (receita gerenciada US$ 185,6 bi e mais de 320.000 empregados, carta aos acionistas de 2025). Cada uma abre pelo link Ver empresa modelo na escolha do método do país, com as fontes na nota da análise. Chile e Peru ainda sem empresa modelo.
+
 ## [4.19.0] - 2026-11-29
 
 ### Adicionado

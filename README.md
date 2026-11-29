@@ -26,7 +26,7 @@ O nome vem de Wezen, uma estrela da constelação do Cão Maior. Em árabe, Weze
 
 **Tour guiado:** na primeira visita, um passo a passo ensina o caminho básico fazendo: você cria a análise do Banco do Brasil, digita o CNPJ e usa a busca para preencher o que ela traz; só o que a busca não traz, como funcionários, é digitado. Feita cada ação, o tour espera o **Próximo**. Pule quando quiser e reabra em **Ajuda**, na barra lateral, que também mostra a versão.
 
-**Empresa modelo:** um exemplo pronto (Banco do Brasil, com dados oficiais), no menu de **Empresas** e na escolha do país, quando o país é o Brasil. Os outros países não têm empresa modelo.
+**Empresa modelo:** um banco por país, com dados oficiais: Banco do Brasil, BBVA México, Bancolombia, Banco Galicia e JPMorganChase. Aparece na escolha do método, embaixo dos métodos do país, e no menu de **Empresas** (o do Brasil). Chile e Peru ainda não têm: os documentos oficiais dos bancos não estavam acessíveis. Só o Banco do Brasil e o Bancolombia publicam o gasto de TI; nos outros, a confiança fica menor.
 
 **Métodos** explica como cada um dos dez métodos calcula, com os parâmetros em uso (só leitura no Vezen, no CR e no FGV) e, no fim, os dados do Personalizado, a única parte que recebe dados seus. **Glossário** explica as siglas e os termos da ferramenta (FGV, Brasscom, CNPJ, MEI, receita líquida...), com o significado, a utilidade e o site oficial, e filtro por letra, como num dicionário; no texto, o que aparece sublinhado abre a definição. O tema escuro fica no fim da barra lateral, e o botão ao lado do nome recolhe a barra, deixando só os ícones.
 
