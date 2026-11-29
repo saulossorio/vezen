@@ -116,7 +116,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('[data-acao=menu-analise]'); await p.click('#pop [data-acao=nova]'); await p.waitForTimeout(150);
   if (await p.locator('#dlg[open]').count()) await p.click('#dlg button:has-text("Descartar")');
   await p.waitForTimeout(150);
-  ok('Nova análise começa pela escolha do país; o país mostra só os métodos dele, sem termos técnicos', await p.locator('.comecos-pais .comeco').count() === 7 && await p.locator('.comecos-met').count() === 0 && await p.locator('#form').count() === 0 && (await p.click('[data-acao=escolher-pais][data-p=BR]'), await p.locator('.comecos-met .comeco').count() === 4) && !/CAPEX|Gasto total/.test(await txt('.comecos-met')));
+  ok('Nova análise começa pela escolha do país; o país mostra só os métodos dele, sem termos técnicos', await p.locator('.pais-lista .pais-op').count() === 7 && await p.locator('.comecos-met').count() === 0 && await p.locator('#form').count() === 0 && (await p.click('[data-acao=escolher-pais][data-p=BR]'), await p.locator('.comecos-met .comeco').count() === 4) && !/CAPEX|Gasto total/.test(await txt('.comecos-met')));
   await p.click('[data-acao=escolher-modo][data-v=fgv]'); await p.waitForTimeout(150);
   ok('Análise nova tem Voltar, que leva de volta à escolha do método', await p.locator('#ws-acoes [data-acao=voltar-metodo]').count() === 1);
   await p.click('#ws-acoes [data-acao=voltar-metodo]'); await p.waitForTimeout(150);

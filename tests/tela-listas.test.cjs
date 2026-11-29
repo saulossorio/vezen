@@ -18,7 +18,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   const linhas = () => p.locator('#lote-tab tbody tr').count();
 
   // 1. telas vazias
-  check('empresas vazia pede primeiro o país (sete) e só a empresa modelo embaixo', await p.locator('.escolha-metodo .comecos-pais .comeco').count() === 7 && await p.locator('.escolha-metodo .comecos-met').count() === 0 && await p.locator('.escolha-metodo .vazio-modelo .link-btn').count() === 1 && true);
+  check('empresas vazia pede primeiro o país (sete) e só a empresa modelo embaixo', await p.locator('.escolha-metodo .pais-lista .pais-op').count() === 7 && await p.locator('.escolha-metodo .comecos-met').count() === 0 && await p.locator('.escolha-metodo .vazio-modelo .link-btn').count() === 1 && true);
   await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(150);
   check('Brasil mostra os quatro métodos do Brasil, sem termos técnicos', await p.locator('.escolha-metodo [data-acao=nova-modo]').count() === 4 && await p.locator('.escolha-metodo [data-acao=nova-modo][data-v=fgv]').count() === 1 && !/CAPEX|Gasto total/.test(await p.textContent('.escolha-metodo .comecos-met')));
   await p.click('[data-acao=outro-pais]'); await p.waitForTimeout(150);

@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.15.0] - 2026-11-29
+
+### Alterado
+- **País escolhido no mapa.** A escolha do país mostra a lista e um mapa das Américas (Natural Earth 1:110m, domínio público); o país sob o mouse acende nos dois, e o clique no mapa ou na lista escolhe. Nos métodos, o país fica num cartão com o mapa pequeno marcando o país e o botão Trocar país (antes, Outro país). O passo País do tour aponta o Brasil no mapa.
+- **Empresa modelo só no Brasil.** O link Ver empresa modelo (Banco do Brasil) some quando o país escolhido é outro.
+
 ## [4.14.0] - 2026-11-29
 
 ### Alterado

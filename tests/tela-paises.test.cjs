@@ -17,11 +17,11 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     const ir = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(350); };
     // tela inicial: primeiro o país, depois só os métodos dele
     await ir('#/empresas');
-    const paises = await p.$$eval('.comecos-pais .comeco', cs => cs.map(c => c.dataset.p + ':' + c.querySelector('span').textContent).join('|'));
+    const paises = await p.$$eval('.pais-lista .pais-op', cs => cs.map(c => c.dataset.p + ':' + c.querySelector('span').textContent).join('|'));
     check('escolha do país: os sete, cada um com os métodos que valem nele' + suf, paises === 'BR:Vezen BR, CR1, FGV e Personalizado|MX:Vezen MX e Personalizado|AR:Vezen AR e Personalizado|CL:Vezen CL e Personalizado|CO:Vezen CO e Personalizado|PE:Vezen PE e Personalizado|US:Vezen US e Personalizado', paises);
     const metodos = () => p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v).join());
-    await p.click('.comecos-pais .comeco[data-p=MX]'); await p.waitForTimeout(300);
-    check('México mostra só o Personalizado e o Vezen MX, com o país no título' + suf, (await metodos()) === 'mx,propria' && /no México/.test(await txt(p, '.escolha-topo h2')) && await p.locator('.pais-chip').count() === 0);
+    await p.click('.pais-lista .pais-op[data-p=MX]'); await p.waitForTimeout(300);
+    check('México mostra só o Vezen MX e o Personalizado, com o país no cartão e marcado no mapa pequeno' + suf, (await metodos()) === 'mx,propria' && await p.locator('.mapa-p.sel[data-p=MX]').count() === 1 && await p.locator('.mapa-p.sel').count() === 1 && /México/.test(await txt(p, '.pais-escolhido b')) && await p.locator('.pais-chip').count() === 0);
     // Personalizado aberto no México: a análise é do México e tem o campo País
     await p.click('.comecos-met .comeco[data-v=propria]'); await p.waitForTimeout(500);
     check('Personalizado escolhido no México: análise do México, com campo País' + suf, await p.evaluate(() => UI.atual.dados.pais === 'MX' && UI.atual.dados.modo === 'propria') && await p.inputValue('#f-pais') === 'MX');
@@ -30,8 +30,10 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Personalizado: trocar para Brasil traz R$ e UF' + suf, (await txt(p, '.campo-rec .input-addon')) === 'R$' && (await p.$$eval('#f-uf option', os => os.map(o => o.textContent))).includes('SP') && await p.locator('label[for=f-cnpj]').innerText() === 'CNPJ');
     await p.evaluate(() => { UI.sujo = false; }); await ir('#/empresas');
     await p.click('[data-acao=outro-pais]'); await p.waitForTimeout(300);
-    await p.click('.comecos-pais .comeco[data-p=BR]'); await p.waitForTimeout(300);
-    check('Outro país volta aos países; Brasil mostra os quatro métodos do Brasil' + suf, (await metodos()) === 'base,padrao,fgv,propria');
+    if (!suf) { await p.hover('.pais-op[data-p=BR]'); await p.waitForTimeout(400); }
+    check('o mapa tem os sete países, que acendem junto com a lista' + suf, await p.locator('.mapa-pais .mapa-p').count() === 7 && (!!suf || await p.evaluate(() => getComputedStyle(document.querySelector('.mapa-p[data-p=BR]')).fill !== getComputedStyle(document.querySelector('.mapa-p[data-p=AR]')).fill)));
+    await p.click('.mapa-p[data-p=BR]'); await p.waitForTimeout(300);
+    check('Outro país volta aos países; o Brasil clicado no mapa mostra os quatro métodos do Brasil' + suf, (await metodos()) === 'base,padrao,fgv,propria');
     // análise nova no Vezen MX
     await p.evaluate(() => novaAnalise()); await p.waitForTimeout(300);
     await p.click('[data-acao=escolher-pais][data-p=MX]'); await p.click('[data-acao=escolher-modo][data-v=mx]'); await p.waitForTimeout(400);
@@ -129,7 +131,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
       return j([]);
     });
     await p.goto(URL + '#/empresas'); await p.waitForTimeout(400);
-    await p.click('.comecos-pais .comeco[data-p=CO]'); await p.click('.comecos-met .comeco[data-v=co]'); await p.waitForTimeout(400);
+    await p.click('.pais-lista .pais-op[data-p=CO]'); await p.click('.comecos-met .comeco[data-v=co]'); await p.waitForTimeout(400);
     await p.fill('#f-cnpj', '860025900-1'); await p.waitForTimeout(100);
     check('Colômbia: NIT com dígito errado não acende a busca', !(await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'))));
     await p.fill('#f-cnpj', '860025900-2'); await p.waitForTimeout(100);
@@ -153,7 +155,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
       return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
     const buscar = async rut => {
       await p.goto(URL + '#/empresas'); await p.reload(); await p.waitForTimeout(400);
-      await p.click('.comecos-pais .comeco[data-p=CL]'); await p.click('.comecos-met .comeco[data-v=cl]'); await p.waitForTimeout(400);
+      await p.click('.pais-lista .pais-op[data-p=CL]'); await p.click('.comecos-met .comeco[data-v=cl]'); await p.waitForTimeout(400);
       await p.fill('#f-cnpj', rut); await p.waitForTimeout(100);
       const verde = await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'));
       await p.click('[data-acao=buscar-id]'); await p.waitForTimeout(600);
