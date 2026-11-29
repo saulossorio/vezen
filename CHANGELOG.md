@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.17.1] - 2026-11-29
+
+### Alterado
+- **Menos texto na receita.** Embaixo do campo fica só o link para o documento (por exemplo, “DRE de 2025”), sem repetir a fonte, que já está no selo. A dica de qual linha do balanço usar nos bancos só aparece com o campo vazio, e a linha “Receita líquida de …” só aparece quando a conta mudou o valor digitado (bruta para líquida, meses, outro ano).
+- **Países em ordem alfabética** na escolha do país e nas listas de estados.
+
+### Corrigido
+- **Ir ao campo a partir do Resultado** espera a aba Dados terminar de entrar antes de pôr o foco.
+
 ## [4.17.0] - 2026-11-29
 
 ### Alterado

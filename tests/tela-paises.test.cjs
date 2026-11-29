@@ -18,7 +18,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     // tela inicial: primeiro o país, depois só os métodos dele
     await ir('#/empresas');
     const paises = await p.$$eval('.pais-lista .pais-op', cs => cs.map(c => c.dataset.p + ':' + c.querySelector('span').textContent).join('|'));
-    check('escolha do país: os sete, cada um com os métodos que valem nele' + suf, paises === 'BR:Vezen BR, CR1, FGV e Personalizado|MX:Vezen MX e Personalizado|AR:Vezen AR e Personalizado|CL:Vezen CL e Personalizado|CO:Vezen CO e Personalizado|PE:Vezen PE e Personalizado|US:Vezen US e Personalizado', paises);
+    check('escolha do país: os sete em ordem alfabética, cada um com os métodos que valem nele' + suf, paises === 'AR:Vezen AR e Personalizado|BR:Vezen BR, CR1, FGV e Personalizado|CL:Vezen CL e Personalizado|CO:Vezen CO e Personalizado|US:Vezen US e Personalizado|MX:Vezen MX e Personalizado|PE:Vezen PE e Personalizado', paises);
     const metodos = () => p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v).join());
     await p.click('.pais-lista .pais-op[data-p=MX]'); await p.waitForTimeout(300);
     check('México mostra só o Vezen MX e o Personalizado, com o país no cartão e marcado no mapa pequeno' + suf, (await metodos()) === 'mx,propria' && await p.locator('.mapa-p.sel[data-p=MX]').count() === 1 && await p.locator('.mapa-p.sel').count() === 1 && /México/.test(await txt(p, '.pais-escolhido b')) && await p.locator('.pais-chip').count() === 0);
