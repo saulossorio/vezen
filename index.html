@@ -3177,6 +3177,7 @@ li { margin: 3px 0; }
 .escolha-metodo { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
 .escolha-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 12px; }
 .escolha-topo h2 { font-size: var(--text-lg); margin: 0; }
+.escolha-topo.topo-metodo { margin: 12px 0 0; }
 .escolha-metodo .comecos { max-width: none; margin: 0; }
 /* escolha do país: lista de cartões e mapa das Américas lado a lado; o país sob o mouse acende nos dois */
 .escolha-pais { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
@@ -3962,7 +3963,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.17.1';
+const VERSAO_APP = '4.18.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6862,9 +6863,9 @@ function escolhaMetodo(prefixo, acao = 'escolher-modo') {
   }
   const cartoes = metodosDoPais(f).map(v => { const M = METODOS[v];
     return `<button type="button" class="comeco action-card" data-acao="${acao}" data-v="${v}">${ico(M.ico)}<b>${M.cartao || nomeModo(v)}</b><span>${M.breve}</span></button>`; }).join('');
-  // o país escolhido fica num cartão com o mapa pequeno e o botão de voltar aos países; os métodos vêm embaixo
-  return `<div class="escolha-topo"><h2>${tit('escolha o método')}</h2></div>
-    <div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[f].nome}</b></div><button type="button" class="btn" data-acao="outro-pais">${ico('voltar')}Trocar país</button></div>
+  // o país escolhido fica num cartão com o mapa pequeno e o botão de voltar aos países; o título e os métodos vêm embaixo
+  return `<div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[f].nome}</b></div><button type="button" class="btn" data-acao="outro-pais">${ico('voltar')}Trocar país</button></div>
+    <div class="escolha-topo topo-metodo"><h2>${tit('escolha o método')}</h2></div>
     <div class="comecos comecos-met action-cards">${cartoes}</div>`;
 }
 // método escolhido: a análise abre do topo; sem dados do Personalizado, o cursor vai ao percentual, senão ao nome
@@ -9163,12 +9164,17 @@ const FX = {
 };
 
 /* ---------- visão geral: os dois resultados e os quatro métodos ---------- */
+// o que a busca pela identificação fiscal consulta em cada país (Métodos, visão geral)
+const BUSCA_PAIS = { BR: 'Receita Federal, CVM e IF.data', CL: 'SII', CO: 'RUES, Supersociedades e CUIF' };
 function metInicio() {
   const usos = m => S.empresas.filter(e => modoDe(e.dados) === m).length;
   const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesCartao(m).map(n => `<span class="badge pais-chip">${n}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : 'Sem dados ainda'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
   return `<dl class="ficha"><div><dt>Receita líquida</dt><dd>Do ano de referência da análise (padrão: o último ano fechado). Informada, ou estimada quando falta.</dd></div>
     <div><dt>Investimento em TI</dt><dd>Do mesmo ano, com faixa provável e índice de confiança.</dd></div></dl>
-  <p class="d-lead">Cada método diz os países em que vale. No Brasil valem o Vezen BR, o CR1, o FGV e o Personalizado; em cada um dos outros países, o Vezen do país e o Personalizado.</p><div class="tipos">${MODOS.map(cartao).join('')}</div>
+  <p class="d-lead">A análise começa pelo país da empresa, que define os métodos, a moeda, as regiões e a busca pela identificação fiscal. O CR1 e o FGV são estudos do Brasil; o Personalizado vale em todos os países.</p>
+  ${tabM(['País', 'Métodos', 'Identificação fiscal', 'Busca', 'Moeda'], PAISES_METODO.map(([p, n]) => { const P0 = CONFIG.paises[p];
+    return [n, listaE(metodosDoPais(p).map(v => METODOS[v].curto || nomeModo(v))), (P0.id || { rot: 'CNPJ' }).rot, BUSCA_PAIS[p] || 'Não', P0.nomeMoeda]; }), { larg: ['9rem', '', '', '', ''] })}
+  <div class="tipos">${MODOS.map(cartao).join('')}</div>
   ${tabM(['', 'Vezen BR', nomeModo('padrao'), 'FGV', 'Personalizado', 'Vezen MX, AR, CL, CO, PE e US'], [
     ['Parâmetros', 'Pesquisas públicas e documentos oficiais', (calPadrao() || {}).modelo ? 'Dados modelo, fictícios' : 'Estudo de Carol Rocha, 2026', 'Pesquisa da FGV, pela calculadora da PDCA TI', 'Suas empresas ou seus percentuais', 'Pesquisas e dados públicos de cada país'],
     ['Mede', 'Gasto total de TI, ou só investimento (CAPEX)', 'Só investimento (CAPEX)', 'Gasto total de TI', 'Gasto total de TI', 'Gasto total de TI'],
@@ -10610,7 +10616,7 @@ const dadosTour = () => naAnalise() ? UI.atual.dados : null;
 const pertoDe = (v, alvo) => v !== '' && v != null && Math.abs(+v - alvo) <= alvo * 0.005;
 const TOUR = [
   { titulo: 'Boas-vindas ao Vezen', marca: true,
-    texto: ['O Vezen calcula quanto uma empresa brasileira fatura e quanto investe em TI, usando dados como o CNPJ, o setor e o número de funcionários.',
+    texto: ['O Vezen calcula quanto uma empresa fatura e quanto investe em TI, em sete países das Américas, usando dados como a identificação fiscal, o setor e o número de funcionários.',
       'Quer conhecer o básico? O tour leva poucos minutos e usa o Banco do Brasil como exemplo.'] },
   { titulo: 'Empresas', texto: 'Lista das análises salvas.',
     acao: 'Clique em Empresas', alvo: ['#nav a[href="#/empresas"]'], clique: true },

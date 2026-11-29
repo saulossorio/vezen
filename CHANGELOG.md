@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.18.0] - 2026-11-29
+
+### Adicionado
+- **Métodos por país na documentação.** A visão geral de Métodos abre com uma tabela dos sete países: métodos, identificação fiscal, o que a busca consulta e moeda.
+
+### Alterado
+- **Escolha do método.** O cartão do país vem primeiro; o título “Escolha o método” fica logo acima dos métodos.
+- **Tour.** A boas-vindas diz que o Vezen vale em sete países das Américas, não só para empresas brasileiras.
+
 ## [4.17.1] - 2026-11-29
 
 ### Alterado
