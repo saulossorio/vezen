@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.11.0] - 2026-11-29
+
+### Adicionado
+- **Busca pelo NIT (Vezen CO).** A lupa no campo NIT preenche o nome e o segmento (RUES), o departamento (Supersociedades ou câmara de comércio), a natureza quando a forma jurídica a diz, e a receita dos anos publicados na Supersociedades, o consolidado quando existe. Cada campo leva o selo via NIT, e a receita, via Supersociedades. Bancos e seguradoras ficam sem receita: prestam contas à Superfinanciera.
+
+### Alterado
+- **Natureza e setor pelo CNPJ entram direto.** Não há mais “Usar sugestão”: a busca preenche os dois, com o selo via CNPJ, como o nome e o estado.
+- **Grupo econômico pelo CNPJ.** Com o campo vazio, a busca o preenche com o primeiro sócio que é empresa, com o selo via CNPJ; os outros sócios-empresa ficam listados embaixo.
+
 ## [4.10.2] - 2026-11-29
 
 ### Adicionado

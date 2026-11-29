@@ -120,6 +120,34 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('sem erros de JavaScript' + suf, !erros.length, erros.join(' | '));
     await ctx.close();
   }
+  // Colômbia: a busca pelo NIT preenche sozinha, com o selo da origem (RUES e Supersociedades simulados)
+  {
+    const p = await b.newPage(), erros = [];
+    p.on('pageerror', e => erros.push(e.message));
+    await p.route('**/www.datos.gov.co/resource/**', r => {
+      const u = r.request().url(), j = x => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(x) });
+      if (u.includes('c82u-588k')) return j([{ razon_social: 'EMPRESA TESTE S.A.S.', nit: '860025900', cod_ciiu_act_econ_pri: '1040', organizacion_juridica: 'SOCIEDAD POR ACCIONES SIMPLIFICADA', estado_matricula: 'ACTIVA', camara_comercio: 'BOGOTA' }]);
+      if (u.includes('6hqw-m3dm')) return j([{ concepto: 'Departamento de la direccion del domicilio', valor: 'NORTE DE SANTANDER', fecha_corte: '2025-12-31T00:00:00.000' }]);
+      if (u.includes('prwj-nzxa')) return j([{ fecha_corte: '2025-12-31T00:00:00.000', punto_entrada: '20 NIIF Plenas - Separado Grupo 1', valor: '1000' }, { fecha_corte: '2025-12-31T00:00:00.000', punto_entrada: '30 NIIF Plenas - Consolidado Grupo 1', valor: '3000' }, { fecha_corte: '2024-12-31T00:00:00.000', punto_entrada: '20 NIIF Plenas - Separado Grupo 1', valor: '900' }]);
+      return j([]);
+    });
+    await p.goto(URL + '#/empresas'); await p.waitForTimeout(400);
+    await p.click('.comecos-met .comeco[data-v=co]'); await p.waitForTimeout(400);
+    await p.fill('#f-cnpj', '860025900-1'); await p.waitForTimeout(100);
+    check('Colômbia: NIT com dígito errado não acende a busca', !(await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'))));
+    await p.fill('#f-cnpj', '860025900-2'); await p.waitForTimeout(100);
+    check('Colômbia: NIT conferido acende a busca', await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary')));
+    await p.click('[data-acao=buscar-id]'); await p.waitForTimeout(800);
+    const r = await p.evaluate(() => { const d = UI.atual.dados; return [d.nome, d.setor, d.uf, d.faturamento.v, d.fatAno, d.receitasAnos.length, Object.keys(d.viaCNPJ).sort().join(), d.viaCVM.f].join('|'); });
+    check('Colômbia: nome, segmento, departamento e receita consolidada entram sozinhos', r === 'EMPRESA TESTE S.A.S.|industria|CO-NSA|3000000|2025|1|nome,setor,uf|supersoc', r);
+    const selos = await p.$$eval('.selo.cnpj', xs => xs.map(x => x.textContent).join());
+    check('Colômbia: selos via NIT e via Supersociedades', selos === 'via NIT,via NIT,via NIT,via Supersociedades', selos);
+    check('Colômbia: a mensagem diz de onde veio cada campo', /Preenchido pelo RUES e pela Supersociedades: nome, departamento e segmento/.test(await p.textContent('#v-cnpj')));
+    await p.selectOption('#f-setor', 'servicos'); await p.waitForTimeout(200);
+    check('Colômbia: mudar o segmento à mão tira o selo', !(await p.evaluate(() => UI.atual.dados.viaCNPJ.setor)));
+    check('Colômbia: sem erros de JavaScript', !erros.length, erros.join(' | '));
+    await p.close();
+  }
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));
   console.log('FALHAS (' + falhas.length + '):\n  ' + falhas.join('\n  '));
   process.exitCode = falhas.length ? 1 : 0;

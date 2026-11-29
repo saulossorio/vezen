@@ -3396,8 +3396,8 @@ details.secao-form[open] > summary .chev { transform: rotate(180deg); }
 .linha-dupla { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .linha-dupla .ano { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .linha-dupla .ano input { width: 86px; }
-.sugestao, .dica-acao { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--info-bg); border: 1px solid var(--info-border); font-size: var(--text-sm); }
-.sugestao > span, .dica-acao > span { flex: 1 1 220px; }
+.dica-acao { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--info-bg); border: 1px solid var(--info-border); font-size: var(--text-sm); }
+.dica-acao > span { flex: 1 1 220px; }
 .dica-acao { background: var(--brand-bg); border-color: var(--brand-border); }
 .calc-caixa { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--muted); border: 1px solid var(--border); font-size: var(--text-sm); }
 .calc-caixa b { font-weight: var(--weight-semibold); }
@@ -3927,7 +3927,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.10.2';
+const VERSAO_APP = '4.11.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4341,7 +4341,7 @@ function montarPais(BR, c) {
   return {
     codigo: c.codigo, nome: c.nome, locale: c.locale, moeda: c.moeda, simbolo: c.simbolo, nomeMoeda: c.nomeMoeda, noPais: c.noPais, doPais: c.doPais,
     termos: c.termos, dataParametros: '2026-11-29', id: c.id, ajuda: c.ajuda, doc: c.doc,
-    naturezas: c.naturezas, filtrosSetor: BR.filtrosSetor, setoresPublicos: [], cnae: null, ufs: c.ufs.map(u => u[0]), nomesUf: Object.fromEntries(c.ufs),
+    naturezas: c.naturezas, filtrosSetor: BR.filtrosSetor, setoresPublicos: [], cnae: c.consulta ? BR.cnae : null, consulta: c.consulta || null, ufs: c.ufs.map(u => u[0]), nomesUf: Object.fromEntries(c.ufs),
     etapas: c.etapas, apiCnpj: null, apiCambio: null, semEnquadramento: true, cambio: c.cambio,
     ondeEncontrar: Object.assign({ usuarios: [], enquadramento: [], digital: [], tiMatriz: [], vagasTI: ['linkedin'], profTI: ['linkedin', 'apollo'], funcionarios: ['linkedin', 'apollo'] }, c.ondeEncontrar,
       { faturamento: [...(c.ondeEncontrar.faturamento || []), 'apollo'] }),
@@ -4516,6 +4516,7 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
 });
 
 CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
+  consulta: { rot: 'Buscar este NIT no RUES e na Supersociedades', fn: n => consultaNIT(n) },
   codigo: 'CO', nome: 'Colômbia', locale: 'es-CO', moeda: 'COP', simbolo: 'COL$', nomeMoeda: 'Peso colombiano (COL$)', noPais: 'na Colômbia', doPais: 'da Colômbia',
   nivel: { kPais: 0.70, tiPib: 0.0300, sNivel: 0.28, sCapu: 0.25, anoBase: 2024 },
   rpe: { tecnologia: 406800000, servicos: 170300000, saude: 230600000, educacao: 162700000, industria: 607400000, comercio: 762500000, logistica: 271800000, outros: 348800000 },
@@ -4544,7 +4545,7 @@ CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
     aviso(v) { const t = soDigitos(v); if (!t) return ''; if (t.length < 9 || t.length > 10) return 'O NIT tem 9 dígitos e o dígito verificador.';
       if (t.length === 9) return ''; let s = 0; const ps = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71]; [...t.slice(0, 9)].reverse().forEach((n, i) => { s += +n * ps[i]; });
       const r = s % 11, dv = r > 1 ? 11 - r : r; return dv === +t[9] ? '' : 'O dígito verificador do NIT não confere: confira.'; } },
-  ajuda: { cnpj: 'NIT da empresa, com o dígito verificador. A ferramenta confere o dígito; o RUES e a Supersociedades mostram o nome, a atividade e a receita, que são digitados.',
+  ajuda: { cnpj: 'NIT da empresa, com o dígito verificador. Com o NIT conferido, a lupa fica verde. O clique busca no RUES o nome, a atividade e a forma jurídica, e na Supersociedades o departamento e a receita dos últimos anos.',
     contratos: 'Setor público: despesa de TI do ano na execução orçamentária ou no SECOP II, com a etapa. Prefira a obrigação; apropriação e compromisso baixam a confiança. Estatal: contratos de TI do ano.' },
   naturezas: natsPais('Bolsa de Valores de Colombia', 'Micro ou pequena (até 50 pessoas)', 'Setor público ou empresa estatal', 'Sem fins lucrativos (entidade sem fins lucrativos, fundação)'),
   etapas: [['liquidado', 'Obrigação'], ['pago', 'Pagamento'], ['empenhado', 'Compromisso'], ['dotacao', 'Apropriação']],
@@ -4579,8 +4580,8 @@ CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
     rpeNotas: 'Receita por funcionário: DANE, pesquisas anuais de 2024. Serviços em geral sem as agências de emprego temporário, cujas pessoas trabalham nos clientes. Bancos e seguros: sem pesquisa do DANE; digite a receita (Superfinanciera).',
     cambio: 'TRM (taxa representativa do mercado) em vigor em 31 de dezembro, certificada pela Superintendencia Financiera. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
     etapas: [['Apropriação', 'O valor do orçamento aprovado'], ['Compromisso', 'O registro orçamentário do contrato'], ['Obrigação', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Pagamento', 'O pagamento feito']],
-    limites: ['Identificação: a ferramenta confere o dígito do NIT; nome, departamento, segmento e funcionários são digitados. O RUES e a Supersociedades têm o nome, a atividade e a receita.',
-      'Receita oficial pela busca: a Supersociedades publica a receita de cerca de 29.000 empresas por ano, mas a ferramenta ainda não faz a busca. A receita é digitada, com a origem.']
+    limites: ['Identificação: a busca pelo NIT preenche o nome e o segmento (RUES, pela CIIU), o departamento (Supersociedades; sem ela, o da câmara de comércio, quando o nome o traz) e a natureza só quando a forma jurídica a diz (sem fins lucrativos, pessoa natural, sucursal estrangeira). Funcionários são digitados.',
+      'Receita oficial pela busca: a Supersociedades publica o estado de resultados de cerca de 29.000 empresas por ano; a busca traz os anos publicados, o consolidado quando existe. Bancos e seguradoras ficam de fora: prestam contas à Superfinanciera.']
   }
 });
 
@@ -6093,7 +6094,7 @@ const S = carregar();
 // estado da tela: nada daqui é salvo
 const UI = {
   rota: { tela: 'empresas', id: null, aba: null },
-  atual: null, sujo: false, sugestao: null, cnpjMsg: '',
+  atual: null, sujo: false, cnpjMsg: '',
   sel: new Set(), filtro: { q: '', setor: '', conf: '', ordem: 'alterada' },
   horizonte: PAIS.parametros.crescimento.horizonte || 5,
   baseNova: null, formMinha: null, formDireta: null, minhaTodas: false,
@@ -6717,7 +6718,7 @@ function graficoComparacao(rs) {
 /* ---------- análise aberta: rascunho, salvar, descartar ---------- */
 // a análise aberta é uma cópia; só entra na lista e na calibração quando a pessoa clica em "Salvar"
 function empresaSalva() { return UI.atual ? S.empresas.find(x => x.id === UI.atual.id) || null : null; }
-function abrirRascunho(emp) { UI.atual = copiar(emp); migrarGastoDeclarado(UI.atual.dados); UI.sujo = false; UI.sugestao = null; UI.cnpjMsg = ''; }
+function abrirRascunho(emp) { UI.atual = copiar(emp); migrarGastoDeclarado(UI.atual.dados); UI.sujo = false; UI.cnpjMsg = ''; }
 // o gasto declarado do ano virou a linha do ano de referência no gasto real (a conta é a mesma: o declarado vale como o real do ano)
 function migrarGastoDeclarado(d) {
   if (valorPos(d.gastoDeclarado)) {
@@ -6821,7 +6822,7 @@ function abrirComMetodo(v) {
 }
 async function novaAnalise(dados, limpo = false) {
   if (!(await confirmarSaida())) return;
-  UI.atual = novaEmpresa(); UI.sujo = !!dados && !limpo; UI.sugestao = null; UI.cnpjMsg = '';
+  UI.atual = novaEmpresa(); UI.sujo = !!dados && !limpo; UI.cnpjMsg = '';
   if (dados) UI.atual.dados = Object.assign(dadosVazios(), dados);
   else UI.atual.dados.modo = ''; // análise nova: o método é escolhido antes dos dados
   navegar('#/analise/' + UI.atual.id);
@@ -6862,7 +6863,7 @@ async function duplicarEmpresa(id) {
   if (!(await confirmarSaida())) return;
   const o = S.empresas.find(x => x.id === id), n = novaEmpresa();
   n.dados = copiar(o.dados); n.dados.nome = (n.dados.nome || '') + ' (cópia)'; n.foraCalibracao = o.foraCalibracao; delete n.dados.modelo;
-  UI.atual = n; UI.sujo = true; UI.sugestao = null; UI.cnpjMsg = '';
+  UI.atual = n; UI.sujo = true; UI.cnpjMsg = '';
   navegar('#/analise/' + n.id); toast('Cópia aberta. Ajuste e salve para incluir na lista.');
 }
 async function excluirEmpresa(id) {
@@ -6890,7 +6891,7 @@ window.addEventListener('beforeunload', e => { if (UI.sujo) { e.preventDefault()
 // cada ajuda diz o que o campo é e o que informar; como o número entra na conta fica na Metodologia (link no fim da ajuda)
 const AJUDA = {
   pais: 'País da empresa: define a moeda dos valores e a lista de estados e cidades. O Personalizado vale em todos os países da ferramenta; os percentuais vêm dos seus dados.',
-  cnpj: d => paisDe(d) !== 'BR' ? CONFIG.paises[paisDe(d)].ajuda.cnpj : 'CNPJ da matriz. Com ele completo, a lupa fica verde. O clique busca nome, estado, município e enquadramento na Receita Federal e, em companhias abertas e bancos, a receita na CVM ou no Banco Central. Nada é preenchido sem o clique.',
+  cnpj: d => paisDe(d) !== 'BR' ? CONFIG.paises[paisDe(d)].ajuda.cnpj : 'CNPJ da matriz. Com ele completo, a lupa fica verde. O clique preenche nome, estado, município, enquadramento, natureza, setor e grupo (Receita Federal) e a receita (CVM ou Banco Central). Nada é preenchido sem o clique.',
   uf: () => 'Estado onde fica a sede da empresa ' + PAIS.noPais + '.',
   natureza: 'O tipo da empresa: privada de médio ou grande porte, pequena, listada na bolsa, startup, subsidiária de multinacional, setor público ou terceiro setor.',
   setor: d => 'Área em que a empresa atua, pela atividade principal' + (paisDe(d) === 'BR' ? ' (o CNPJ mostra o código).' : '.'),
@@ -7056,7 +7057,7 @@ function botaoCNPJ(d) {
 }
 const juntarE = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : xs[0] || '';
 const msgCNPJ = (t, tom) => `<span class="field-message ${tom}">${ico(tom === 'info' ? 'check' : 'alerta')}<span>${t}</span></span>`;
-function seloCNPJ(d, c) { return d.viaCNPJ && d.viaCNPJ[c] ? '<span class="selo cnpj badge info">via CNPJ</span>' : ''; }
+function seloCNPJ(d, c) { return d.viaCNPJ && d.viaCNPJ[c] ? `<span class="selo cnpj badge info">via ${esc(PAIS.id ? PAIS.id.rot : 'CNPJ')}</span>` : ''; }
 const temValor = f => !!f && f.v !== '' && f.v != null && !Number.isNaN(f.v);
 // campo numérico com origem do dado
 function campoNum(d, c, rot, opt = {}) {
@@ -7114,10 +7115,10 @@ function campoReceita(d, R) {
     `<input class="input" type="text" inputmode="decimal" data-rec="${i}" data-parte="v" aria-label="Receita de ${esc(x.ano || 'outro ano')}" value="${esc(fmtIn(x.v))}" autocomplete="off">`,
     seletorPeriodo(`data-rec="${i}" data-parte="meses" aria-label="Período"`, x.meses), botaoOrigem('rec:' + i, x.o, temValor(x)), btnIco('lixo', 'Remover este ano', `data-acao="del-rec" data-i="${i}"`, 'peq')));
   // viaCVM guarda a fonte oficial da receita: a DRE na CVM ou, com f: 'ifdata', o balanço no IF.data
-  const via = d.viaCVM, viaIf = via && via.f === 'ifdata';
-  const cvm = !via ? '' : viaIf ? `<span class="dica dica-cvm">${ico('doc')}Balanço de ${esc(via.ano)} no IF.data do Banco Central${via.c ? ', do conglomerado' : ''}: intermediação financeira mais tarifas e serviços. <a href="${esc(PAIS.linkIfdata)}" target="_blank" rel="noopener">Abrir o IF.data</a></span>`
+  const via = d.viaCVM, viaIf = via && via.f === 'ifdata', viaSs = via && via.f === 'supersoc';
+  const cvm = !via ? '' : viaSs ? `<span class="dica dica-cvm">${ico('doc')}Estado de resultados de ${esc(via.ano)} na Supersociedades${via.c ? ', consolidado' : ''}: ingresos de actividades ordinarias. <a href="https://www.datos.gov.co/d/prwj-nzxa" target="_blank" rel="noopener">Abrir os dados</a></span>` : viaIf ? `<span class="dica dica-cvm">${ico('doc')}Balanço de ${esc(via.ano)} no IF.data do Banco Central${via.c ? ', do conglomerado' : ''}: intermediação financeira mais tarifas e serviços. <a href="${esc(PAIS.linkIfdata)}" target="_blank" rel="noopener">Abrir o IF.data</a></span>`
     : `<span class="dica dica-cvm">${ico('doc')}DRE de ${esc(via.ano)} publicada na CVM. <a href="${esc(via.link)}" target="_blank" rel="noopener">Abrir o documento</a></span>`;
-  return `<div class="campo field largo campo-rec"><div class="campo-rot"><label for="f-faturamento">${esc(R.fat)}</label>${via ? `<span class="selo cnpj badge info">via ${viaIf ? 'IF.data' : 'CVM'}</span>` : ''}${seloCNPJ(d, 'faturamento')}${botaoAjuda('faturamento', R.fat)}</div>
+  return `<div class="campo field largo campo-rec"><div class="campo-rot"><label for="f-faturamento">${esc(R.fat)}</label>${via ? `<span class="selo cnpj badge info">via ${viaSs ? 'Supersociedades' : viaIf ? 'IF.data' : 'CVM'}</span>` : ''}${seloCNPJ(d, 'faturamento')}${botaoAjuda('faturamento', R.fat)}</div>
     ${seg ? `<div class="linha-dupla">${seg}</div>` : ''}
     <div class="rec-anos${per ? '' : ' sem-periodo'}"><div class="rec-cab" aria-hidden="true"><span>Ano</span><span>Valor</span>${per ? '<span>Período</span>' : ''}</div>${l0}${ls.join('')}</div>
     <div class="reais-acoes"><button type="button" class="btn xs" data-acao="add-rec">${ico('mais')}Adicionar ano</button>${botaoSemDado('faturamento', d)}</div>
@@ -7209,11 +7210,11 @@ function caixaReceitaEst(rec) {
   return `<span>${ico('calc', 'p')} Receita líquida estimada: <b>${fmtRS(est.v)}</b></span><small>Faixa provável de ${fmtRS(est.p10)} a ${fmtRS(est.p90)}. ${cams}.</small>${uso ? `<p>${uso}</p>` : ''}${av}`;
 }
 
-// grupo econômico: sugestão pelos sócios que são empresas no CNPJ
+// grupo econômico: a busca pelo CNPJ preenche com o primeiro sócio que é empresa; os outros ficam à vista
 function campoGrupo(d) {
   const v = (d.extras || {}).grupo ?? '', socios = ((d.cnpjInfo || {}).sociosPJ || []).filter(nm => norm(nm) !== norm(v));
-  return `<div class="campo field largo"><div class="campo-rot"><label for="x-grupo">Grupo econômico</label>${botaoAjuda('grupo', 'Grupo econômico')}</div><input class="input" type="text" id="x-grupo" data-extra="grupo" value="${esc(v)}" placeholder="Nome da controladora ou do grupo" autocomplete="off">
-    ${socios.length ? `<div class="dica-acao" style="margin-top:8px">${ico('grupo')}<span>Sócio que é empresa, pelo CNPJ: <b>${socios.map(esc).join(', ')}</b>. Pode ser o grupo.</span><button type="button" class="btn xs" data-acao="usar-grupo" data-nome="${esc(socios[0])}">Usar este nome</button></div>` : ''}</div>`;
+  return `<div class="campo field largo"><div class="campo-rot"><label for="x-grupo">Grupo econômico</label>${seloCNPJ(d, 'grupo')}${botaoAjuda('grupo', 'Grupo econômico')}</div><input class="input" type="text" id="x-grupo" data-extra="grupo" value="${esc(v)}" placeholder="Nome da controladora ou do grupo" autocomplete="off">
+    ${socios.length ? `<div class="campo-pe"><span class="dica">${(d.viaCNPJ || {}).grupo ? 'Outros sócios' : 'Sócios'} que são empresas, pelo CNPJ: ${socios.map(esc).join(', ')}.</span></div>` : ''}</div>`;
 }
 
 /* ---------- formulário em seções ---------- */
@@ -7222,7 +7223,7 @@ function secao(id, icone, tit, desc, corpo, prog = '') {
   return `<section class="secao-form card" id="${id}" aria-labelledby="${id}-t"><div class="sf-cab"><h2 id="${id}-t">${ico(icone)}${tit}</h2>${prog ? `<span class="sf-prog">${prog}</span>` : ''}</div>${desc ? `<p class="sf-desc">${desc}</p>` : ''}<div class="grade-campos">${corpo}</div></section>`;
 }
 function formAnalise() {
-  const emp = UI.atual, d = emp.dados, R = rotulos(d), linha = P().setores[linhaDe(d)], sug = UI.sugestao, reais = d.gastosReais || [];
+  const emp = UI.atual, d = emp.dados, R = rotulos(d), linha = P().setores[linhaDe(d)], reais = d.gastosReais || [];
   const usPh = valorPos(d.funcionarios) ? 'padrão: ' + nf(+d.funcionarios.v * linha.u, 0) : '';
   const infoCNPJ = d.cnpjInfo && (d.cnpjInfo.inicio || d.cnpjInfo.capital) ? `<span class="dica">${d.cnpjInfo.inicio ? 'Início de atividade: ' + esc(dataBR(d.cnpjInfo.inicio)) : ''}${d.cnpjInfo.inicio && d.cnpjInfo.capital ? '. ' : ''}${d.cnpjInfo.capital ? 'Capital social: ' + fmtRS(+d.cnpjInfo.capital) : ''}</span>` : '';
   const natOps = [['', 'Sem informação'], ...PAIS.naturezas.filter(n => n.id !== 'naosei').map(n => [n.id, n.nome])];
@@ -7236,9 +7237,9 @@ function formAnalise() {
   const br = paisDe(d) === 'BR', ID = PAIS.id;
   const variosPaises = paisesDe(modoPedido(d)).length > 1;
   const ident = campoTexto(d, 'nome', 'Nome da empresa', { largo: true, extra: 'required aria-required="true"' })
-    + (!br ? campoTexto(d, 'cnpj', ID.rot, { ajuda: true, extra: `maxlength="${ID.max}" placeholder="${ID.ph}" spellcheck="false"`, valid: esc(ID.aviso(d.cnpj)) }) : `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">CNPJ</label>${botaoAjuda('cnpj', 'CNPJ')}</div><div class="entrada input-group com-acao"><input class="input" type="text" inputmode="numeric" id="f-cnpj" data-cnpj value="${esc(d.cnpj)}" placeholder="00.000.000/0000-00" autocomplete="off">${botaoCNPJ(d)}</div><div class="campo-pe">${infoCNPJ}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg}</p></div>`)
+    + (!br && PAIS.consulta ? `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">${esc(ID.rot)}</label>${botaoAjuda('cnpj', ID.rot)}</div><div class="entrada input-group com-acao"><input class="input" type="text" id="f-cnpj" data-simples="cnpj" value="${esc(d.cnpj)}" maxlength="${ID.max}" placeholder="${ID.ph}" spellcheck="false" autocomplete="off">${botaoId(d)}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg || esc(ID.aviso(d.cnpj))}</p></div>`
+      : !br ? campoTexto(d, 'cnpj', ID.rot, { ajuda: true, extra: `maxlength="${ID.max}" placeholder="${ID.ph}" spellcheck="false"`, valid: esc(ID.aviso(d.cnpj)) }) : `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">CNPJ</label>${botaoAjuda('cnpj', 'CNPJ')}</div><div class="entrada input-group com-acao"><input class="input" type="text" inputmode="numeric" id="f-cnpj" data-cnpj value="${esc(d.cnpj)}" placeholder="00.000.000/0000-00" autocomplete="off">${botaoCNPJ(d)}</div><div class="campo-pe">${infoCNPJ}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg}</p></div>`)
     + campoSelect(d, 'natureza', 'Natureza', natOps, { rerender: true, ajuda: true })
-    + (sug ? `<div class="sugestao largo">${ico('info')}<span>Sugestão pelo CNPJ: ${sug.natureza ? '<b>' + esc(PAIS.naturezas.find(x => x.id === sug.natureza).nome) + (sug.natureza === 'publico' ? (sug.tipoPublico === 'estatal' ? ' (estatal)' : ' (órgão público)') : '') + '</b>' : ''}${sug.natureza && sug.setor ? ' e ' : ''}${sug.setor ? '<b>' + esc(PAIS.filtrosSetor.find(s => s.id === sug.setor).nome) + '</b>' : ''}.</span><button type="button" class="btn xs primary" data-acao="usar-sug">Usar sugestão</button><button type="button" class="btn xs" data-acao="ignorar-sug">Ignorar</button></div>` : '')
     + (vz('setor') ? campoSelect(d, 'setor', 'Segmento', setOps, { rerender: true, ajuda: true }) : '')
     + (vz('uf') ? campoSelect(d, 'uf', PAIS.nomesUf ? 'Estado' : 'UF', [['', 'Selecione'], ...PAIS.ufs.map(u => [u, PAIS.nomesUf ? PAIS.nomesUf[u] : u])], { ajuda: true }) : '')
     + (vz('municipio') ? campoTexto(d, 'municipio', 'Município', { extra: 'list="dl-municipios"', valid: esc(avisoMunicipio(d)) }) + `<datalist id="dl-municipios">${opcoesMunicipios(d.uf)}</datalist>` : '')
@@ -7475,6 +7476,7 @@ function setCampo(el) {
     if (c === 'globalTaxa') d.globalTaxaFonte = el.value.trim() ? 'manual' : '';
   } else if (el.dataset.extra) {
     d.extras = d.extras || {}; d.extras[el.dataset.extra] = el.hasAttribute('data-num') ? parseBR(el.value) : el.value;
+    if (d.viaCNPJ) delete d.viaCNPJ[el.dataset.extra];
   } else if (el.dataset.real != null) {
     // a primeira linha existe na tela antes de existir nos dados; sem ano, vale o de referência
     const i = +el.dataset.real, x = d.gastosReais[i] || (d.gastosReais[i] = { ano: '', v: '', o: '', meses: '12' }), p = el.dataset.parte;
@@ -7533,13 +7535,14 @@ function aoDigitarAnalise(e) {
   }
   if (t.tagName !== 'SELECT' && t.type !== 'checkbox' && t.type !== 'radio' && setCampo(t)) {
     marcarAlterado(); mostrarOrigem(t); atualizarPainel();
+    if (t.dataset.simples === 'cnpj' && PAIS.consulta) { UI.cnpjMsg = ''; atualizarBotaoId(); }
   }
 }
 function aoMudarAnalise(e) {
   const t = e.target;
   if (t.hasAttribute('data-filtro-pais')) return filtrarPais(t.value);
-  if (t.dataset.simples === 'pais') { trocarPais(UI.atual.dados, t.value); UI.sugestao = null; UI.cnpjMsg = ''; marcarAlterado(); return rerenderAnalise(); }
-  if (t.dataset.simples === 'cnpj' && paisDe(UI.atual.dados) !== 'BR') { const ID = PAIS.id; if (ID.maiusculas) t.value = t.value.toUpperCase().replace(/[\s-]/g, ''); else t.value = t.value.trim(); UI.atual.dados.cnpj = t.value; marcarAlterado(); const v = $('#v-cnpj'); if (v) v.textContent = ID.aviso(t.value); return; }
+  if (t.dataset.simples === 'pais') { trocarPais(UI.atual.dados, t.value); UI.cnpjMsg = ''; marcarAlterado(); return rerenderAnalise(); }
+  if (t.dataset.simples === 'cnpj' && paisDe(UI.atual.dados) !== 'BR') { const ID = PAIS.id; if (ID.maiusculas) t.value = t.value.toUpperCase().replace(/[\s-]/g, ''); else t.value = t.value.trim(); UI.atual.dados.cnpj = t.value; marcarAlterado(); const v = $('#v-cnpj'); if (v) v.textContent = ID.aviso(t.value); if (PAIS.consulta) atualizarBotaoId(); return; }
   if (t.hasAttribute('data-salarios')) return mudarSalarios(t.value);
   if (t.hasAttribute('data-modo')) return mudarModo(t.value);
   if (t.hasAttribute('data-anoref')) return mudarAnoRef(t.value);
@@ -7651,13 +7654,8 @@ function aplicarCNPJ(j) {
   if (enq) { d.enquadramento = enq; via.enquadramento = true; feitos.push('enquadramento'); }
   const sociosPJ = (Array.isArray(j.qsa) ? j.qsa : []).filter(s => +s.identificador_de_socio === 1 || +s.identificador_de_socio === 3).map(s => String(s.nome_socio || '').trim()).filter(Boolean).slice(0, 3);
   d.cnpjInfo = { inicio: j.data_inicio_atividade || '', capital: j.capital_social || '', sociosPJ };
-  // sugestões de natureza e setor
-  const sug = {};
-  if (j.cnae_fiscal != null) {
-    const dd = +String(j.cnae_fiscal).replace(/\D/g, '').padStart(7, '0').slice(0, 2);
-    const m = PAIS.cnae.find(([a, b]) => dd >= a && dd <= b);
-    if (m) { if (m[2].startsWith('@')) { sug.natureza = m[2].slice(1); if (sug.natureza === 'publico') sug.tipoPublico = ''; } else sug.setor = m[2]; }
-  }
+  // natureza e setor
+  const sug = setorPelaAtividade(j.cnae_fiscal != null ? +String(j.cnae_fiscal).replace(/\D/g, '').padStart(7, '0').slice(0, 2) : NaN);
   const cod = String(j.codigo_natureza_juridica || '').replace(/\D/g, '') || String(j.natureza_juridica || '').replace(/\D/g, '').slice(0, 4);
   if (!sug.natureza && cod) {
     if (cod === '2046') sug.natureza = 'listada';
@@ -7667,10 +7665,108 @@ function aplicarCNPJ(j) {
     else sug.natureza = enq ? 'pequena' : 'privada';
   }
   if (Array.isArray(j.qsa) && j.qsa.some(s => +s.identificador_de_socio === 3 || norm(s.qualificacao_socio).includes('exterior')) && sug.natureza !== 'publico') sug.natureza = 'subsidiaria';
-  if (sug.natureza === d.natureza && (sug.tipoPublico ?? d.tipoPublico) === d.tipoPublico) { delete sug.natureza; delete sug.tipoPublico; }
-  if (sug.setor === d.setor) delete sug.setor;
-  UI.sugestao = (sug.natureza || sug.setor) ? sug : null;
+  aplicarNatSetor(sug, via, feitos);
+  // grupo econômico: o primeiro sócio que é empresa, se o campo está vazio
+  d.extras = d.extras || {};
+  if (sociosPJ.length && !String(d.extras.grupo || '').trim()) { d.extras.grupo = sociosPJ[0]; via.grupo = true; feitos.push('grupo econômico'); }
   return feitos;
+}
+
+// divisão da CNAE ou da CIIU (2 dígitos) → segmento, ou natureza quando começa com @
+function setorPelaAtividade(dd) {
+  const sug = {}, m = Number.isFinite(dd) && (PAIS.cnae || []).find(([a, b]) => dd >= a && dd <= b);
+  if (m) { if (m[2].startsWith('@')) { sug.natureza = m[2].slice(1); if (sug.natureza === 'publico') sug.tipoPublico = ''; } else if (m[2] !== 'naosei') sug.setor = m[2]; }
+  return sug;
+}
+// natureza e segmento vindos do documento entram direto, com o selo da origem
+function aplicarNatSetor(sug, via, feitos) {
+  const d = UI.atual.dados;
+  if (sug.natureza) { d.natureza = sug.natureza; via.natureza = true; feitos.push('natureza'); if (sug.tipoPublico != null) { d.tipoPublico = sug.tipoPublico; via.tipoPublico = true; } }
+  if (sug.setor) { d.setor = sug.setor; via.setor = true; feitos.push('segmento'); }
+}
+
+/* ---------- consulta pelo documento fora do Brasil ---------- */
+const idDigitos = d => soDigitos(d.cnpj).slice(0, 9);
+const idPronto = d => !!PAIS.consulta && soDigitos(d.cnpj).length >= 9 && !PAIS.id.aviso(d.cnpj) && d.cnpjBuscado !== idDigitos(d);
+function botaoId(d) {
+  const rot = PAIS.consulta.rot, ja = !!d.cnpjBuscado;
+  return `<button type="button" class="acao-dentro btn ${idPronto(d) ? 'primary' : 'ghost'} icon xs" data-acao="buscar-id" aria-label="${rot}" data-tooltip="${rot}">${ico(ja && !idPronto(d) ? 'atualizar' : 'busca')}</button>`;
+}
+function atualizarBotaoId() {
+  const b = $('[data-acao=buscar-id]'), n = b && document.createRange().createContextualFragment(botaoId(UI.atual.dados)).firstElementChild;
+  if (b && n.outerHTML !== b.outerHTML) b.replaceWith(n);
+}
+async function consultarId() {
+  const alvo = UI.atual, d = alvo.dados, ID = PAIS.id, n = idDigitos(d), aviso = t => { const v = $('#v-cnpj'); if (v) v.textContent = t; };
+  if (!PAIS.consulta) return;
+  if (!n.length) { aviso(`Digite o ${ID.rot} para buscar.`); const f = $('#f-cnpj'); if (f) f.focus(); return; }
+  if (n.length < 9 || ID.aviso(d.cnpj)) { aviso(ID.aviso(d.cnpj) || ID.aviso('0')); return; }
+  const b = $('[data-acao=buscar-id]'); if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); }
+  UI.cnpjMsg = 'Consultando…'; atualizarPainel();
+  let r = null;
+  try { r = await PAIS.consulta.fn(n); } catch (e) { r = null; }
+  if (UI.atual !== alvo) return;
+  let tom = 'info', txt;
+  if (!r) { tom = 'warn'; txt = 'Não foi possível consultar agora. Tente de novo ou preencha à mão.'; }
+  else if (!r.achou) { tom = 'warn'; txt = r.msg; d.cnpjBuscado = n; }
+  else {
+    d.cnpjBuscado = n;
+    const via = d.viaCNPJ = d.viaCNPJ || {}, feitos = [];
+    if (r.nome) { d.nome = r.nome; via.nome = true; feitos.push('nome'); }
+    if (r.uf) { d.uf = r.uf; via.uf = true; feitos.push(PAIS.termos && PAIS.termos.unidade ? PAIS.termos.unidade.toLowerCase() : 'estado'); }
+    aplicarNatSetor({ natureza: r.natureza, tipoPublico: r.natureza === 'publico' ? '' : undefined, setor: r.setor }, via, feitos);
+    const partes = [];
+    if (feitos.length) partes.push(`Preenchido pel${r.fonte}: ${juntarE(feitos)}. Confira e corrija se precisar.`);
+    if (r.receita && Object.keys(r.receita).length) partes.push(`Receita de ${aplicarReceitaOficial(r.receita, false, a => ({ f: r.fRec, ...(r.consolidado && r.consolidado[a] ? { c: 1 } : {}) }))} preenchida com ${r.fonteRec}.`);
+    else partes.push(r.semRec);
+    txt = partes.join(' ');
+  }
+  UI.cnpjMsg = msgCNPJ(txt, tom);
+  marcarAlterado(); if (UI.rota.tela === 'analise') rerenderAnalise();
+}
+// o nome mais longo de estado contido no texto ("Norte de Santander" antes de "Santander")
+function ufPorNome(t) {
+  const lim = x => ' ' + norm(x).replace(/[^a-z]+/g, ' ').trim() + ' ', n = lim(t); let m = null;
+  for (const [k, v] of Object.entries(PAIS.nomesUf)) { const x = lim(v); if (n.includes(x) && (!m || x.length > m[1].length)) m = [k, x]; }
+  return m ? m[0] : PAIS.codigo === 'CO' && n.includes(' valle ') ? 'CO-VAC' : null;
+}
+// Colômbia: RUES (Confecámaras) e Supersociedades, nos dados abertos (datos.gov.co, sem chave)
+async function consultaNIT(nit) {
+  const q = async (ds, ps) => {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+    try { const r = await fetch(`https://www.datos.gov.co/resource/${ds}.json?` + new URLSearchParams(ps), { signal: ctl.signal }); if (!r.ok) throw new Error('http'); return await r.json(); }
+    finally { clearTimeout(t); }
+  };
+  const [rues, car, eri] = await Promise.allSettled([
+    q('c82u-588k', { nit, $limit: 20 }),
+    q('6hqw-m3dm', { $where: `nit = '${nit}' AND (concepto like 'Departamento de la direcci%n del domicilio' OR concepto = 'Tipo societario')`, $order: 'fecha_corte DESC', $limit: 10 }),
+    q('prwj-nzxa', { nit, periodo: 'Periodo Actual', concepto: 'Ingresos de actividades ordinarias', $limit: 200 })]);
+  if (rues.status === 'rejected' && eri.status === 'rejected') return null;
+  const rs = rues.status === 'fulfilled' ? rues.value : [], cs = car.status === 'fulfilled' ? car.value : [], es = eri.status === 'fulfilled' ? eri.value : [];
+  const reg = rs.find(x => norm(x.estado_matricula) === 'activa' && !x.fecha_cancelacion) || rs[0];
+  const dep = cs.find(x => /^departamento/i.test(x.concepto)), tipo = cs.find(x => x.concepto === 'Tipo societario');
+  if (!reg && !es.length) return { achou: false, msg: 'O RUES e a Supersociedades não têm este NIT. Confira os números.' };
+  const out = { achou: true, fonte: 'o RUES' + (dep || tipo ? ' e pela Supersociedades' : ''), fRec: 'supersoc', fonteRec: 'o estado de resultados na Supersociedades' };
+  if (reg) {
+    out.nome = String(reg.razon_social || [reg.primer_nombre, reg.primer_apellido].filter(Boolean).join(' ')).replace(/,?\s+ADEM[AÁ]S\b.*$/i, '').trim();
+    const org = norm(reg.organizacion_juridica), sug = setorPelaAtividade(+String(reg.cod_ciiu_act_econ_pri || '').replace(/\D/g, '').padStart(4, '0').slice(0, 2));
+    out.setor = sug.setor;
+    out.natureza = sug.natureza || (org.includes('sin animo') || org.includes('esal') ? 'terceiro' : org.includes('persona natural') ? 'pequena' : org.includes('extranjera') ? 'subsidiaria' : undefined);
+  }
+  if (tipo && /sucursal/i.test(tipo.valor) && /extranjer/i.test(tipo.valor)) out.natureza = 'subsidiaria';
+  // departamento do domicílio na Supersociedades; sem ele, o da câmara de comércio da matrícula, quando o nome o traz
+  out.uf = (dep && ufPorNome(dep.valor)) || (reg && ufPorNome(reg.camara_comercio)) || undefined;
+  // por ano: o consolidado, ou o separado/individual para quem não consolida; valores em milhares de pesos
+  const rec = {}, cons = {};
+  for (const x of es) {
+    if (!/-12-31/.test(x.fecha_corte || '')) continue;
+    const a = +x.fecha_corte.slice(0, 4), v = +x.valor * 1000, c = /consolid/i.test(x.punto_entrada || '');
+    if (!(v > 0) || (a in rec && (cons[a] || !c))) continue;
+    rec[a] = v; cons[a] = c;
+  }
+  out.receita = rec; out.consolidado = cons;
+  out.semRec = reg && /^6[45]/.test(String(reg.cod_ciiu_act_econ_pri || '')) ? 'Bancos e seguradoras prestam contas à Superfinanciera, não à Supersociedades: a receita fica para você preencher.' : 'A empresa não tem estado de resultados na Supersociedades; a receita fica para você preencher.';
+  return out;
 }
 
 /* ---------- tela ---------- */
@@ -7701,7 +7797,7 @@ TELAS.analise = {
   input: aoDigitarAnalise,
   change: aoMudarAnalise,
   keydown(e) {
-    if (e.key === 'Enter' && e.target.id === 'f-cnpj' && UI.atual && paisDe(UI.atual.dados) === 'BR') { e.preventDefault(); consultarCNPJ(); }
+    if (e.key === 'Enter' && e.target.id === 'f-cnpj' && UI.atual) { e.preventDefault(); if (paisDe(UI.atual.dados) === 'BR') consultarCNPJ(); else if (PAIS.consulta) { UI.atual.dados.cnpj = e.target.value.trim(); consultarId(); } }
   }
 };
 acoes({
@@ -7721,13 +7817,11 @@ acoes({
   'origem': b => abrirOrigem(b),
   'origem-escolher': b => escolherOrigem(b.dataset.alvo, b.dataset.o),
   'buscar-cnpj': () => consultarCNPJ(),
+  'buscar-id': () => consultarId(),
   'revisar': () => revisarPendencias(),
   'sem-dado': b => abrirSemDado(b),
   'sem-dado-escolher': b => escolherSemDado(b.dataset.campo, b.dataset.s),
   'buscar-ptax': () => buscarPTAX(),
-  'usar-sug': () => { const d = UI.atual.dados, s = UI.sugestao; if (s.natureza) { d.natureza = s.natureza; if (s.tipoPublico != null) d.tipoPublico = s.tipoPublico; } if (s.setor) d.setor = s.setor; UI.sugestao = null; marcarAlterado(); rerenderAnalise(); },
-  'ignorar-sug': () => { UI.sugestao = null; rerenderAnalise(); },
-  'usar-grupo': b => { const d = UI.atual.dados; d.extras = d.extras || {}; d.extras.grupo = b.dataset.nome; marcarAlterado(); rerenderAnalise(); },
   'digital-alta': () => { UI.atual.dados.digital = 'alta'; marcarAlterado(); rerenderAnalise(); toast('Intensidade digital: alta', 'info'); },
   'add-real': () => adicionarAno(),
   'add-rec': () => adicionarReceita(),
@@ -9760,7 +9854,7 @@ const GLOSSARIO = [
     u: 'Publica os números de cada banco mexicano.' },
   { id: 'cnae', t: 'CNAE', n: 'Classificação Nacional de Atividades Econômicas', c: 'empresa', m: 'met-setores', s: 'https://concla.ibge.gov.br',
     d: 'Classificação das atividades econômicas usada no Brasil. O CNPJ traz o código da atividade principal.',
-    u: 'A busca pelo CNPJ sugere o setor pela CNAE.' },
+    u: 'A busca pelo CNPJ preenche o setor pela CNAE.' },
   { id: 'biva', t: 'BIVA', n: 'Bolsa Institucional de Valores', c: 'inst', m: 'mx-receita', s: 'https://www.biva.mx',
     d: 'Segunda bolsa de valores do México, ao lado da BMV.',
     u: 'Onde achar o estado de resultados de uma companhia aberta mexicana listada nela.' },
@@ -10421,10 +10515,10 @@ const TOUR = [
     acao: 'Digite 00.000.000/0001-91', alvo: [() => campoDoTour('#f-cnpj')], tarefa: () => { const d = dadosTour(); return !!d && cnpjDigitos(d.cnpj || '') === '00000000000191'; } },
   { titulo: 'Buscar pelo CNPJ', texto: 'Com o CNPJ completo, a lupa fica verde. Nada é preenchido sem o clique.',
     acao: 'Clique na lupa verde', alvo: [() => campoDoTour('#f-cnpj')], tarefa: () => !!dadosTour() && buscaCnpjTerminou() },
-  { titulo: 'O que veio do CNPJ', texto: 'Nome, estado e município vêm da Receita Federal; a receita, da DRE na CVM ou do balanço no Banco Central. Esses campos ganham o selo via CNPJ. Abaixo do CNPJ fica o que foi preenchido ou por que a busca falhou; o que faltar se preenche à mão.',
+  { titulo: 'O que veio do CNPJ', texto: 'Nome, estado, município, natureza e setor vêm da Receita Federal; a receita, da DRE na CVM ou do balanço no Banco Central. Esses campos ganham o selo via CNPJ. Abaixo do CNPJ fica o que foi preenchido ou por que a busca falhou; o que faltar se preenche à mão.',
     alvo: [() => campoDoTour('#f-cnpj')] },
-  { titulo: 'Natureza e setor', texto: 'Mudam o formulário e o cálculo. A busca pelo CNPJ só sugere; a escolha é de quem preenche. O Banco do Brasil é uma estatal do setor bancário.',
-    acao: 'Clique em Usar sugestão. Sem sugestão, escolha Setor público, Estatal e Banco', alvo: ['#app .sugestao', () => campoDoTour('#f-natureza')], tarefa: () => { const d = dadosTour(); return !!d && d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'banco'; } },
+  { titulo: 'Natureza e setor', texto: 'Mudam o formulário e o cálculo. A busca pelo CNPJ preenche os dois pela natureza jurídica e pela CNAE, com o selo via CNPJ. O Banco do Brasil é uma estatal do setor bancário.',
+    acao: 'Confira. Se a busca falhou, escolha Setor público, Estatal e Banco', alvo: [() => campoDoTour('#f-natureza')], tarefa: () => { const d = dadosTour(); return !!d && d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'banco'; } },
   { titulo: 'Receita', texto: 'Base da maioria dos cálculos. Veio da CVM, já com a origem Oficial. À mão, o valor pode ser abreviado: 73,9 bi.',
     acao: 'Confira a receita; se a busca não a trouxe, digite 73,9 bi', alvo: ['#app .campo-rec'], tarefa: () => { const d = dadosTour(); return !!d && +((d.faturamento || {}).v) > 0; } },
   { titulo: 'Funcionários', texto: 'Outro caminho de cálculo, independente da receita. Não vem do CNPJ.',
