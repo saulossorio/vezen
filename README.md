@@ -26,7 +26,7 @@ O nome vem de Wezen, uma estrela da constelação do Cão Maior. Em árabe, Weze
 
 **Empresa modelo:** um exemplo pronto (Banco do Brasil, com dados oficiais), no menu de **Empresas**.
 
-**Métodos** explica como cada um dos cinco métodos calcula, com os parâmetros em uso (só leitura no Vezen, no CR e no FGV) e, no fim, os dados do Personalizado, a única parte que recebe dados seus. **Glossário** explica as siglas e os termos da ferramenta (FGV, Brasscom, CNPJ, MEI, receita líquida...), com o significado, a utilidade e o site oficial, e filtro por letra, como num dicionário; no texto, o que aparece sublinhado abre a definição. O tema escuro fica no fim da barra lateral, e o botão ao lado do nome recolhe a barra, deixando só os ícones.
+**Métodos** explica como cada um dos dez métodos calcula, com os parâmetros em uso (só leitura no Vezen, no CR e no FGV) e, no fim, os dados do Personalizado, a única parte que recebe dados seus. **Glossário** explica as siglas e os termos da ferramenta (FGV, Brasscom, CNPJ, MEI, receita líquida...), com o significado, a utilidade e o site oficial, e filtro por letra, como num dicionário; no texto, o que aparece sublinhado abre a definição. O tema escuro fica no fim da barra lateral, e o botão ao lado do nome recolhe a barra, deixando só os ícones.
 
 ## Os métodos
 
@@ -43,7 +43,7 @@ O CR1 mede só investimento (CAPEX); o Vezen BR mede o gasto total de TI ou, se 
 
 ## Outros países
 
-Cada método vale num país, e a escolha do método mostra o país de cada um, com um filtro por país. No Brasil há quatro métodos (Vezen BR, CR1, FGV e Personalizado); no **México**, o **Vezen MX** e o Personalizado. O Vezen MX: em pesos, com o RFC no lugar do CNPJ (sem busca, porque o RFC não tem consulta pública), termos e parâmetros mexicanos (Censos Económicos do INEGI, FIX do Banco de México, nível do gasto de TI ajustado ao mercado mexicano). Ele está explicado inteiro em **Métodos**, Vezen MX.
+Cada método vale num país, e a escolha do método mostra o país de cada um, com um filtro por país. No Brasil há quatro métodos (Vezen BR, CR1, FGV e Personalizado); no **México**, na **Argentina**, no **Chile**, na **Colômbia**, no **Peru** e nos **Estados Unidos**, o Vezen do país (**Vezen MX**, **AR**, **CL**, **CO**, **PE** e **US**) e o Personalizado. O Vezen MX: em pesos, com o RFC no lugar do CNPJ (sem busca, porque o RFC não tem consulta pública), termos e parâmetros mexicanos (Censos Económicos do INEGI, FIX do Banco de México, nível do gasto de TI ajustado ao mercado mexicano). Ele está explicado inteiro em **Métodos**, Vezen MX. Os outros seguem o mesmo desenho, cada um com a identificação fiscal (CUIT, RUT, NIT, RUC, EIN, com o dígito verificador conferido), a moeda, as regiões e a estatística oficial do país, e cada um tem a sua seção em **Métodos**.
 
 Os segmentos são uma lista só, a mesma na análise, no pedido à IA e em todos os métodos.
 

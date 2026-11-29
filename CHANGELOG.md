@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.10.0] - 2026-11-29
+
+### Adicionado
+- **Vezen AR, CL, CO, PE e US.** Um método para cada país novo (Argentina, Chile, Colômbia, Peru e Estados Unidos), com o desenho do Vezen MX: as mesmas fórmulas, com os parâmetros, as fontes, a moeda e os termos do país. O nível do gasto de TI é o do Brasil ajustado pelo tamanho do mercado de TI de cada país (IDC, gasto de TI ÷ PIB): Argentina 0,40, Chile 0,67, Colômbia 0,70, Peru 0,52 e Estados Unidos 1,00, contra 0,69 no Brasil. A receita por funcionário vem da estatística oficial (ARCA e SIPA; SII; DANE; INEI; Census Bureau), o custo do empregador e o salário de TI de fontes de cada país, e o câmbio de fim de ano do banco central ou do supervisor. Cada país tem a identificação fiscal com o dígito verificador conferido (CUIT, RUT, NIT, RUC; no EIN, o formato), as suas regiões e a sua seção em Métodos, com as fontes e os limites. Parâmetros sem fonte local aparecem como aproximados.
+- **Personalizado em todos os países.** O cartão mostra “Todos os países”.
+- **Glossário.** As siglas dos cinco países (ARCA, SII, DANE, INEI, SUSB e outras).
+
+### Alterado
+- **Escolha do método.** O filtro por país tem os sete países. Ajudas, câmbio, pedido à IA e resumo usam a identificação fiscal, a taxa de câmbio e as unidades do país da análise.
+
 ## [4.9.0] - 2026-11-29
 
 ### Removido

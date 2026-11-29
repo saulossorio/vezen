@@ -18,13 +18,13 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     // tela inicial: cartões com o país e o filtro por país
     await ir('#/empresas');
     const chips = await p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v + ':' + [...c.querySelectorAll('.pais-chip')].map(x => x.textContent).join('')).join());
-    check('cartões dos métodos com o país' + suf, chips === 'base:Brasil,padrao:Brasil,fgv:Brasil,propria:BrasilMéxico,mx:México', chips);
+    check('cartões dos métodos com o país' + suf, chips === 'base:Brasil,padrao:Brasil,fgv:Brasil,propria:Todos os países,mx:México,ar:Argentina,cl:Chile,co:Colômbia,pe:Peru,us:Estados Unidos', chips);
     const ops = await p.$$eval('.filtro-pais label', ls => ls.map(l => l.textContent).join('|'));
     const topo = await p.evaluate(() => { const h = document.querySelector('.escolha-topo h2').getBoundingClientRect(), f = document.querySelector('.escolha-topo .filtro-pais').getBoundingClientRect(); return Math.abs((h.top + h.bottom) - (f.top + f.bottom)) < 4; });
-    check('filtro por país: Todos, Brasil e México, ao lado do título' + suf, ops === 'Todos|Brasil|México' && (suf ? true : topo), ops);
+    check('filtro por país: Todos e os sete países, ao lado do título' + suf, ops === 'Todos|Brasil|México|Argentina|Chile|Colômbia|Peru|Estados Unidos' && (suf ? true : topo), ops);
     const visiveis = () => p.$$eval('.comecos-met .comeco', cs => cs.filter(c => !c.hidden).map(c => c.dataset.v).join());
     await p.click('.filtro-pais label:has(input[value=MX])'); await p.waitForTimeout(500);
-    check('filtro México mostra o Personalizado e o Vezen MX, sem redesenhar a tela' + suf, (await visiveis()) === 'propria,mx' && await p.$$eval('.comecos-met .comeco', cs => cs.length) === 5);
+    check('filtro México mostra o Personalizado e o Vezen MX, sem redesenhar a tela' + suf, (await visiveis()) === 'propria,mx' && await p.$$eval('.comecos-met .comeco', cs => cs.length) === 10);
     // Personalizado aberto com o filtro México: a análise é do México e tem o campo País
     await p.click('.comecos-met .comeco[data-v=propria]'); await p.waitForTimeout(500);
     check('Personalizado pelo filtro México: análise do México, com campo País' + suf, await p.evaluate(() => UI.atual.dados.pais === 'MX' && UI.atual.dados.modo === 'propria') && await p.inputValue('#f-pais') === 'MX');
@@ -76,6 +76,39 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     await p.evaluate(() => navegar('#/analise/' + S.empresas[0].id)); await p.waitForTimeout(400);
     const res = await p.evaluate(() => { const d = UI.atual.dados; return textoResumo(d, calc(d)); });
     check('resumo do México em pesos, sem termos do Brasil' + suf, /MX\$/.test(res) && /MXN/.test(res) && !/CNPJ|DRE|R\$|BRL|Brasscom|FGV/.test(res), (res.match(/CNPJ|DRE|R\$|BRL|Brasscom|FGV/g) || []).join());
+    // os outros países: o mesmo roteiro do México, com a identificação, a moeda, as unidades e as seções de cada um
+    const OUTROS = [
+      { v: 'ar', c: 'AR', id: 'CUIT', ruim: '30-50001091-3', bom: '30-50001091-2', sim: 'AR\\$', uf: 'AR-X', nomeUf: 'Córdoba' },
+      { v: 'cl', c: 'CL', id: 'RUT', ruim: '97.004.000-4', bom: '97.004.000-5', sim: 'CL\\$', uf: 'CL-RM', nomeUf: 'Região Metropolitana' },
+      { v: 'co', c: 'CO', id: 'NIT', ruim: '890903938-1', bom: '890903938-8', sim: 'COL\\$', uf: 'CO-ANT', nomeUf: 'Antioquia' },
+      { v: 'pe', c: 'PE', id: 'RUC', ruim: '20100047219', bom: '20100047218', sim: 'S/', uf: 'PE-ARE', nomeUf: 'Arequipa' },
+      { v: 'us', c: 'US', id: 'EIN', ruim: '13-49946', bom: '13-4994650', sim: 'US\\$', uf: 'US-CA', nomeUf: 'Califórnia' }];
+    for (const o of OUTROS) {
+      await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(300);
+      await p.click(`[data-acao=escolher-modo][data-v=${o.v}]`); await p.waitForTimeout(400);
+      check(`${o.c}: país do método, campo ${o.id}, ${o.nomeUf} na lista` + suf, await p.evaluate(x => UI.atual.dados.pais === x.c && modoDe(UI.atual.dados) === x.v, o) && await p.locator('label[for=f-cnpj]').innerText() === o.id
+        && (await p.$$eval('#f-uf option', os => os.map(x => x.textContent))).includes(o.nomeUf) && await p.locator('#f-enquadramento').count() === 0);
+      await p.fill('#f-cnpj', o.ruim); await p.locator('#f-cnpj').blur(); await p.waitForTimeout(150);
+      const avisoRuim = await txt(p, '#v-cnpj');
+      await p.fill('#f-cnpj', o.bom); await p.locator('#f-cnpj').blur(); await p.waitForTimeout(150);
+      check(`${o.c}: ${o.id} errado avisa, certo não` + suf, avisoRuim.length > 0 && (await txt(p, '#v-cnpj')) === '', avisoRuim);
+      await p.selectOption('#f-natureza', 'privada'); await p.fill('#f-nome', 'Indústria Teste ' + o.c); await p.selectOption('#f-setor', 'industria'); await p.selectOption('#f-uf', o.uf); await p.waitForTimeout(250);
+      await p.fill('#f-funcionarios', '1000'); await p.locator('#f-funcionarios').blur(); await p.waitForTimeout(400);
+      const r = await p.evaluate(() => calc(UI.atual.dados));
+      check(`${o.c}: estima a receita e o gasto de TI na moeda do país` + suf, r.F > 0 && r.ic > 0 && new RegExp(o.sim + ' [\\d.,]+ (mi|bi)').test(await txt(p, '#app')) && !/(?<![A-Z])R\$ [\d.,]+ (mi|bi)/.test(await txt(p, '#app')), String(r.F));
+      const textos = await p.evaluate(() => { const d = UI.atual.dados; return [textoAjuda('cnpj', d), textoAjuda('setor', d), textoAjuda('contratos', d), textoPromptIA(d), textoResumo(d, calc(d))].join(' '); });
+      check(`${o.c}: ajudas, pedido à IA e resumo sem termos do Brasil nem do México` + suf, !/CNPJ|RFC|Brasil|PTAX|DRE|(?<![A-Z])R\$|BRL|MX\$|liquidada|empenho/.test(textos) && textos.includes(o.id), (textos.match(/CNPJ|RFC|Brasil|PTAX|DRE|(?<![A-Z])R\$|BRL|MX\$|liquidada|empenho/g) || []).join());
+      await p.click('button[data-acao=ajuda][data-chave=faturamento]'); await p.waitForTimeout(300);
+      check(`${o.c}: ajuda leva à seção do país` + suf, await p.getAttribute('#pop a[href^="#/metodos/"]', 'href') === `#/metodos/${o.v}-receita`);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    }
+    await p.evaluate(() => { UI.sujo = false; });
+    await ir('#/metodos/ar-visao'); await p.waitForTimeout(800);
+    for (const o of OUTROS) {
+      const ids = await p.$$eval(`section.met-sec[id^=${o.v}-]`, ss => ss.map(x => x.id).join());
+      const corpo = (await p.$$eval(`section.met-sec[id^=${o.v}-]`, ss => ss.map(x => x.innerText).join(' '))).replace(/\s+/g, ' ');
+      check(`Métodos: Vezen ${o.c} com sete seções, na moeda do país, sem R$ nem MX$` + suf, ids === ['visao', 'receita', 'caminhos', 'ajustes', 'incerteza', 'setores', 'fontes'].map(x => o.v + '-' + x).join() && new RegExp(o.sim).test(corpo) && !/(?<![A-Z])R\$ [\d]|MX\$/.test(corpo), ids);
+    }
     // Métodos, México
     await ir('#/metodos/mx-visao'); await p.waitForTimeout(800);
     const ids = await p.$$eval('section.met-sec[id^=mx-]', ss => ss.map(x => x.id).join());

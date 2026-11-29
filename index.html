@@ -3927,7 +3927,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.9.0';
+const VERSAO_APP = '4.10.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -3963,7 +3963,7 @@ const CONFIG = {
     BR: {
       codigo: 'BR', nome: 'Brasil', locale: 'pt-BR', moeda: 'BRL', simbolo: 'R$', nomeMoeda: 'Real (R$)', noPais: 'no Brasil', doPais: 'do Brasil',
       // palavras que mudam de um país para outro, nos textos da análise, do resumo e do pedido à IA
-      termos: { idFiscal: 'CNPJ', dre: 'DRE', dreLonga: 'DRE (demonstração do resultado)', receita: 'Receita líquida', moedaPlural: 'reais', unidade: 'UF',
+      termos: { idFiscal: 'CNPJ', gentilico: 'brasileiros', taxa: 'a PTAX', taxaOrg: 'Banco Central', dre: 'DRE', dreLonga: 'DRE (demonstração do resultado)', receita: 'Receita líquida', moedaPlural: 'reais', unidade: 'UF',
         oficial: 'DRE ou documento oficial, venha de onde vier: CVM, balanço publicado, Banco Central, relatório anual, Portal da Transparência, Status Invest, Valor 1000.',
         oficialRec: 'Demonstração do resultado, venha de onde vier: CVM (DFP, ITR), balanço publicado, Banco Central, Status Invest, Valor 1000.',
         terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, Econodata, estudos de mercado, notícias sem fonte oficial.',
@@ -4265,7 +4265,7 @@ CONFIG.paises.MX = (BR => {
     ['SON', 'Sonora'], ['TAB', 'Tabasco'], ['TAMPS', 'Tamaulipas'], ['TLAX', 'Tlaxcala'], ['VER', 'Veracruz'], ['YUC', 'Yucatán'], ['ZAC', 'Zacatecas']];
   return {
     codigo: 'MX', nome: 'México', locale: 'es-MX', moeda: 'MXN', simbolo: 'MX$', nomeMoeda: 'Peso mexicano (MX$)', noPais: 'no México', doPais: 'do México',
-    termos: { idFiscal: 'RFC', dre: 'Estado de resultados', dreLonga: 'estado de resultados', receita: 'Receita (ingresos)', moedaPlural: 'pesos', unidade: 'Estado',
+    termos: { idFiscal: 'RFC', gentilico: 'mexicanos', taxa: 'o FIX', taxaOrg: 'Banco de México', dre: 'Estado de resultados', dreLonga: 'estado de resultados', receita: 'Receita (ingresos)', moedaPlural: 'pesos', unidade: 'Estado',
       oficial: 'Estado de resultados ou documento oficial: relatório anual entregue à BMV ou à BIVA, CNBV, Cuenta Pública, relatório da própria empresa.',
       oficialRec: 'Estado de resultados (ingresos), venha de onde vier: relatório anual na BMV ou na BIVA, CNBV, relatório da própria empresa.',
       terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, rankings como o Expansión 500, estudos de mercado, notícias.',
@@ -4279,6 +4279,9 @@ CONFIG.paises.MX = (BR => {
     filtrosSetor: BR.filtrosSetor, setoresPublicos: [], cnae: null, ufs: UFS.map(u => u[0]), nomesUf: Object.fromEntries(UFS),
     etapas: [['liquidado', 'Devengada'], ['pago', 'Paga'], ['empenhado', 'Comprometida'], ['dotacao', 'Aprovada']],
     apiCnpj: null, apiCambio: null, semEnquadramento: true,
+    id: { rot: 'RFC', ph: 'ABC010203XY1', max: 13, maiusculas: true, aviso: v => avisoRFC(v) },
+    ajuda: { cnpj: 'RFC da empresa: 12 caracteres na pessoa moral, 13 na pessoa física. A ferramenta confere o formato e a data; não há consulta pública do RFC, então nome, estado e setor são digitados.',
+      contratos: 'Setor público: despesa de TI do ano na Cuenta Pública ou na Transparencia Presupuestaria, com a etapa. Prefira a devengada; aprovada e comprometida baixam a confiança. Paraestatal: contratos de TI do ano.' },
     cambio: {
       fonte: 'Banco de México: FIX do último dia útil de dezembro, publicado no DOF',
       moedas: [['USD', 'Dólar americano (US$)']],
@@ -4306,6 +4309,446 @@ CONFIG.paises.MX = (BR => {
     parametros: P
   };
 })(CONFIG.paises.BR);
+
+/* ---------- Argentina, Chile, Colômbia, Peru e Estados Unidos: o desenho do Vezen MX com os dados de cada país (ver Métodos) ---------- */
+// O nível vem do Brasil, como no México: o % de cada setor × (fator do país ÷ fator do Brasil), com o gasto de TI ÷ PIB de 2025
+// (IDC, Black Book do 1º trimestre de 2026, no estudo da ABES 2026; PIB do FMI). A receita por funcionário vem da estatística oficial
+// de cada país. CAPU segue a regra do Brasil: p × receita por funcionário ÷ usuários. Os textos de Métodos vêm de c.doc.
+function montarPais(BR, c) {
+  const N = Object.assign({ kBrasil: 0.69, tiPibBR: 0.0297 }, c.nivel);
+  N.rel = Math.round(N.kPais / N.kBrasil * 1000) / 1000;
+  const P = copiar(BR.parametros), r2 = x => Math.round(x * 100) / 100, arred = x => { const e = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / e) * e; };
+  for (const [k, x] of Object.entries(P.setores)) {
+    if (x.p != null) x.p = Math.round(x.p * N.rel * 1000) / 1000;
+    x.rpe = c.rpe[k] ?? null;
+    // dois algarismos significativos: o CAPU sai de médias, não de uma medida
+    x.capu = x.capu != null && x.p != null && x.rpe ? arred(x.p * x.rpe / x.u) : null;
+    if (x.sE1 != null) x.sE1 = r2(Math.hypot(x.sE1, N.sNivel));
+    if (x.sE2 != null) x.sE2 = r2(Math.hypot(x.sE2, N.sCapu));
+    x.ded = 0; // receita sem imposto sobre vendas: estatísticas oficiais e balanços em NIIF ou US GAAP
+    x.base = 'Brasil ' + fmtPct(BR.parametros.setores[k].p ?? 0, 1) + ' × ' + nf(N.rel, 3) + (c.rpe[k] ? '; receita por funcionário: ' + c.codAtiv[k] : '');
+    x.ativ = c.codAtiv[k] || '';
+  }
+  P.nivel = N;
+  P.porte = c.porte; P.portePorFuncionarios = true;
+  Object.assign(P.equipe, { fatorCLT: c.fatorCLT, sCapex: c.sCapex, sCapexBancos: c.sCapex }, c.equipe || {});
+  P.incertezas.sE5 = 0.65;
+  P.regional = c.regional;
+  P.crescimento.gSetor = c.gSetor;
+  Object.assign(P.receita, { g: c.g, anoBase: N.anoBase, fonteRpe: c.fonteRpe, rotRpe: c.rotRpe });
+  P.links = c.links;
+  const lk = id => c.links.some(l => l.id === id) ? [id] : [];
+  return {
+    codigo: c.codigo, nome: c.nome, locale: c.locale, moeda: c.moeda, simbolo: c.simbolo, nomeMoeda: c.nomeMoeda, noPais: c.noPais, doPais: c.doPais,
+    termos: c.termos, dataParametros: '2026-11-29', id: c.id, ajuda: c.ajuda, doc: c.doc,
+    naturezas: c.naturezas, filtrosSetor: BR.filtrosSetor, setoresPublicos: [], cnae: null, ufs: c.ufs.map(u => u[0]), nomesUf: Object.fromEntries(c.ufs),
+    etapas: c.etapas, apiCnpj: null, apiCambio: null, semEnquadramento: true, cambio: c.cambio,
+    ondeEncontrar: Object.assign({ usuarios: [], enquadramento: [], digital: [], tiMatriz: [], vagasTI: ['linkedin'], profTI: ['linkedin', 'apollo'], funcionarios: ['linkedin', 'apollo'] }, c.ondeEncontrar,
+      { faturamento: [...(c.ondeEncontrar.faturamento || []), 'apollo'] }),
+    fontes: Object.assign({
+      nivel: { fonte: `% da receita: o do Brasil × ${nf(N.kPais, 2)} ÷ 0,69. Fatores: gasto de TI ÷ PIB em 2025 (IDC, Black Book do 1º trimestre de 2026, pela ABES; PIB do FMI)`, aprox: true },
+      'equipe.sPessoal': { fonte: 'Sem fonte local: 36% (FGV, Brasil); a referência dos EUA e do Canadá é 31% (Avasant 2025)', aprox: true },
+      'equipe.sPessoalPequena': { fonte: 'Sem fonte local: 20% (Techaisle, pequenas e médias empresas)', aprox: true },
+      'equipe.sCapex': { fonte: 'Sem fonte local: média geométrica entre 13% (Avasant 2025, EUA e Canadá) e 32% (FGV, Brasil), como no México', aprox: true },
+      'incertezas.sE5': { fonte: 'Parte de investimento entre 13% e 32% nas referências', aprox: true },
+      categorias: { fonte: 'Sem fonte local: divisão das pesquisas da FGV (empresas médias e grandes) e da Techaisle (pequenas)', aprox: true },
+      'incertezas.rho': { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true },
+      origens: { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true },
+      modificadores: { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true }
+    }, c.fontes),
+    parametros: P
+  };
+}
+// dígito verificador módulo 11, com os pesos da direita para a esquerda; devolve o dígito esperado
+const dvMod11 = (num, pesos) => { let s = 0; [...num].reverse().forEach((n, i) => { s += +n * pesos[i % pesos.length]; }); return s % 11; };
+const soDigitos = v => String(v || '').replace(/\D/g, '');
+// faixas de pessoas sem fonte local: as proporções do Censo Económico do México
+const PORTE_MX = [{ ate: 10, faixa: 'até 10', f1: 1, f2: 1, fr: 0.23 }, { ate: 50, faixa: '11 a 50', f1: 1, f2: 1, fr: 0.63 }, { ate: 250, faixa: '51 a 250', f1: 1, f2: 1, fr: 0.95 }, { ate: null, faixa: '251 ou mais', f1: 1, f2: 1, fr: 1.03 }];
+const LINKS_REDES = [{ id: 'linkedin', nome: 'LinkedIn', url: 'https://www.linkedin.com', selo: 'Agregador' }, { id: 'apollo', nome: 'Apollo', url: 'https://www.apollo.io', selo: 'Agregador' }];
+const natsPais = (bolsa, pequena, publico, terceiro) => [{ id: 'listada', nome: 'Listada na bolsa (' + bolsa + ')' }, { id: 'privada', nome: 'Privada média ou grande' }, { id: 'pequena', nome: pequena },
+  { id: 'startup', nome: 'Startup ou nativa digital' }, { id: 'subsidiaria', nome: 'Subsidiária de multinacional' }, { id: 'publico', nome: publico }, { id: 'terceiro', nome: terceiro }, { id: 'naosei', nome: 'Sem informação' }];
+const ETAPAS_DEVENGADO = [['liquidado', 'Devengada'], ['pago', 'Paga'], ['empenhado', 'Comprometida'], ['dotacao', 'Orçada']];
+
+CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
+  codigo: 'AR', nome: 'Argentina', locale: 'es-AR', moeda: 'ARS', simbolo: 'AR$', nomeMoeda: 'Peso argentino (AR$)', noPais: 'na Argentina', doPais: 'da Argentina',
+  // receita por funcionário de 2024 (ARCA) levada a 2025 com o crescimento nominal da economia (+48%: inflação média de 41,9% e PIB real +4,5%, FMI)
+  nivel: { kPais: 0.40, tiPib: 0.0161, sNivel: 0.35, sCapu: 0.25, anoBase: 2025 },
+  rpe: { seguros: 366200000, tecnologia: 194800000, servicos: 157600000, saude: 101100000, industria: 291600000, comercio: 365900000, logistica: 148100000, outros: 211300000 },
+  codAtiv: { seguros: 'CLAE 651', tecnologia: 'CLAE seção J', servicos: 'CLAE seção M', saude: 'CLAE seção Q', industria: 'CLAE seção C', comercio: 'CLAE seção G', logistica: 'CLAE seção H', outros: 'todas as atividades' },
+  fonteRpe: 'ARCA, Anuário de Estatísticas Tributárias 2024', rotRpe: 'empresas registradas',
+  porte: PORTE_MX, fatorCLT: 1.4, sCapex: 0.20, g: 0.35, gSetor: 0.35,
+  regional: { mediaNacional: 3200000, grupos: [] },
+  links: [
+    { id: 'arca', nome: 'ARCA: padrão de contribuintes por CUIT', url: 'https://www.arca.gob.ar/genericos/cInscripcion/archivoCompleto.asp', selo: 'Oficial' },
+    { id: 'cnv', nome: 'CNV: Autopista de la Información Financiera', url: 'https://www.argentina.gob.ar/cnv', selo: 'Oficial' },
+    { id: 'sec', nome: 'SEC: relatórios 20-F das empresas argentinas listadas nos EUA', url: 'https://www.sec.gov/edgar/search/', selo: 'Oficial' },
+    { id: 'bcra', nome: 'BCRA: informação das entidades financeiras', url: 'https://www.bcra.gob.ar/informacion-sobre-entidades-financieras/', selo: 'Oficial' },
+    { id: 'ssn', nome: 'SSN: estatísticas das seguradoras', url: 'https://www.argentina.gob.ar/superintendencia-de-seguros/estadisticas', selo: 'Oficial' },
+    { id: 'presupuesto', nome: 'Presupuesto Abierto (orçamento nacional)', url: 'https://www.presupuestoabierto.gob.ar/', selo: 'Oficial' },
+    ...LINKS_REDES],
+  ondeEncontrar: { cnpj: ['arca'], uf: [], faturamento: ['cnv', 'sec'], adicoes: ['cnv', 'sec'], contratos: ['presupuesto'], gastosReais: ['cnv', 'sec'], gastoDeclarado: ['cnv', 'presupuesto'], grupo: ['cnv'],
+    porSetor: { banco: { faturamento: ['bcra'] }, seguradora: { faturamento: ['ssn'] } }, porNatureza: { publico: { faturamento: ['presupuesto'] }, listada: { faturamento: ['cnv', 'sec'] } } },
+  termos: { idFiscal: 'CUIT', dre: 'Estado de resultados', dreLonga: 'estado de resultados', receita: 'Receita (ventas o ingresos)', moedaPlural: 'pesos', unidade: 'Província', gentilico: 'argentinos',
+    taxa: 'o câmbio de referência', taxaOrg: 'Banco Central da República Argentina, Comunicação A 3500',
+    oficial: 'Estado de resultados ou documento oficial: balanço na CNV, relatório 20-F na SEC, BCRA, Presupuesto Abierto, relatório da própria empresa.',
+    oficialRec: 'Estado de resultados (ventas o ingresos), venha de onde vier: balanço na CNV, relatório 20-F na SEC, BCRA, relatório da própria empresa.',
+    terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, rankings como o da revista Mercado, estudos de mercado, notícias.',
+    bancoRec: 'Ingresso operacional líquido', fontesMetodo: 'nível do mercado de TI da Argentina (IDC), ARCA, INDEC e BCRA',
+    nivelSetor: '% do setor ajustado ao tamanho do mercado de TI da Argentina', salarioFonte: 'salário de TI de referência (ARCA, SIPA, serviços de informática)', capexFonte: 'referências internacionais, sem fonte argentina',
+    fontesPrompt: 'a fonte é o estado de resultados (ventas o ingresos), no balanço entregue à CNV, no relatório 20-F na SEC, no BCRA (bancos) ou num site que o reproduza. Outros dados: documentos oficiais (notas aos estados financeiros, memoria anual, Presupuesto Abierto)',
+    orgaoPrompt: 'Despesa de TI do ano em cada etapa: crédito vigente, comprometido, devengado e pagado (Presupuesto Abierto)' },
+  id: { rot: 'CUIT', ph: '30-12345678-9', max: 13,
+    aviso(v) { const t = soDigitos(v); if (!t) return ''; if (t.length !== 11) return 'O CUIT tem 11 dígitos.';
+      const r = dvMod11(t.slice(0, 10), [2, 3, 4, 5, 6, 7]), dv = r === 0 ? 0 : 11 - r; return dv === +t[10] ? '' : 'O dígito verificador do CUIT não confere: confira.'; } },
+  ajuda: { cnpj: 'CUIT da empresa: 11 dígitos. A ferramenta confere o dígito verificador; o padrão público da ARCA mostra o nome, mas não a atividade, a província nem os funcionários, que são digitados.',
+    contratos: 'Setor público: despesa de TI do ano no Presupuesto Abierto, com a etapa. Prefira a devengada; orçada e comprometida baixam a confiança. Estatal: contratos de TI do ano.' },
+  naturezas: natsPais('BYMA', 'Micro ou pequena (até 50 pessoas)', 'Setor público ou empresa estatal', 'Sem fins lucrativos (asociación civil, fundação)'),
+  etapas: [['liquidado', 'Devengada'], ['pago', 'Paga'], ['empenhado', 'Comprometida'], ['dotacao', 'Crédito vigente']],
+  cambio: { fonte: 'BCRA: câmbio de referência da Comunicação A 3500 no último dia útil de dezembro', moedas: [['USD', 'Dólar americano (US$)']],
+    ptax: { USD: { 2018: [37.8083, '2018-12-28'], 2019: [59.895, '2019-12-30'], 2020: [84.145, '2020-12-30'], 2021: [102.75, '2021-12-30'], 2022: [177.1283, '2022-12-30'], 2023: [808.4833, '2023-12-29'], 2024: [1032.5, '2024-12-30'], 2025: [1459.4167, '2025-12-30'] } } },
+  ufs: [['AR-C', 'Cidade de Buenos Aires'], ['AR-B', 'Buenos Aires'], ['AR-K', 'Catamarca'], ['AR-H', 'Chaco'], ['AR-U', 'Chubut'], ['AR-X', 'Córdoba'], ['AR-W', 'Corrientes'], ['AR-E', 'Entre Ríos'],
+    ['AR-P', 'Formosa'], ['AR-Y', 'Jujuy'], ['AR-L', 'La Pampa'], ['AR-F', 'La Rioja'], ['AR-M', 'Mendoza'], ['AR-N', 'Misiones'], ['AR-Q', 'Neuquén'], ['AR-R', 'Río Negro'], ['AR-A', 'Salta'],
+    ['AR-J', 'San Juan'], ['AR-D', 'San Luis'], ['AR-Z', 'Santa Cruz'], ['AR-S', 'Santa Fe'], ['AR-G', 'Santiago del Estero'], ['AR-V', 'Terra do Fogo'], ['AR-T', 'Tucumán']],
+  fontes: {
+    porte: { fonte: 'Sem fonte argentina por faixa de pessoas: as proporções do Censo Económico do México', aprox: true },
+    'equipe.fatorCLT': { fonte: 'Contribuições patronais (18% a 20,4%), obra social (6%), seguro de acidentes e aguinaldo: cerca de 1,4 vez o salário bruto', aprox: true },
+    'regional.mediaNacional': { fonte: 'ARCA, SIPA 2024: remuneração média em serviços de informática (CLAE 620), AR$ 2,35 mi por mês com o aguinaldo, levada a 2025 (+48%) e sem o aguinaldo, que já está no custo do empregador', aprox: true },
+    'crescimento.gSetor': { fonte: 'Sem fonte argentina do crescimento do gasto de TI: o crescimento nominal da economia', aprox: true },
+    'receita.g': { fonte: 'FMI: inflação média de 32,5% e PIB real +2,1% em 2026 (projeção)', aprox: true }
+  },
+  doc: {
+    lead: 'em pesos argentinos nominais (AR$)',
+    impostos: 'Na Argentina, as vendas do IVA e os balanços vêm sem o IVA, então nada é descontado. Ficam dentro os Ingresos Brutos, imposto provincial sobre a receita, que a ferramenta não desconta por falta de fonte que diga quanto pesa.',
+    bancos: 'Bancos: ingresso operacional líquido, antes das provisões: resultado de juros, comissões, resultado de instrumentos financeiros, diferença de câmbio e outros ingressos da operação (informação das entidades no BCRA). Fica fora o resultado pela posição monetária, que vem do ajuste por inflação. Seguros: prêmios.',
+    inflacao: 'Os balanços argentinos vêm ajustados pela inflação, em pesos do fim do ano: use o valor como está publicado. Com inflação alta, um valor de outro ano muda muito ao ser levado ao ano de referência: prefira a receita do próprio ano.',
+    rpe: () => `${vv('r')} é a receita das vendas do IVA ÷ os empregados registrados no SIPA, por atividade, no Anuário de Estatísticas Tributárias 2024 da ARCA, levada a 2025 com +48% (inflação média de 41,9% e PIB real +4,5%, FMI). A tabela não tem corte por faixa de pessoas nem por província. Os empregados registrados não incluem os donos nem o emprego informal.`,
+    porte: () => `${vv('f', 'r')}: a Argentina não publica a receita por faixa de pessoas. A ferramenta usa as proporções do Censo Económico do México, com a mesma ideia: uma empresa com até 10 pessoas vende por pessoa cerca de um quarto de uma grande.`,
+    legal: 'O Monotributo de cada CUIT é público, mas cobre pessoas físicas e empresas muito pequenas, e a ferramenta ainda não lê o padrão da ARCA: a receita não é estimada pela faixa legal da empresa.',
+    encargos: 'contribuições patronais de 18% a 20,4%, obra social de 6%, seguro de acidentes e aguinaldo',
+    etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa devengada (o bem ou serviço foi recebido), como no Presupuesto Abierto. Orçada, comprometida ou paga aumentam a incerteza. O pessoal de TI não aparece nessas partidas e é somado à parte.',
+    gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (memoria anual, relatório 20-F na SEC, Presupuesto Abierto).',
+    regional: 'A Argentina não tem salário de TI por província numa fonte aberta pronta: vale a média nacional em todas as províncias.',
+    matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, que eram 304 das 500 maiores empresas em 2021 (INDEC).',
+    nivel: ['O fator usado, 0,40, fica um pouco acima da conta macro, 0,37: o mercado argentino de TI pesa pouco porque as compras de equipamento importado ficaram contidas por anos, enquanto as empresas grandes gastam perto do nível da região. A incerteza do nível é a maior da região.',
+      'Conferência: o Grupo Galicia gastou em TI entre 5% e 7% do ingresso operacional líquido em 2025 (relatório 20-F na SEC), bem acima do nível da ferramenta para bancos. Bancos grandes podem estar subestimados.'],
+    atividades: 'Atividades (CLAE)',
+    rpeNotas: 'Receita por funcionário: ARCA, vendas do IVA ÷ empregados registrados no SIPA, 2024, levada a 2025. Bancos e educação: sem valor, porque as vendas do IVA não medem a receita dos bancos e a educação não aparece na tabela; digite a receita.',
+    cambio: 'Câmbio de referência do BCRA (Comunicação A 3500) no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
+    etapas: [['Crédito vigente', 'O valor do orçamento em vigor'], ['Comprometida', 'O contrato ou pedido feito com um fornecedor'], ['Devengada', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Paga', 'O pagamento feito']],
+    limites: ['Identificação: a ferramenta confere o dígito do CUIT; nome, província, segmento e funcionários são digitados. O padrão da ARCA não traz a atividade nem os funcionários.',
+      'Inflação: a receita por funcionário e o crescimento padrão dependem da inflação, que mudou muito de um ano para outro. Confira o crescimento quando levar valores de anos antigos.',
+      'Receita oficial pela busca: a CNV publica os balanços em PDF e o BCRA em arquivo compactado. A receita é digitada, com a origem.']
+  }
+});
+
+CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
+  codigo: 'CL', nome: 'Chile', locale: 'es-CL', moeda: 'CLP', simbolo: 'CL$', nomeMoeda: 'Peso chileno (CL$)', noPais: 'no Chile', doPais: 'do Chile',
+  // vendas por trabalhador em tempo integral (SII, ano comercial 2025, em UF) × UF média de 2025 (CL$ 39.157)
+  nivel: { kPais: 0.67, tiPib: 0.0288, sNivel: 0.28, sCapu: 0.25, anoBase: 2025 },
+  rpe: { tecnologia: 166300000, servicos: 106300000, saude: 41350000, educacao: 23420000, industria: 296000000, comercio: 330400000, logistica: 172400000, outros: 214100000 },
+  codAtiv: { tecnologia: 'rubro J', servicos: 'rubro M', saude: 'rubro Q', educacao: 'rubro P', industria: 'rubro C', comercio: 'rubro G', logistica: 'rubro H', outros: 'todos os rubros' },
+  fonteRpe: 'SII, Estatísticas de Empresas', rotRpe: 'todas as empresas',
+  porte: PORTE_MX, fatorCLT: 1.2, sCapex: 0.20, g: 0.055, gSetor: 0.055,
+  // ESI 2025 (INE): renda média de cada região ÷ média nacional, sobre o salário de TI nacional
+  regional: { mediaNacional: 2500000, grupos: [
+    { ufs: ['CL-AN'], salario: 3110000, base: 'INE, ESI 2025: renda média de Antofagasta ÷ média nacional (1,24)' },
+    { ufs: ['CL-RM'], salario: 2860000, base: 'INE, ESI 2025: renda média da Região Metropolitana ÷ média nacional (1,14)' },
+    { ufs: ['CL-MA'], salario: 2790000, base: 'INE, ESI 2025: renda média de Magallanes ÷ média nacional (1,12)' },
+    { ufs: ['CL-NB'], salario: 1980000, base: 'INE, ESI 2025: renda média de Ñuble ÷ média nacional (0,79)' },
+    { ufs: ['CL-ML'], salario: 1900000, base: 'INE, ESI 2025: renda média de Maule ÷ média nacional (0,76)' },
+    { ufs: ['CL-AR'], salario: 1890000, base: 'INE, ESI 2025: renda média de La Araucanía ÷ média nacional (0,76)' }] },
+  links: [
+    { id: 'sii', nome: 'SII: nómina de pessoas jurídicas, com faixa de vendas', url: 'https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html', selo: 'Oficial' },
+    { id: 'cmf', nome: 'CMF: estados financeiros de emissores, bancos e seguradoras', url: 'https://www.cmfchile.cl', selo: 'Oficial' },
+    { id: 'dipres', nome: 'DIPRES: execução orçamentária', url: 'https://www.dipres.gob.cl', selo: 'Oficial' },
+    { id: 'mercadopublico', nome: 'Mercado Público (contratos públicos)', url: 'https://www.mercadopublico.cl', selo: 'Oficial' },
+    ...LINKS_REDES],
+  ondeEncontrar: { cnpj: ['sii'], uf: ['sii'], faturamento: ['cmf'], adicoes: ['cmf'], contratos: ['dipres', 'mercadopublico'], gastosReais: ['cmf'], gastoDeclarado: ['cmf', 'dipres'], grupo: ['cmf'],
+    funcionarios: ['sii', 'linkedin', 'apollo'], porSetor: { banco: { faturamento: ['cmf'] }, seguradora: { faturamento: ['cmf'] } }, porNatureza: { publico: { faturamento: ['dipres'] }, listada: { faturamento: ['cmf'] } } },
+  termos: { idFiscal: 'RUT', dre: 'Estado de resultados', dreLonga: 'estado de resultados', receita: 'Receita (ingresos de actividades ordinarias)', moedaPlural: 'pesos', unidade: 'Região', gentilico: 'chilenos',
+    taxa: 'o dólar observado', taxaOrg: 'Banco Central do Chile',
+    oficial: 'Estado de resultados ou documento oficial: estados financeiros na CMF, memoria anual, DIPRES, relatório da própria empresa.',
+    oficialRec: 'Estado de resultados (ingresos de actividades ordinarias), venha de onde vier: estados financeiros na CMF, memoria anual, relatório da própria empresa.',
+    terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, rankings, estudos de mercado, notícias.',
+    bancoRec: 'Total de ingressos operacionais', fontesMetodo: 'nível do mercado de TI do Chile (IDC), SII, INE e Banco Central do Chile',
+    nivelSetor: '% do setor ajustado ao tamanho do mercado de TI do Chile', salarioFonte: 'salário de TI de referência (guias salariais de TI; regiões pela ESI do INE)', capexFonte: 'referências internacionais, sem fonte chilena',
+    fontesPrompt: 'a fonte é o estado de resultados (ingresos de actividades ordinarias), nos estados financeiros entregues à CMF, na memoria anual ou num site que o reproduza. Outros dados: documentos oficiais (notas aos estados financeiros, memoria anual, DIPRES)',
+    orgaoPrompt: 'Despesa de TI do ano em cada etapa: orçamento, comprometido, devengado e pagado (DIPRES)' },
+  id: { rot: 'RUT', ph: '76.123.456-7', max: 12,
+    aviso(v) { const t = String(v || '').toUpperCase().replace(/[^\dK]/g, ''); if (!t) return ''; if (t.length < 8 || t.length > 9 || /K./.test(t)) return 'Formato de RUT não reconhecido: o número e o dígito verificador (0 a 9 ou K).';
+      const r = dvMod11(t.slice(0, -1), [2, 3, 4, 5, 6, 7]), dv = 11 - r; return (dv === 11 ? '0' : dv === 10 ? 'K' : String(dv)) === t.slice(-1) ? '' : 'O dígito verificador do RUT não confere: confira.'; } },
+  ajuda: { cnpj: 'RUT da empresa, com o dígito verificador. A ferramenta confere o dígito; a nómina do SII mostra a faixa de vendas, a atividade, a região e os trabalhadores, que são digitados.',
+    contratos: 'Setor público: despesa de TI do ano na DIPRES, com a etapa. Prefira a devengada; orçada e comprometida baixam a confiança. Estatal: contratos de TI do ano.' },
+  naturezas: natsPais('Bolsa de Santiago', 'Micro ou pequena (até 50 pessoas)', 'Setor público ou empresa estatal', 'Sem fins lucrativos (corporação, fundação)'),
+  etapas: ETAPAS_DEVENGADO,
+  cambio: { fonte: 'Banco Central do Chile: dólar observado no último dia útil de dezembro', moedas: [['USD', 'Dólar americano (US$)']],
+    ptax: { USD: { 2018: [695.69, '2018-12-28'], 2019: [744.62, '2019-12-30'], 2020: [711.24, '2020-12-30'], 2021: [850.25, '2021-12-30'], 2022: [859.51, '2022-12-30'], 2023: [884.59, '2023-12-29'], 2024: [992.12, '2024-12-30'], 2025: [911.18, '2025-12-30'] } } },
+  ufs: [['CL-AP', 'Arica y Parinacota'], ['CL-TA', 'Tarapacá'], ['CL-AN', 'Antofagasta'], ['CL-AT', 'Atacama'], ['CL-CO', 'Coquimbo'], ['CL-VS', 'Valparaíso'], ['CL-RM', 'Região Metropolitana'],
+    ['CL-LI', "O'Higgins"], ['CL-ML', 'Maule'], ['CL-NB', 'Ñuble'], ['CL-BI', 'Biobío'], ['CL-AR', 'La Araucanía'], ['CL-LR', 'Los Ríos'], ['CL-LL', 'Los Lagos'], ['CL-AI', 'Aysén'], ['CL-MA', 'Magallanes']],
+  fontes: {
+    porte: { fonte: 'Sem fonte chilena por faixa de pessoas (as faixas do SII são de vendas): as proporções do Censo Económico do México', aprox: true },
+    'equipe.fatorCLT': { fonte: 'Seguro-desemprego (2,4%), seguro de acidentes (0,9%), contribuição patronal da reforma da previdência (3,5% desde agosto de 2026) e gratificação legal: 1,15 a 1,25 vez o salário bruto', aprox: true },
+    'regional.mediaNacional': { fonte: 'Guias salariais de TI 2026: desenvolvedores entre CL$ 1,8 mi e 4,8 mi líquidos por mês, levados ao bruto (÷ 0,81)', aprox: true },
+    'crescimento.gSetor': { fonte: 'Sem fonte chilena do crescimento do gasto de TI: o crescimento nominal da economia', aprox: true },
+    'receita.g': { fonte: 'Banco Central do Chile: PIB real de 0,25% a 0,75% em 2026 e inflação um pouco acima de 4%; em 2025 o PIB nominal subiu 9,4%, puxado pelo cobre', aprox: true }
+  },
+  doc: {
+    lead: 'em pesos chilenos nominais (CL$)',
+    impostos: 'No Chile, os estados financeiros vêm sem o IVA, então nada é descontado.',
+    bancos: 'Bancos: total de ingressos operacionais, isto é, juros líquidos, comissões líquidas, resultado financeiro e outros ingressos da operação (estados mensais na CMF). Seguros: prêmios.',
+    inflacao: '',
+    rpe: () => `${vv('r')} é a venda anual ÷ trabalhadores em tempo integral (trabalhadores ponderados pelos meses trabalhados), por rubro, nas Estatísticas de Empresas do SII, ano comercial 2025, em UF, convertida pela UF média de 2025 (CL$ 39.157). Os trabalhadores em tempo integral servem para comparar com o número de funcionários no fim do ano.`,
+    porte: () => `${vv('f', 'r')}: o SII separa as empresas por faixa de vendas, não de pessoas. A ferramenta usa as proporções do Censo Económico do México: uma empresa com até 10 pessoas vende por pessoa cerca de um quarto de uma grande.`,
+    legal: 'A faixa de vendas de cada empresa é pública na nómina do SII, mas a ferramenta ainda não a lê: a receita não é estimada pela faixa legal da empresa.',
+    encargos: 'seguro-desemprego, seguro de acidentes, contribuição patronal da previdência e gratificação legal',
+    etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa devengada (o bem ou serviço foi recebido), como na DIPRES (subtítulo 29, itens 06 e 07, e serviços informáticos). Orçada, comprometida ou paga aumentam a incerteza. O pessoal de TI não aparece nessas partidas e é somado à parte.',
+    gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (memoria anual, gastos de informática e comunicações dos bancos na CMF, DIPRES).',
+    regional: 'As regiões da tabela têm ajuste pela renda média da ESI do INE, de todos os trabalhadores. Nas outras, vale a média nacional.',
+    matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, cujos sistemas, rede e licenças costumam ser pagos pela matriz.',
+    nivel: ['Conferência: os 17 bancos do Chile publicam na CMF os gastos de informática e comunicações, 4,79% dos ingressos operacionais em 2025, sem contar a equipe de TI nem a amortização de software. O nível da ferramenta para bancos fica perto dessa linha, que é só uma parte do gasto: bancos podem estar subestimados.'],
+    atividades: 'Atividades (rubro do SII)',
+    rpeNotas: 'Receita por funcionário: SII, vendas ÷ trabalhadores em tempo integral, ano comercial 2025, em UF × CL$ 39.157. Bancos e seguros: sem valor, porque as vendas do rubro financeiro no SII são cerca de 21 vezes os ingressos dos bancos; digite a receita (CMF).',
+    cambio: 'Dólar observado do Banco Central do Chile no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
+    etapas: [['Orçada', 'O valor da Lei de Orçamentos'], ['Comprometida', 'O contrato ou pedido feito com um fornecedor'], ['Devengada', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Paga', 'O pagamento feito']],
+    limites: ['Identificação: a ferramenta confere o dígito do RUT; nome, região, segmento e funcionários são digitados. A nómina do SII traz a faixa de vendas e os trabalhadores de cada empresa, com um ano de atraso.',
+      'Receita oficial pela busca: a CMF publica os estados financeiros, mas sem acesso aberto que a ferramenta possa ler. A receita é digitada, com a origem.']
+  }
+});
+
+CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
+  codigo: 'CO', nome: 'Colômbia', locale: 'es-CO', moeda: 'COP', simbolo: 'COL$', nomeMoeda: 'Peso colombiano (COL$)', noPais: 'na Colômbia', doPais: 'da Colômbia',
+  nivel: { kPais: 0.70, tiPib: 0.0300, sNivel: 0.28, sCapu: 0.25, anoBase: 2024 },
+  rpe: { tecnologia: 406800000, servicos: 170300000, saude: 230600000, educacao: 162700000, industria: 607400000, comercio: 762500000, logistica: 271800000, outros: 348800000 },
+  codAtiv: { tecnologia: 'CIIU 61 e 62', servicos: 'serviços (pesquisa anual)', saude: 'CIIU 86', educacao: 'CIIU 854', industria: 'CIIU 10 a 33', comercio: 'CIIU 45 a 47', logistica: 'CIIU 52', outros: 'as três pesquisas' },
+  fonteRpe: 'DANE, pesquisas anuais de serviços, comércio e indústria 2024', rotRpe: 'empresas com 10 ou mais pessoas',
+  porte: PORTE_MX, fatorCLT: 1.4, sCapex: 0.20, g: 0.07, gSetor: 0.07,
+  regional: { mediaNacional: 6500000, grupos: [] },
+  links: [
+    { id: 'rues', nome: 'RUES: registro de empresas por NIT', url: 'https://www.rues.org.co', selo: 'Oficial' },
+    { id: 'supersociedades', nome: 'Supersociedades: estados financeiros de cerca de 29.000 empresas', url: 'https://www.datos.gov.co/d/prwj-nzxa', selo: 'Oficial' },
+    { id: 'sfc', nome: 'Superfinanciera: informação financeira de bancos e seguradoras', url: 'https://www.superfinanciera.gov.co', selo: 'Oficial' },
+    { id: 'secop', nome: 'SECOP II (contratos públicos)', url: 'https://www.colombiacompra.gov.co/secop-ii', selo: 'Oficial' },
+    ...LINKS_REDES],
+  ondeEncontrar: { cnpj: ['rues'], uf: ['rues'], faturamento: ['supersociedades'], adicoes: ['supersociedades'], contratos: ['secop'], gastosReais: ['supersociedades'], gastoDeclarado: ['supersociedades', 'secop'], grupo: ['supersociedades'],
+    porSetor: { banco: { faturamento: ['sfc'] }, seguradora: { faturamento: ['sfc'] } }, porNatureza: { publico: { faturamento: ['secop'] }, listada: { faturamento: ['supersociedades', 'sfc'] } } },
+  termos: { idFiscal: 'NIT', dre: 'Estado de resultados', dreLonga: 'estado de resultados', receita: 'Receita (ingresos de actividades ordinarias)', moedaPlural: 'pesos', unidade: 'Departamento', gentilico: 'colombianos',
+    taxa: 'a TRM', taxaOrg: 'Superintendencia Financiera',
+    oficial: 'Estado de resultados ou documento oficial: Supersociedades, Superfinanciera, SECOP, relatório da própria empresa.',
+    oficialRec: 'Estado de resultados (ingresos de actividades ordinarias), venha de onde vier: Supersociedades, Superfinanciera, relatório da própria empresa.',
+    terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, rankings, estudos de mercado, notícias.',
+    bancoRec: 'Margem de intermediação e comissões', fontesMetodo: 'nível do mercado de TI da Colômbia (IDC), DANE e Superintendencia Financiera',
+    nivelSetor: '% do setor ajustado ao tamanho do mercado de TI da Colômbia', salarioFonte: 'salário de TI de referência (guias salariais e ofertas de emprego)', capexFonte: 'referências internacionais, sem fonte colombiana',
+    fontesPrompt: 'a fonte é o estado de resultados (ingresos de actividades ordinarias), nos dados abertos da Supersociedades, na Superfinanciera (bancos e seguradoras), no relatório anual ou num site que o reproduza. Outros dados: documentos oficiais (notas aos estados financeiros, relatório de gestão, SECOP)',
+    orgaoPrompt: 'Despesa de TI do ano em cada etapa: apropriação, compromisso, obrigação e pagamento (execução orçamentária ou SECOP)' },
+  id: { rot: 'NIT', ph: '900123456-7', max: 12,
+    aviso(v) { const t = soDigitos(v); if (!t) return ''; if (t.length < 9 || t.length > 10) return 'O NIT tem 9 dígitos e o dígito verificador.';
+      if (t.length === 9) return ''; let s = 0; const ps = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71]; [...t.slice(0, 9)].reverse().forEach((n, i) => { s += +n * ps[i]; });
+      const r = s % 11, dv = r > 1 ? 11 - r : r; return dv === +t[9] ? '' : 'O dígito verificador do NIT não confere: confira.'; } },
+  ajuda: { cnpj: 'NIT da empresa, com o dígito verificador. A ferramenta confere o dígito; o RUES e a Supersociedades mostram o nome, a atividade e a receita, que são digitados.',
+    contratos: 'Setor público: despesa de TI do ano na execução orçamentária ou no SECOP II, com a etapa. Prefira a obrigação; apropriação e compromisso baixam a confiança. Estatal: contratos de TI do ano.' },
+  naturezas: natsPais('Bolsa de Valores de Colombia', 'Micro ou pequena (até 50 pessoas)', 'Setor público ou empresa estatal', 'Sem fins lucrativos (entidade sem fins lucrativos, fundação)'),
+  etapas: [['liquidado', 'Obrigação'], ['pago', 'Pagamento'], ['empenhado', 'Compromisso'], ['dotacao', 'Apropriação']],
+  cambio: { fonte: 'Superintendencia Financiera: TRM em vigor em 31 de dezembro', moedas: [['USD', 'Dólar americano (US$)']],
+    ptax: { USD: { 2018: [3249.75, '2018-12-31'], 2019: [3277.14, '2019-12-31'], 2020: [3432.5, '2020-12-31'], 2021: [3981.16, '2021-12-31'], 2022: [4810.2, '2022-12-31'], 2023: [3822.05, '2023-12-31'], 2024: [4409.15, '2024-12-31'], 2025: [3757.08, '2025-12-31'] } } },
+  ufs: [['CO-DC', 'Bogotá'], ['CO-AMA', 'Amazonas'], ['CO-ANT', 'Antioquia'], ['CO-ARA', 'Arauca'], ['CO-ATL', 'Atlántico'], ['CO-BOL', 'Bolívar'], ['CO-BOY', 'Boyacá'], ['CO-CAL', 'Caldas'],
+    ['CO-CAQ', 'Caquetá'], ['CO-CAS', 'Casanare'], ['CO-CAU', 'Cauca'], ['CO-CES', 'Cesar'], ['CO-CHO', 'Chocó'], ['CO-COR', 'Córdoba'], ['CO-CUN', 'Cundinamarca'], ['CO-GUA', 'Guainía'],
+    ['CO-GUV', 'Guaviare'], ['CO-HUI', 'Huila'], ['CO-LAG', 'La Guajira'], ['CO-MAG', 'Magdalena'], ['CO-MET', 'Meta'], ['CO-NAR', 'Nariño'], ['CO-NSA', 'Norte de Santander'], ['CO-PUT', 'Putumayo'],
+    ['CO-QUI', 'Quindío'], ['CO-RIS', 'Risaralda'], ['CO-SAP', 'San Andrés e Providência'], ['CO-SAN', 'Santander'], ['CO-SUC', 'Sucre'], ['CO-TOL', 'Tolima'], ['CO-VAC', 'Valle del Cauca'], ['CO-VAU', 'Vaupés'], ['CO-VID', 'Vichada']],
+  fontes: {
+    porte: { fonte: 'Sem fonte colombiana por faixa de pessoas: as proporções do Censo Económico do México', aprox: true },
+    'equipe.fatorCLT': { fonte: 'Previdência (12%), caixa de compensação (4%), riscos laborais, prima, cesantías, juros sobre cesantías e férias: 1,38 abaixo de 10 salários mínimos e 1,52 acima', aprox: true },
+    'regional.mediaNacional': { fonte: 'Guias salariais de TI 2026 (Magneto365, Michael Page) e Indeed: desenvolvedores de nível médio entre COL$ 5 mi e 8 mi por mês', aprox: true },
+    'crescimento.gSetor': { fonte: 'Sem fonte colombiana do crescimento do gasto de TI: o crescimento nominal da economia', aprox: true },
+    'receita.g': { fonte: 'Supersociedades: receita das mesmas empresas +7,0% de 2024 para 2025', aprox: true }
+  },
+  doc: {
+    lead: 'em pesos colombianos nominais (COL$)',
+    impostos: 'Na Colômbia, os estados financeiros em NIIF trazem os ingresos de actividades ordinarias sem o IVA, então nada é descontado.',
+    bancos: 'Bancos: juros recebidos menos juros pagos, mais o resultado líquido de valorização e as comissões, no plano de contas de supervisão (CUIF) da Superintendencia Financiera. A linha bruta de “ingresos de operaciones” não serve: inclui a valorização bruta de derivativos. Seguros: prêmios.',
+    inflacao: '',
+    rpe: () => `${vv('r')} é a receita ÷ pessoas ocupadas nas pesquisas anuais do DANE de 2024: serviços, comércio e indústria (produção bruta). As pesquisas cobrem empresas com 10 ou mais pessoas ou acima de um piso de receita.`,
+    porte: () => `${vv('f', 'r')}: o DANE não publica a receita por faixa de pessoas. A ferramenta usa as proporções do Censo Económico do México: uma empresa com até 10 pessoas vende por pessoa cerca de um quarto de uma grande.`,
+    legal: 'O porte legal (Decreto 957) não é público por empresa: a receita não é estimada pela faixa legal da empresa.',
+    encargos: 'previdência, caixa de compensação, riscos laborais, prima de serviços, cesantías e férias',
+    etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa de obrigação (o bem ou serviço foi recebido). Apropriação, compromisso ou pagamento aumentam a incerteza. Os contratos do SECOP II somam o valor assinado, que pode cobrir vários anos. O pessoal de TI não aparece nessas partidas e é somado à parte.',
+    gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (relatório de gestão, notas aos estados financeiros, SECOP).',
+    regional: 'A Colômbia não tem salário de TI por departamento numa fonte pronta: vale a média nacional em todos os departamentos. Bogotá concentra 70% da receita da indústria de software.',
+    matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, cujos sistemas, rede e licenças costumam ser pagos pela matriz.',
+    nivel: ['Conferência: nos 30 bancos, as contas de sistematização, processamento de dados e amortização de software somam 3,33% da receita em 2025 (CUIF), e a Asobancaria declara COL$ 3,6 bilhões investidos em tecnologia, cerca de 5%. O nível da ferramenta para bancos fica perto: um piso com só parte do gasto e o total do setor.'],
+    atividades: 'Atividades (pesquisa do DANE)',
+    rpeNotas: 'Receita por funcionário: DANE, pesquisas anuais de 2024. Serviços em geral sem as agências de emprego temporário, cujas pessoas trabalham nos clientes. Bancos e seguros: sem pesquisa do DANE; digite a receita (Superfinanciera).',
+    cambio: 'TRM (taxa representativa do mercado) em vigor em 31 de dezembro, certificada pela Superintendencia Financiera. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
+    etapas: [['Apropriação', 'O valor do orçamento aprovado'], ['Compromisso', 'O registro orçamentário do contrato'], ['Obrigação', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Pagamento', 'O pagamento feito']],
+    limites: ['Identificação: a ferramenta confere o dígito do NIT; nome, departamento, segmento e funcionários são digitados. O RUES e a Supersociedades têm o nome, a atividade e a receita.',
+      'Receita oficial pela busca: a Supersociedades publica a receita de cerca de 29.000 empresas por ano, mas a ferramenta ainda não faz a busca. A receita é digitada, com a origem.']
+  }
+});
+
+CONFIG.paises.PE = montarPais(CONFIG.paises.BR, {
+  codigo: 'PE', nome: 'Peru', locale: 'es-PE', moeda: 'PEN', simbolo: 'S/', nomeMoeda: 'Sol peruano (S/)', noPais: 'no Peru', doPais: 'do Peru',
+  nivel: { kPais: 0.52, tiPib: 0.0222, sNivel: 0.28, sCapu: 0.25, anoBase: 2023 },
+  // vendas líquidas por pessoa ocupada nas grandes empresas, INEI (Cuadro 2.2); as faixas vêm da mesma tabela
+  rpe: { tecnologia: 547000, servicos: 128000, saude: 197000, educacao: 97000, industria: 327000, comercio: 1097000, logistica: 305000, outros: 396000 },
+  codAtiv: { tecnologia: 'informação e comunicações', servicos: 'serviços prestados a empresas', saude: 'saúde', educacao: 'educação privada', industria: 'manufatura', comercio: 'comércio', logistica: 'transporte e armazenagem', outros: 'todas as atividades' },
+  fonteRpe: 'INEI, Características Económicas y Financieras de las Empresas 2023', rotRpe: 'grandes empresas',
+  porte: [{ ate: 10, faixa: 'até 10', f1: 1, f2: 1, fr: 0.17 }, { ate: 50, faixa: '11 a 50', f1: 1, f2: 1, fr: 0.42 }, { ate: 250, faixa: '51 a 250', f1: 1, f2: 1, fr: 0.65 }, { ate: null, faixa: '251 ou mais', f1: 1, f2: 1, fr: 1 }],
+  fatorCLT: 1.4, sCapex: 0.20, g: 0.06, gSetor: 0.06,
+  regional: { mediaNacional: 5800, grupos: [] },
+  links: [
+    { id: 'sunat', nome: 'SUNAT: consulta RUC', url: 'https://e-consultaruc.sunat.gob.pe', selo: 'Oficial' },
+    { id: 'smv', nome: 'SMV: informação financeira das empresas listadas', url: 'https://www.smv.gob.pe', selo: 'Oficial' },
+    { id: 'sbs', nome: 'SBS: estatísticas de bancos e seguradoras', url: 'https://www.sbs.gob.pe/estadisticas', selo: 'Oficial' },
+    { id: 'mef', nome: 'MEF: Consulta Amigable (execução orçamentária)', url: 'https://apps5.mineco.gob.pe/transparencia/mensual/', selo: 'Oficial' },
+    ...LINKS_REDES],
+  ondeEncontrar: { cnpj: ['sunat'], uf: ['sunat'], faturamento: ['smv'], adicoes: ['smv'], contratos: ['mef'], gastosReais: ['smv'], gastoDeclarado: ['smv', 'mef'], grupo: ['smv'],
+    porSetor: { banco: { faturamento: ['sbs'] }, seguradora: { faturamento: ['sbs'] } }, porNatureza: { publico: { faturamento: ['mef'] }, listada: { faturamento: ['smv'] } } },
+  termos: { idFiscal: 'RUC', dre: 'Estado de resultados', dreLonga: 'estado de resultados', receita: 'Receita (ventas netas o ingresos)', moedaPlural: 'soles', unidade: 'Departamento', gentilico: 'peruanos',
+    taxa: 'o câmbio da SBS', taxaOrg: 'SBS, câmbio de venda',
+    oficial: 'Estado de resultados ou documento oficial: informação financeira na SMV, SBS, MEF, relatório da própria empresa.',
+    oficialRec: 'Estado de resultados (ventas netas o ingresos), venha de onde vier: informação financeira na SMV, SBS, relatório da própria empresa.',
+    terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, rankings, estudos de mercado, notícias.',
+    bancoRec: 'Margem financeira e serviços financeiros', fontesMetodo: 'nível do mercado de TI do Peru (IDC), INEI e BCRP',
+    nivelSetor: '% do setor ajustado ao tamanho do mercado de TI do Peru', salarioFonte: 'salário de referência em informação e comunicações (INEI)', capexFonte: 'referências internacionais, sem fonte peruana',
+    fontesPrompt: 'a fonte é o estado de resultados (ventas netas o ingresos), na informação financeira entregue à SMV, na SBS (bancos e seguradoras), na memoria anual ou num site que o reproduza. Outros dados: documentos oficiais (notas aos estados financeiros, memoria anual, MEF)',
+    orgaoPrompt: 'Despesa de TI do ano em cada etapa: PIM, certificação, compromisso, devengado e girado (Consulta Amigable do MEF)' },
+  id: { rot: 'RUC', ph: '20123456789', max: 11,
+    aviso(v) { const t = soDigitos(v); if (!t) return ''; if (t.length !== 11 || !/^(10|15|17|20)/.test(t)) return 'O RUC tem 11 dígitos e começa com 10, 15, 17 ou 20.';
+      const r = dvMod11(t.slice(0, 10), [2, 3, 4, 5, 6, 7]), dv = (11 - r) % 10; return dv === +t[10] ? '' : 'O dígito verificador do RUC não confere: confira.'; } },
+  ajuda: { cnpj: 'RUC da empresa: 11 dígitos, começando com 20 nas pessoas jurídicas. A ferramenta confere o dígito verificador; a consulta da SUNAT tem verificação humana, então nome, departamento e setor são digitados.',
+    contratos: 'Setor público: despesa de TI do ano na Consulta Amigable do MEF, com a etapa. Prefira a devengada; PIM e compromisso baixam a confiança. Estatal: contratos de TI do ano.' },
+  naturezas: natsPais('Bolsa de Valores de Lima', 'Micro ou pequena (até 50 pessoas)', 'Setor público ou empresa estatal', 'Sem fins lucrativos (asociación, fundação)'),
+  etapas: [['liquidado', 'Devengada'], ['pago', 'Girada'], ['empenhado', 'Comprometida'], ['dotacao', 'PIM (orçamento modificado)']],
+  cambio: { fonte: 'SBS: câmbio de venda no último dia útil de dezembro', moedas: [['USD', 'Dólar americano (US$)']],
+    ptax: { USD: { 2018: [3.379, '2018-12-31'], 2019: [3.317, '2019-12-31'], 2020: [3.624, '2020-12-31'], 2021: [3.998, '2021-12-31'], 2022: [3.82, '2022-12-30'], 2023: [3.713, '2023-12-29'], 2024: [3.77, '2024-12-30'], 2025: [3.368, '2025-12-31'] } } },
+  ufs: [['PE-LMA', 'Lima Metropolitana'], ['PE-LIM', 'Lima (região)'], ['PE-CAL', 'Callao'], ['PE-AMA', 'Amazonas'], ['PE-ANC', 'Áncash'], ['PE-APU', 'Apurímac'], ['PE-ARE', 'Arequipa'], ['PE-AYA', 'Ayacucho'],
+    ['PE-CAJ', 'Cajamarca'], ['PE-CUS', 'Cusco'], ['PE-HUV', 'Huancavelica'], ['PE-HUC', 'Huánuco'], ['PE-ICA', 'Ica'], ['PE-JUN', 'Junín'], ['PE-LAL', 'La Libertad'], ['PE-LAM', 'Lambayeque'],
+    ['PE-LOR', 'Loreto'], ['PE-MDD', 'Madre de Dios'], ['PE-MOQ', 'Moquegua'], ['PE-PAS', 'Pasco'], ['PE-PIU', 'Piura'], ['PE-PUN', 'Puno'], ['PE-SAM', 'San Martín'], ['PE-TAC', 'Tacna'], ['PE-TUM', 'Tumbes'], ['PE-UCA', 'Ucayali']],
+  fontes: {
+    porte: { fonte: 'INEI, Características Económicas y Financieras de las Empresas 2023: vendas por pessoa em cada segmento (micro, pequena, média e grande), segmentos definidos por vendas', aprox: true },
+    'equipe.fatorCLT': { fonte: 'EsSalud (9%), duas gratificações com a bonificação de 9% e CTS: 1,37 no regime geral; 1,22 em pequenas empresas', aprox: true },
+    'regional.mediaNacional': { fonte: 'INEI, 2023: remuneração média em informação e comunicações, S/ 5.812 por mês', aprox: true },
+    'crescimento.gSetor': { fonte: 'Sem fonte peruana do crescimento do gasto de TI: o crescimento nominal da economia', aprox: true },
+    'receita.g': { fonte: 'BCRP: PIB real de cerca de 3% e inflação entre 2% e 5%; PIB nominal +9,0% em 2024 e +9,4% em 2025', aprox: true }
+  },
+  doc: {
+    lead: 'em soles nominais (S/)',
+    impostos: 'No Peru, as vendas líquidas do INEI e os estados financeiros vêm sem o IGV, então nada é descontado.',
+    bancos: 'Bancos: margem financeira bruta mais o resultado dos serviços financeiros e das operações financeiras, antes das provisões (estado de resultados por banco, arquivo B-2201 da SBS). Seguros: prêmios.',
+    inflacao: '',
+    rpe: () => `${vv('r')} é a venda líquida ÷ pessoas ocupadas nas grandes empresas de cada atividade, na pesquisa econômica anual do INEI (ano ${2023}). Mineração e finanças não estão na pesquisa.`,
+    porte: () => `${vv('f', 'r')} vem da mesma tabela: a venda por pessoa de cada segmento ÷ a das grandes. O INEI separa os segmentos por vendas; a ferramenta os usa por faixa de pessoas, o que é uma aproximação.`,
+    legal: 'O porte legal (micro e pequena empresa, em UIT) não é público por empresa: a receita não é estimada pela faixa legal da empresa.',
+    encargos: 'EsSalud, duas gratificações com a bonificação extraordinária e CTS',
+    etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa devengada (o bem ou serviço foi recebido), como na Consulta Amigable do MEF. PIM, comprometida ou girada aumentam a incerteza. O pessoal de TI não aparece nessas partidas e é somado à parte.',
+    gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (memoria anual, notas aos estados financeiros, MEF).',
+    regional: 'O Peru não tem salário de TI por departamento numa fonte pronta: vale a média nacional em todos os departamentos.',
+    matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, sobretudo em mineração, cujos sistemas costumam ser pagos pela matriz.',
+    nivel: ['O Peru não tem nenhuma medida de gasto de TI por setor, e a única referência de empresa é o compromisso do Banco de Crédito del Perú de investir mais de S/ 2,5 bilhões em cinco anos na sua infraestrutura de tecnologia.'],
+    atividades: 'Atividades (INEI)',
+    rpeNotas: 'Receita por funcionário: INEI, vendas líquidas ÷ pessoas ocupadas nas grandes empresas, 2023. Bancos e seguros: fora da pesquisa; digite a receita (SBS).',
+    cambio: 'Câmbio de venda da SBS no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
+    etapas: [['PIM', 'O orçamento institucional modificado'], ['Comprometida', 'O contrato ou pedido feito com um fornecedor'], ['Devengada', 'O bem ou serviço recebido: é a etapa usada como gasto do ano'], ['Girada', 'O pagamento feito']],
+    limites: ['Identificação: a ferramenta confere o dígito do RUC; nome, departamento, segmento e funcionários são digitados. A consulta RUC da SUNAT tem verificação humana, e o padrão reduzido não traz a atividade nem os trabalhadores.',
+      'Informalidade: cerca de 70% do emprego peruano é informal. Os funcionários informados devem ser os registrados na empresa.',
+      'Receita oficial pela busca: a SMV e a SBS publicam por empresa, sem acesso aberto que a ferramenta possa ler. A receita é digitada, com a origem.']
+  }
+});
+
+CONFIG.paises.US = montarPais(CONFIG.paises.BR, {
+  codigo: 'US', nome: 'Estados Unidos', locale: 'en-US', moeda: 'USD', simbolo: 'US$', nomeMoeda: 'Dólar americano (US$)', noPais: 'nos Estados Unidos', doPais: 'dos Estados Unidos',
+  // as médias internacionais já são, na prática, americanas: fator 1, sem a mistura com as empresas brasileiras
+  nivel: { kPais: 1.00, tiPib: 0.0596, sNivel: 0.10, sCapu: 0.20, anoBase: 2022 },
+  rpe: { tecnologia: 589000, servicos: 268000, saude: 157000, educacao: 145000, industria: 580000, comercio: 838000, logistica: 222000, outros: 375000 },
+  codAtiv: { tecnologia: 'NAICS 51', servicos: 'NAICS 54', saude: 'NAICS 62', educacao: 'NAICS 61', industria: 'NAICS 31 a 33', comercio: 'NAICS 42 e 44 a 45', logistica: 'NAICS 48 e 49', outros: 'todos os setores' },
+  fonteRpe: 'Census Bureau, SUSB 2022', rotRpe: 'todas as empresas',
+  // receita por funcionário de cada faixa ÷ a de todas as empresas (US$ 375 mil): 5 a 9 pessoas 240; 10 a 99, 229 a 265; 100 a 499, 340; 500 ou mais, 450
+  porte: [{ ate: 10, faixa: 'até 10', f1: 1, f2: 1, fr: 0.64 }, { ate: 50, faixa: '11 a 50', f1: 1, f2: 1, fr: 0.66 }, { ate: 250, faixa: '51 a 250', f1: 1, f2: 1, fr: 0.80 }, { ate: null, faixa: '251 ou mais', f1: 1, f2: 1, fr: 1.20 }],
+  fatorCLT: 1.29, sCapex: 0.13, equipe: { sPessoal: 0.308 }, g: 0.05, gSetor: 0.03,
+  // OEWS maio de 2025, ocupações de computação (15-0000): média anual de cada estado ÷ 12
+  regional: { mediaNacional: 10000, grupos: [
+    { ufs: ['US-CA'], salario: 12660, base: 'BLS, OEWS 2025: média anual da Califórnia (US$ 151.880) ÷ 12' },
+    { ufs: ['US-WA'], salario: 12120, base: 'BLS, OEWS 2025: média anual de Washington (US$ 145.450) ÷ 12' },
+    { ufs: ['US-DC'], salario: 11450, base: 'BLS, OEWS 2025: média anual do Distrito de Colúmbia (US$ 137.440) ÷ 12' },
+    { ufs: ['US-NY'], salario: 11130, base: 'BLS, OEWS 2025: média anual de Nova York (US$ 133.590) ÷ 12' },
+    { ufs: ['US-MA'], salario: 11100, base: 'BLS, OEWS 2025: média anual de Massachusetts (US$ 133.220) ÷ 12' },
+    { ufs: ['US-VA'], salario: 10850, base: 'BLS, OEWS 2025: média anual da Virgínia (US$ 130.240) ÷ 12' },
+    { ufs: ['US-MD'], salario: 10780, base: 'BLS, OEWS 2025: média anual de Maryland (US$ 129.350) ÷ 12' },
+    { ufs: ['US-CO'], salario: 10740, base: 'BLS, OEWS 2025: média anual do Colorado (US$ 128.910) ÷ 12' },
+    { ufs: ['US-NJ'], salario: 10420, base: 'BLS, OEWS 2025: média anual de Nova Jersey (US$ 125.030) ÷ 12' },
+    { ufs: ['US-TX'], salario: 9500, base: 'BLS, OEWS 2025: média anual do Texas (US$ 113.980) ÷ 12' },
+    { ufs: ['US-NC'], salario: 9420, base: 'BLS, OEWS 2025: média anual da Carolina do Norte (US$ 112.980) ÷ 12' },
+    { ufs: ['US-GA'], salario: 9310, base: 'BLS, OEWS 2025: média anual da Geórgia (US$ 111.760) ÷ 12' },
+    { ufs: ['US-IL'], salario: 9240, base: 'BLS, OEWS 2025: média anual de Illinois (US$ 110.830) ÷ 12' },
+    { ufs: ['US-MN'], salario: 9200, base: 'BLS, OEWS 2025: média anual de Minnesota (US$ 110.360) ÷ 12' },
+    { ufs: ['US-AZ'], salario: 9150, base: 'BLS, OEWS 2025: média anual do Arizona (US$ 109.840) ÷ 12' },
+    { ufs: ['US-UT'], salario: 9150, base: 'BLS, OEWS 2025: média anual de Utah (US$ 109.770) ÷ 12' },
+    { ufs: ['US-FL'], salario: 8940, base: 'BLS, OEWS 2025: média anual da Flórida (US$ 107.320) ÷ 12' },
+    { ufs: ['US-PA'], salario: 8800, base: 'BLS, OEWS 2025: média anual da Pensilvânia (US$ 105.590) ÷ 12' },
+    { ufs: ['US-MS'], salario: 6760, base: 'BLS, OEWS 2025: média anual do Mississippi (US$ 81.070) ÷ 12' }] },
+  links: [
+    { id: 'sec', nome: 'SEC EDGAR: relatórios 10-K das empresas listadas', url: 'https://www.sec.gov/edgar/search/', selo: 'Oficial' },
+    { id: 'fdic', nome: 'FDIC BankFind: dados dos bancos', url: 'https://banks.data.fdic.gov/bankfind-suite/', selo: 'Oficial' },
+    { id: 'usaspending', nome: 'USAspending (despesa federal)', url: 'https://www.usaspending.gov', selo: 'Oficial' },
+    ...LINKS_REDES],
+  ondeEncontrar: { cnpj: ['sec'], uf: ['sec'], faturamento: ['sec'], adicoes: ['sec'], contratos: ['usaspending'], gastosReais: ['sec'], gastoDeclarado: ['sec', 'usaspending'], grupo: ['sec'],
+    porSetor: { banco: { faturamento: ['fdic'] } }, porNatureza: { publico: { faturamento: ['usaspending'] }, listada: { faturamento: ['sec'] } } },
+  termos: { idFiscal: 'EIN', dre: 'Demonstração de resultados (income statement)', dreLonga: 'demonstração de resultados', receita: 'Receita (revenue)', moedaPlural: 'dólares', unidade: 'Estado', gentilico: 'americanos',
+    taxa: 'a taxa', taxaOrg: '',
+    oficial: 'Demonstração de resultados ou documento oficial: relatório 10-K na SEC, FDIC, USAspending, relatório da própria empresa.',
+    oficialRec: 'Demonstração de resultados (revenue), venha de onde vier: relatório 10-K na SEC, FDIC, relatório da própria empresa.',
+    terceiros: 'Número calculado por outra empresa, sem documento oficial: LinkedIn, Apollo, rankings como o Fortune 500, estudos de mercado, notícias.',
+    bancoRec: 'Receita líquida de juros mais receitas não financeiras', fontesMetodo: 'médias internacionais de gasto de TI, Census Bureau e BLS',
+    nivelSetor: '% do setor com o fator dos Estados Unidos', salarioFonte: 'salário de TI de referência (BLS, OEWS)', capexFonte: 'Avasant 2025, empresas dos EUA e do Canadá',
+    fontesPrompt: 'a fonte é a demonstração de resultados (revenue), no relatório 10-K entregue à SEC, no FDIC (bancos) ou num site que o reproduza. Outros dados: documentos oficiais (notas aos estados financeiros, relatório anual, USAspending)',
+    orgaoPrompt: 'Despesa de TI do ano em cada etapa: autorização, obrigação e desembolso (USAspending)' },
+  id: { rot: 'EIN', ph: '12-3456789', max: 10,
+    aviso(v) { const t = soDigitos(v); if (!t) return ''; return t.length === 9 ? '' : 'O EIN tem 9 dígitos (12-3456789).'; } },
+  ajuda: { cnpj: 'EIN da empresa: 9 dígitos. Só é público nas empresas listadas (SEC) e nas sem fins lucrativos; a ferramenta confere o formato. Nome, estado e setor são digitados.',
+    contratos: 'Setor público: despesa de TI do ano no USAspending, com a etapa. Prefira a obrigação; autorização baixa a confiança. Estatal: contratos de TI do ano.' },
+  naturezas: natsPais('NYSE ou Nasdaq', 'Pequena (até 50 pessoas)', 'Setor público (federal, estadual ou local)', 'Sem fins lucrativos (nonprofit)'),
+  etapas: [['liquidado', 'Obrigação'], ['pago', 'Desembolso'], ['empenhado', 'Compromisso'], ['dotacao', 'Autorização']],
+  cambio: { fonte: 'Taxa digitada', moedas: [], ptax: {} },
+  ufs: [['US-AL', 'Alabama'], ['US-AK', 'Alasca'], ['US-AZ', 'Arizona'], ['US-AR', 'Arkansas'], ['US-CA', 'Califórnia'], ['US-NC', 'Carolina do Norte'], ['US-SC', 'Carolina do Sul'], ['US-CO', 'Colorado'],
+    ['US-CT', 'Connecticut'], ['US-ND', 'Dakota do Norte'], ['US-SD', 'Dakota do Sul'], ['US-DE', 'Delaware'], ['US-DC', 'Distrito de Colúmbia'], ['US-FL', 'Flórida'], ['US-GA', 'Geórgia'], ['US-HI', 'Havaí'],
+    ['US-ID', 'Idaho'], ['US-IL', 'Illinois'], ['US-IN', 'Indiana'], ['US-IA', 'Iowa'], ['US-KS', 'Kansas'], ['US-KY', 'Kentucky'], ['US-LA', 'Luisiana'], ['US-ME', 'Maine'], ['US-MD', 'Maryland'],
+    ['US-MA', 'Massachusetts'], ['US-MI', 'Michigan'], ['US-MN', 'Minnesota'], ['US-MS', 'Mississippi'], ['US-MO', 'Missouri'], ['US-MT', 'Montana'], ['US-NE', 'Nebraska'], ['US-NV', 'Nevada'],
+    ['US-NH', 'Nova Hampshire'], ['US-NJ', 'Nova Jersey'], ['US-NY', 'Nova York'], ['US-NM', 'Novo México'], ['US-OH', 'Ohio'], ['US-OK', 'Oklahoma'], ['US-OR', 'Oregon'], ['US-PA', 'Pensilvânia'],
+    ['US-RI', 'Rhode Island'], ['US-TN', 'Tennessee'], ['US-TX', 'Texas'], ['US-UT', 'Utah'], ['US-VT', 'Vermont'], ['US-VA', 'Virgínia'], ['US-WV', 'Virgínia Ocidental'], ['US-WA', 'Washington'],
+    ['US-WI', 'Wisconsin'], ['US-WY', 'Wyoming']],
+  fontes: {
+    nivel: { fonte: '% da receita: o do Brasil × 1,00 ÷ 0,69, isto é, as medianas internacionais (Avasant e Gartner, empresas dos EUA e do Canadá) sem a mistura com as empresas brasileiras', aprox: true },
+    porte: { fonte: 'Census Bureau, SUSB 2022: receita por funcionário em cada faixa de pessoas ÷ a de todas as empresas' },
+    'equipe.fatorCLT': { fonte: 'BLS, pesquisa de custos do empregador, 2026: benefícios são 30% da remuneração; sobre o salário anual do OEWS, que já inclui as férias pagas, cerca de 1,29' },
+    'equipe.sPessoal': { fonte: 'Avasant 2025: equipe interna, 30,8% do gasto de TI (EUA e Canadá)' },
+    'equipe.sCapex': { fonte: 'Avasant 2025: investimento, 13% do gasto de TI (EUA e Canadá)' },
+    'regional.mediaNacional': { fonte: 'BLS, OEWS maio de 2025: ocupações de computação, média anual de US$ 120.080 ÷ 12' },
+    'crescimento.gSetor': { fonte: 'Avasant 2025: mediana de crescimento do orçamento de TI, 3,0%' },
+    'receita.g': { fonte: 'BEA: PIB nominal +5,6% em 2024 e +5,0% em 2025' }
+  },
+  doc: {
+    lead: 'em dólares nominais (US$)',
+    impostos: 'Nos Estados Unidos, a receita das demonstrações e do Census vem sem o imposto sobre vendas, que é estadual e cobrado do consumidor, então nada é descontado.',
+    bancos: 'Bancos: receita líquida de juros mais receitas não financeiras (net interest income + noninterest income), no FDIC. Usar a receita bruta de juros superestima a receita: no JPMorgan, em 42%. Seguros: prêmios.',
+    inflacao: '',
+    rpe: () => `${vv('r')} é a receita ÷ funcionários por setor (NAICS) no Statistics of U.S. Businesses (SUSB) de 2022 do Census Bureau, o ano mais recente com receita, levada ao ano de referência com o crescimento nominal da economia.`,
+    porte: () => `${vv('f', 'r')} vem da mesma tabela: a receita por funcionário de cada faixa ÷ a de todas as empresas. Nas empresas com menos de 5 pessoas o SUSB exagera a receita por pessoa; a faixa até 10 usa a de 5 a 9 pessoas.`,
+    legal: 'Os Estados Unidos não têm porte legal com teto de receita visível por empresa: os limites da SBA mudam por setor e não são publicados por empresa.',
+    encargos: 'benefícios (saúde, aposentadoria, seguros) e contribuições do empregador',
+    etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa de obrigação, como no USAspending. Os EUA publicam obrigações e desembolsos, sem uma etapa igual à liquidação; desembolso e autorização aumentam a incerteza. O pessoal de TI não aparece nessas partidas e é somado à parte.',
+    gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (relatório 10-K, cerca de 400 empresas informam gastos de tecnologia e comunicações na SEC; USAspending).',
+    regional: 'Os estados da tabela têm o salário médio das ocupações de computação no OEWS; nos outros, vale a média nacional.',
+    matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, cujos sistemas, rede e licenças costumam ser pagos pela matriz.',
+    nivel: ['Os Estados Unidos têm fator 1: as medianas internacionais por setor (Avasant e Gartner) vêm de empresas dos EUA e do Canadá. A mediana geral da Avasant 2025 é 2,9% da receita.',
+      'Conferência: o JPMorgan gasta cerca de 11% da receita em tecnologia, acima do nível da ferramenta para bancos, porque a mediana mistura bancos grandes e pequenos.'],
+    atividades: 'Atividades (NAICS)',
+    rpeNotas: 'Receita por funcionário: Census Bureau, SUSB 2022. Comércio junta atacado e varejo. Bancos e seguros: digite a receita (FDIC, SEC); a receita do Census para finanças mistura juros brutos.',
+    cambio: '',
+    etapas: [['Autorização', 'O valor que o Congresso autorizou gastar'], ['Compromisso', 'A reserva do valor antes do contrato'], ['Obrigação', 'O contrato ou pedido assinado: é a etapa usada como gasto do ano'], ['Desembolso', 'O pagamento feito']],
+    limites: ['Identificação: o EIN só é público nas empresas listadas e nas sem fins lucrativos. Nome, estado, setor e funcionários são digitados; nas listadas, a SEC tem a receita e os funcionários.',
+      'Receita oficial pela busca: a SEC e o FDIC têm dados abertos por empresa, mas a ferramenta ainda não faz a busca. A receita é digitada, com a origem.',
+      'Câmbio: a moeda é o dólar. Para converter a receita global de um grupo estrangeiro, a taxa é digitada.']
+  }
+});
 
 /* ---------- auxiliares ---------- */
 function valorPos(f) { if (!f || f.v === '' || f.v == null) return null; const x = +f.v; return isFinite(x) && x > 0 ? x : null; }
@@ -4421,7 +4864,7 @@ function receitaEmpresa(d, P, c) {
       } else {
         const fr = c.banda ? (c.banda.fr ?? 1) : 1, aB = R.anoRef || R.anoBase, dtR = aB && ano > aB ? ano - aB : 0, cr = Math.pow(1 + R.g, dtR);
         v = nFunc * L.rpe * fr * cr;
-        partes = [pF, { op: '×', rot: R.anoRef ? 'Receita líquida por funcionário no setor, calibrada (' + R.anoRef + ')' : R.anoBase ? 'Receita por funcionário no setor, empresas com 51 ou mais pessoas (' + R.fonteRpe + ', ' + R.anoBase + ')' : 'Receita líquida por funcionário no setor, por ano', val: fmtRS(L.rpe) },
+        partes = [pF, { op: '×', rot: R.anoRef ? 'Receita líquida por funcionário no setor, calibrada (' + R.anoRef + ')' : R.anoBase ? 'Receita por funcionário no setor, ' + (R.rotRpe || 'empresas com 51 ou mais pessoas') + ' (' + R.fonteRpe + ', ' + R.anoBase + ')' : 'Receita líquida por funcionário no setor, por ano', val: fmtRS(L.rpe) },
           { op: '×', rot: 'Ajuste de porte', val: nf(fr, 3) }].concat(dtR ? [{ op: '×', rot: 'Crescimento até ' + ano, val: nf(cr, 3) }] : []);
       }
       // ajuste local da calibração (estado, cidade, setor na cidade)
@@ -5031,15 +5474,17 @@ const chaveCidade = (uf, nome) => uf && normCidade(nome) ? uf + ':' + normCidade
 const UF_NOMES = { acre: 'AC', alagoas: 'AL', amapa: 'AP', amazonas: 'AM', bahia: 'BA', ceara: 'CE', 'distrito federal': 'DF', 'espirito santo': 'ES', goias: 'GO', maranhao: 'MA',
   'mato grosso': 'MT', 'mato grosso do sul': 'MS', 'minas gerais': 'MG', para: 'PA', paraiba: 'PB', parana: 'PR', pernambuco: 'PE', piaui: 'PI', 'rio de janeiro': 'RJ',
   'rio grande do norte': 'RN', 'rio grande do sul': 'RS', rondonia: 'RO', roraima: 'RR', 'santa catarina': 'SC', 'sao paulo': 'SP', sergipe: 'SE', tocantins: 'TO' };
-// estado de uma planilha: siglas e nomes do Brasil e do México (as siglas não se repetem entre os dois)
+// estado de uma planilha: siglas e nomes de todos os países (as siglas do Brasil e do México não se repetem; as dos outros levam o país, como AR-C)
 function ufTexto(s) {
   const t = normTxt(s), up = t.toUpperCase();
   if (/^[a-z]{2}$/.test(t) && CONFIG.paises.BR.ufs.includes(up)) return up;
-  if (CONFIG.paises.MX.ufs.includes(up)) return up;
-  return UF_NOMES[t] || Object.entries(CONFIG.paises.MX.nomesUf).find(([, n]) => normTxt(n) === t)?.[0] || null;
+  for (const P0 of Object.values(CONFIG.paises)) if (P0.codigo !== 'BR' && P0.ufs.includes(up)) return up;
+  if (UF_NOMES[t]) return UF_NOMES[t];
+  for (const P0 of Object.values(CONFIG.paises)) { const u = P0.nomesUf && Object.entries(P0.nomesUf).find(([, n]) => normTxt(n) === t); if (u) return u[0]; }
+  return null;
 }
-// opções de estado com os dois países, em grupos
-const opcoesUfs = (v, todos) => `${todos}${['BR', 'MX'].map(p => { const P0 = CONFIG.paises[p]; return `<optgroup label="${P0.nome}">${P0.ufs.map(u => `<option value="${u}"${u === v ? ' selected' : ''}>${P0.nomesUf ? esc(P0.nomesUf[u]) : u}</option>`).join('')}</optgroup>`; }).join('')}`;
+// opções de estado com todos os países, em grupos
+const opcoesUfs = (v, todos) => `${todos}${PAISES_METODO.map(([p]) => { const P0 = CONFIG.paises[p]; return `<optgroup label="${P0.nome}">${P0.ufs.map(u => `<option value="${u}"${u === v ? ' selected' : ''}>${P0.nomesUf ? esc(P0.nomesUf[u]) : u}</option>`).join('')}</optgroup>`; }).join('')}`;
 function naturezaTexto(s) {
   const t = normTxt(s);
   if (/public|estatal|governo|autarquia|municipal|estadual|federal|prefeitura/.test(t)) return 'publico';
@@ -5665,9 +6110,15 @@ const METODOS = {
   // o nome do CR é o da versão em uso: CR0 (dados modelo), CR1 (a primeira oficial), CR1.1...
   padrao: { pais: 'BR', get nome() { return versaoCR(); }, get curto() { return versaoCR(); }, cls: 'cal', ico: 'empresas', ancora: 'cr1-metodo', breve: 'Percentual do segmento no estado.', resumo: 'Receita × percentual de investimento em TI (CAPEX) por segmento e estado. Parâmetros fixos, versionados.' },
   fgv: { pais: 'BR', nome: 'FGV', curto: 'FGV', cls: 'fgv', ico: 'curva', ancora: 'fgv-metodo', breve: 'Índice da pesquisa anual da FGV.', resumo: 'Receita × Índice G do setor na pesquisa da FGV, o cálculo da calculadora de benchmarking da PDCA TI. Gasto total de TI.' },
-  propria: { pais: 'BR', paises: ['BR', 'MX'], nome: 'Personalizado', curto: 'Personalizado', cls: 'minha', ico: 'calib', ancora: 'pers-metodo', breve: 'Empresas ou percentuais do usuário.', resumo: 'A mesma conta do CR, com percentuais tirados das suas empresas ou informados por você.' },
+  propria: { pais: 'BR', paises: ['BR', 'MX', 'AR', 'CL', 'CO', 'PE', 'US'], nome: 'Personalizado', curto: 'Personalizado', cls: 'minha', ico: 'calib', ancora: 'pers-metodo', breve: 'Empresas ou percentuais do usuário.', resumo: 'A mesma conta do CR, com percentuais tirados das suas empresas ou informados por você.' },
   // o Vezen BR do México: as mesmas ideias, com parâmetros, fontes e termos mexicanos (Métodos, Vezen MX)
-  mx: { nome: 'Vezen MX', curto: 'Vezen MX', pais: 'MX', vezen: true, cls: 'base', ico: 'metodo', ancora: 'mx-visao', breve: 'Médias de mercado ajustadas ao México.', resumo: 'Fórmulas e médias de mercado com dados mexicanos (INEGI, Banco de México), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' }
+  mx: { nome: 'Vezen MX', curto: 'Vezen MX', pais: 'MX', vezen: true, cls: 'base', ico: 'metodo', ancora: 'mx-visao', breve: 'Médias de mercado ajustadas ao México.', resumo: 'Fórmulas e médias de mercado com dados mexicanos (INEGI, Banco de México), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
+  // os outros países: o mesmo desenho do Vezen MX, com os dados de cada um (Métodos, Vezen AR, CL, CO, PE e US)
+  ar: { nome: 'Vezen AR', curto: 'Vezen AR', pais: 'AR', vezen: true, cls: 'base', ico: 'metodo', ancora: 'ar-visao', breve: 'Médias de mercado ajustadas à Argentina.', resumo: 'Fórmulas e médias de mercado com dados argentinos (ARCA, BCRA), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
+  cl: { nome: 'Vezen CL', curto: 'Vezen CL', pais: 'CL', vezen: true, cls: 'base', ico: 'metodo', ancora: 'cl-visao', breve: 'Médias de mercado ajustadas ao Chile.', resumo: 'Fórmulas e médias de mercado com dados chilenos (SII, INE, Banco Central), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
+  co: { nome: 'Vezen CO', curto: 'Vezen CO', pais: 'CO', vezen: true, cls: 'base', ico: 'metodo', ancora: 'co-visao', breve: 'Médias de mercado ajustadas à Colômbia.', resumo: 'Fórmulas e médias de mercado com dados colombianos (DANE, Superfinanciera), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
+  pe: { nome: 'Vezen PE', curto: 'Vezen PE', pais: 'PE', vezen: true, cls: 'base', ico: 'metodo', ancora: 'pe-visao', breve: 'Médias de mercado ajustadas ao Peru.', resumo: 'Fórmulas e médias de mercado com dados peruanos (INEI, SBS), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
+  us: { nome: 'Vezen US', curto: 'Vezen US', pais: 'US', vezen: true, cls: 'base', ico: 'metodo', ancora: 'us-visao', breve: 'Médias de mercado dos Estados Unidos.', resumo: 'Fórmulas e médias de mercado com dados americanos (Census Bureau, BLS), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' }
 };
 // CR: só a versão que vem com a ferramenta
 const calPadrao = () => PAIS.calibracaoBase || null;
@@ -5687,9 +6138,9 @@ function calMinha() {
 // percentuais digitados no Personalizado, no lugar das empresas, para o gasto de TI
 const tiDireto = D => ({ suficiente: true, direta: true, N: 0, pg: D.pg ?? null, ps: D.ps || {}, pu: D.pu || {}, nS: {}, nSetores: Object.keys(D.ps || {}).length, psOutros: true, s: D.s || 0.5, local: null, acertoPct: 0, acertoVezen: 0, nVezen: 0 });
 const usavel = cal => !!cal && !!((cal.receita && cal.receita.suficiente) || (cal.ti && cal.ti.suficiente));
-const MODOS = ['base', 'padrao', 'fgv', 'propria', 'mx'];
+const MODOS = ['base', 'padrao', 'fgv', 'propria', 'mx', 'ar', 'cl', 'co', 'pe', 'us'];
 // países do filtro de métodos
-const PAISES_METODO = [['BR', 'Brasil'], ['MX', 'México']];
+const PAISES_METODO = [['BR', 'Brasil'], ['MX', 'México'], ['AR', 'Argentina'], ['CL', 'Chile'], ['CO', 'Colômbia'], ['PE', 'Peru'], ['US', 'Estados Unidos']];
 // países em que o método vale: o Personalizado vale em todos com parâmetros (as contas são proporções; a moeda e os estados vêm do país da análise)
 const paisesDe = m => METODOS[m].paises || [METODOS[m].pais];
 const valeEm = (m, p) => paisesDe(m).includes(p);
@@ -5758,7 +6209,8 @@ function nomeSetor(d) {
 const nomeLinha = l => (P().setores[l] || {}).nome || l;
 const nomeFiltro = f => f === '@publico' ? 'Setor público (fica de fora)' : f === 'naosei' ? 'Outros ou sem informação' : (PAIS.filtrosSetor.find(x => x.id === f) || { nome: f }).nome;
 const opsSetor = (sel, publico = true) => [...PAIS.filtrosSetor.filter(s => s.id !== 'naosei').map(s => s.id), 'naosei', ...(publico ? ['@publico'] : [])].map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(nomeFiltro(v))}</option>`).join('');
-const lugarTxt = d => [d.municipio, d.uf].filter(Boolean).join('/') + (paisDe(d) === 'BR' ? '' : (d.municipio || d.uf ? ', ' : '') + CONFIG.paises[paisDe(d)].nome);
+const siglaUf = u => String(u || '').replace(/^[A-Z]{2}-/, '');
+const lugarTxt = d => [d.municipio, siglaUf(d.uf)].filter(Boolean).join('/') + (paisDe(d) === 'BR' ? '' : (d.municipio || d.uf ? ', ' : '') + CONFIG.paises[paisDe(d)].nome);
 const opcoesMunicipios = uf => municipiosUF(uf).map(n => `<option value="${esc(n)}"></option>`).join('');
 function avisoMunicipio(d) {
   if (!String(d.municipio || '').trim()) return '';
@@ -6284,7 +6736,7 @@ function estadoAtual() {
 }
 function chipEstado() { const e = estadoAtual(); return `<span class="estado ${e.cls}"><i aria-hidden="true"></i>${esc(e.txt)}</span>`; }
 function metaEmpresa(d) {
-  const partes = [d.modelo ? 'Empresa modelo' : '', d.setor || d.natureza ? esc(nomeSetor(d)) : '', esc(lugarTxt(d)), d.cnpj ? (paisDe(d) === 'MX' ? 'RFC ' : 'CNPJ ') + esc(d.cnpj) : ''].filter(Boolean).map(x => `<span>${x}</span>`);
+  const partes = [d.modelo ? 'Empresa modelo' : '', d.setor || d.natureza ? esc(nomeSetor(d)) : '', esc(lugarTxt(d)), d.cnpj ? CONFIG.paises[paisDe(d)].termos.idFiscal + ' ' + esc(d.cnpj) : ''].filter(Boolean).map(x => `<span>${x}</span>`);
   return partes.join('') + chipEstado() + chipFaltam(d);
 }
 function acoesAnalise() {
@@ -6333,12 +6785,14 @@ async function confirmarSaida() {
 // os métodos em cartões: o que cada um mede e a conta. Na análise nova escolhe o método; na tela vazia de Empresas, abre a análise já com ele
 // cada cartão diz o país em que o método vale; o filtro (ao lado do título, em escolhaMetodo) esconde os de outro país sem redesenhar a tela
 const nomePais = p => PAISES_METODO.find(x => x[0] === p)[1];
+// países do cartão: um chip por país, ou um só quando o método vale em todos
+const paisesCartao = v => paisesDe(v).length === PAISES_METODO.length ? ['Todos os países'] : paisesDe(v).map(nomePais);
 const mostraNoFiltro = (v, f) => !f || valeEm(v, f);
 function escolhaMetodo(titulo, acao = 'escolher-modo') {
   const f = UI.filtroPais || '';
   const filtro = `<div class="segmented filtro-pais" role="radiogroup" aria-label="País">${[['', 'Todos'], ...PAISES_METODO].map(([p, n]) => `<label><input type="radio" name="filtro-pais" value="${p}" data-filtro-pais${f === p ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
   const cartoes = MODOS.map(v => { const M = METODOS[v];
-    return `<button type="button" class="comeco action-card" data-acao="${acao}" data-v="${v}"${mostraNoFiltro(v, f) ? '' : ' hidden'}>${ico(M.ico)}<b>${M.cartao || nomeModo(v)}</b><span>${M.breve}</span><span class="paises-chips">${paisesDe(v).map(p => `<span class="badge pais-chip">${ico('globo')}${nomePais(p)}</span>`).join('')}</span></button>`; }).join('');
+    return `<button type="button" class="comeco action-card" data-acao="${acao}" data-v="${v}"${mostraNoFiltro(v, f) ? '' : ' hidden'}>${ico(M.ico)}<b>${M.cartao || nomeModo(v)}</b><span>${M.breve}</span><span class="paises-chips">${paisesCartao(v).map(n => `<span class="badge pais-chip">${ico('globo')}${n}</span>`).join('')}</span></button>`; }).join('');
   return `<div class="escolha-topo"><h2>${titulo}</h2>${filtro}</div><div class="comecos comecos-met action-cards">${cartoes}</div>`;
 }
 // os cartões que saem somem primeiro; depois entram os do país escolhido
@@ -6435,11 +6889,11 @@ window.addEventListener('beforeunload', e => { if (UI.sujo) { e.preventDefault()
 // ajuda de cada campo: o que é e como entra na conta (os links de onde encontrar vêm junto)
 // cada ajuda diz o que o campo é e o que informar; como o número entra na conta fica na Metodologia (link no fim da ajuda)
 const AJUDA = {
-  pais: 'País da empresa: define a moeda dos valores e a lista de estados e cidades. O Personalizado vale no Brasil e no México; os percentuais vêm dos seus dados.',
-  cnpj: d => paisDe(d) === 'MX' ? 'RFC da empresa: 12 caracteres na pessoa moral, 13 na pessoa física. A ferramenta confere o formato e a data; não há consulta pública do RFC, então nome, estado e setor são digitados.' : 'CNPJ da matriz. Com ele completo, a lupa fica verde. O clique busca nome, estado, município e enquadramento na Receita Federal e, em companhias abertas e bancos, a receita na CVM ou no Banco Central. Nada é preenchido sem o clique.',
+  pais: 'País da empresa: define a moeda dos valores e a lista de estados e cidades. O Personalizado vale em todos os países da ferramenta; os percentuais vêm dos seus dados.',
+  cnpj: d => paisDe(d) !== 'BR' ? CONFIG.paises[paisDe(d)].ajuda.cnpj : 'CNPJ da matriz. Com ele completo, a lupa fica verde. O clique busca nome, estado, município e enquadramento na Receita Federal e, em companhias abertas e bancos, a receita na CVM ou no Banco Central. Nada é preenchido sem o clique.',
   uf: () => 'Estado onde fica a sede da empresa ' + PAIS.noPais + '.',
   natureza: 'O tipo da empresa: privada de médio ou grande porte, pequena, listada na bolsa, startup, subsidiária de multinacional, setor público ou terceiro setor.',
-  setor: d => 'Área em que a empresa atua, pela atividade principal' + (paisDe(d) === 'MX' ? '.' : ' (o CNPJ mostra o código).'),
+  setor: d => 'Área em que a empresa atua, pela atividade principal' + (paisDe(d) === 'BR' ? ' (o CNPJ mostra o código).' : '.'),
   faturamento: () => 'Quanto a empresa vendeu ' + PAIS.noPais + ' no período informado. ' + (PAIS.moeda === 'BRL' ? 'Prefira a receita líquida, sem os impostos sobre vendas; se só achar o faturamento bruto, marque “Faturamento bruto”.' : 'No México, a receita dos balanços já vem sem IVA.') + ' Informe o ano e o período (12, 9, 6 ou 3 meses): o valor é levado a 12 meses.',
   funcionarios: () => 'Número de funcionários da empresa ' + PAIS.noPais + '.',
   usuarios: 'Pessoas que usam computador no trabalho. Quase nunca é público: se não achar, a ferramenta supõe um valor pelo setor, que aparece em cinza no campo.',
@@ -6450,7 +6904,7 @@ const AJUDA = {
   gastosReais: 'Quanto a empresa gastou de fato com TI em cada ano, quando publica ou declara (relatório anual, balanço, portal da transparência). Informe o ano e o valor; dá para adicionar vários anos.',
   gastoDeclarado: 'Quanto a empresa diz que gastou com TI no ano de referência. Quando informado, vira o resultado.',
   adicoes: 'Quanto a empresa adicionou no ano em software (intangível) e em equipamentos de informática (imobilizado), nas notas do balanço.',
-  contratos: d => paisDe(d) === 'MX' ? 'Setor público: despesa de TI do ano na Cuenta Pública ou na Transparencia Presupuestaria, com a etapa. Prefira a devengada; aprovada e comprometida baixam a confiança. Paraestatal: contratos de TI do ano.' : 'Órgão público: despesa de TI do ano no portal da transparência, com a etapa. Prefira a liquidada; dotação e empenho baixam a confiança. Estatal: contratos de TI do ano.',
+  contratos: d => paisDe(d) !== 'BR' ? CONFIG.paises[paisDe(d)].ajuda.contratos : 'Órgão público: despesa de TI do ano no portal da transparência, com a etapa. Prefira a liquidada; dotação e empenho baixam a confiança. Estatal: contratos de TI do ano.',
   enquadramento: 'Porte legal da empresa: MEI, ME (microempresa), EPP (pequeno porte) ou Simples, sem saber qual.',
   tiMatriz: () => 'Onde ficam o orçamento e a gestão de TI de uma subsidiária: ' + PAIS.noPais + ' ou na matriz, no exterior.',
   globalRec: 'Receita total do grupo no mundo, na moeda em que o grupo publica.',
@@ -6469,8 +6923,8 @@ function abrirAjuda(btn) {
   const d = UI.atual ? UI.atual.dados : dadosVazios(), k = btn.dataset.chave, ls = linksCampo(k, d);
   const corpo = k === 'origens' ? `<p>${esc(textoAjuda(k, d))}</p><ul class="lista-orig">${origens().map(([v, t, desc]) => `<li><span class="o-chip o-${v}">${ico(ICO_ORIGEM[v])}</span><div><b>${t}</b><span>${desc}</span></div></li>`).join('')}</ul>` : `<p>${esc(textoAjuda(k, d))}</p>`;
   const links = ls.length ? `<b class="text-sm">Onde encontrar</b><ul>${ls.map(l => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.nome)}</a><span class="selo badge ${l.selo === 'Oficial' ? 'oficial ok' : 'agregador brand'}">${esc(SELO_TXT[l.selo] || l.selo)}</span></li>`).join('')}</ul><p class="pop-nota">Fontes oficiais primeiro. Os links abrem em outra aba.</p>` : '';
-  // no México, a seção equivalente do Vezen MX; sem equivalente, sem link
-  const secMX = AJUDA_MET[k] && AJUDA_MET[k].replace(/^met-/, 'mx-'), sec = paisDe(d) === 'MX' ? (CORPO_METODOS[secMX] ? secMX : '') : AJUDA_MET[k];
+  // fora do Brasil, a seção equivalente do Vezen do país; sem equivalente, sem link
+  const secP = AJUDA_MET[k] && AJUDA_MET[k].replace(/^met-/, paisDe(d).toLowerCase() + '-'), sec = paisDe(d) !== 'BR' ? (CORPO_METODOS[secP] ? secP : '') : AJUDA_MET[k];
   const met = sec ? `<p class="pop-nota"><a href="#/metodos/${sec}" target="_blank" rel="noopener">Como entra na conta</a></p>` : '';
   abrirPop(btn, `<h4 class="popover-title">${esc(btn.dataset.rot)}<button type="button" class="btn ghost icon xs" data-acao="pop-fechar" aria-label="Fechar">${ico('x')}</button></h4>${corpo}${links}${met}`, { cls: 'pop-ajuda', papel: 'dialog', rotulo: btn.dataset.rot });
 }
@@ -6701,11 +7155,11 @@ function blocoGlobal(d) {
 function dicaTaxa(d) {
   const m = d.globalMoeda || 'USD', a = +d.globalAno || ANO - 1;
   if (m === PAIS.moeda) return '';
-  const mx = PAIS.moeda === 'MXN';
-  if (valorPos({ v: d.globalTaxa })) return d.globalTaxaFonte && d.globalTaxaFonte !== 'manual' ? esc(d.globalTaxaFonte) + '. Apague o valor para usar a tabela.' : 'Taxa digitada por você.' + (m === 'outra' ? '' : ` Apague o valor para usar ${mx ? 'o FIX' : 'a PTAX'} da tabela.`);
+  const T = PAIS.termos, br = PAIS.codigo === 'BR';
+  if (valorPos({ v: d.globalTaxa })) return d.globalTaxaFonte && d.globalTaxaFonte !== 'manual' ? esc(d.globalTaxaFonte) + '. Apague o valor para usar a tabela.' : 'Taxa digitada por você.' + (m === 'outra' ? '' : ` Apague o valor para usar ${T.taxa} da tabela.`);
   const t = m !== 'outra' && taxaPTAX(m, a);
-  return t ? `Usando ${mx ? 'o FIX' : 'a PTAX'} de ${dataBR(t.data + 'T12:00')}: ${PAIS.simbolo} ${nf(t.v, 4)} (${mx ? 'Banco de México' : 'Banco Central'}, último dia útil de ${a}). Para outra taxa, digite aqui.`
-    : m === 'outra' ? 'Digite a taxa de câmbio do último dia útil de dezembro do ano da receita.' : (mx ? `A ferramenta não tem o FIX de ${a}. Digite a taxa.` : `A ferramenta não tem a PTAX de ${m} para ${a}. Clique em Buscar PTAX ou digite a taxa.`);
+  return t ? `Usando ${T.taxa} de ${dataBR(t.data + 'T12:00')}: ${PAIS.simbolo} ${nf(t.v, 4)} (${T.taxaOrg}, último dia útil de ${a}). Para outra taxa, digite aqui.`
+    : m === 'outra' ? 'Digite a taxa de câmbio do último dia útil de dezembro do ano da receita.' : (br ? `A ferramenta não tem a PTAX de ${m} para ${a}. Clique em Buscar PTAX ou digite a taxa.` : `A ferramenta não tem ${T.taxa} de ${a}. Digite a taxa.`);
 }
 // a PTAX vem do Banco Central pela BrasilAPI; em dia sem cotação, a API devolve o último dia útil anterior
 async function buscarPTAX() {
@@ -6779,10 +7233,10 @@ function formAnalise() {
   const porNatureza = ((n === 'pequena' || d.enquadramento) && !PAIS.semEnquadramento ? campoSelect(d, 'enquadramento', 'Enquadramento', [['', n === 'pequena' ? 'Selecione' : 'Nenhum'], ['MEI', 'MEI'], ['ME', 'ME'], ['EPP', 'EPP'], ['Simples', 'Simples, sem saber ME ou EPP']], { rerender: true, ajuda: true }) : '')
     + (n === 'subsidiaria' && entraNaConta(d, 'tiMatriz') ? campoSelect(d, 'tiMatriz', 'Onde a TI é gerida', [['', 'Sem informação'], ['brasil', 'N' + PAIS.noPais.slice(1)], ['matriz', 'Na matriz']], { rerender: true, ajuda: true }) : '')
     + (n === 'publico' ? campoSelect(d, 'tipoPublico', 'Tipo de órgão', [['', 'Órgão público (administração direta, autarquia, fundação pública)'], ['estatal', 'Estatal (empresa pública ou sociedade de economia mista)']], { rerender: true, largo: true }) : '');
-  const mx = paisDe(d) === 'MX';
+  const br = paisDe(d) === 'BR', ID = PAIS.id;
   const variosPaises = paisesDe(modoPedido(d)).length > 1;
   const ident = campoTexto(d, 'nome', 'Nome da empresa', { largo: true, extra: 'required aria-required="true"' })
-    + (mx ? campoTexto(d, 'cnpj', 'RFC', { ajuda: true, extra: 'maxlength="13" placeholder="ABC010203XY1" spellcheck="false"', valid: esc(avisoRFC(d.cnpj)) }) : `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">CNPJ</label>${botaoAjuda('cnpj', 'CNPJ')}</div><div class="entrada input-group com-acao"><input class="input" type="text" inputmode="numeric" id="f-cnpj" data-cnpj value="${esc(d.cnpj)}" placeholder="00.000.000/0000-00" autocomplete="off">${botaoCNPJ(d)}</div><div class="campo-pe">${infoCNPJ}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg}</p></div>`)
+    + (!br ? campoTexto(d, 'cnpj', ID.rot, { ajuda: true, extra: `maxlength="${ID.max}" placeholder="${ID.ph}" spellcheck="false"`, valid: esc(ID.aviso(d.cnpj)) }) : `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">CNPJ</label>${botaoAjuda('cnpj', 'CNPJ')}</div><div class="entrada input-group com-acao"><input class="input" type="text" inputmode="numeric" id="f-cnpj" data-cnpj value="${esc(d.cnpj)}" placeholder="00.000.000/0000-00" autocomplete="off">${botaoCNPJ(d)}</div><div class="campo-pe">${infoCNPJ}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg}</p></div>`)
     + campoSelect(d, 'natureza', 'Natureza', natOps, { rerender: true, ajuda: true })
     + (sug ? `<div class="sugestao largo">${ico('info')}<span>Sugestão pelo CNPJ: ${sug.natureza ? '<b>' + esc(PAIS.naturezas.find(x => x.id === sug.natureza).nome) + (sug.natureza === 'publico' ? (sug.tipoPublico === 'estatal' ? ' (estatal)' : ' (órgão público)') : '') + '</b>' : ''}${sug.natureza && sug.setor ? ' e ' : ''}${sug.setor ? '<b>' + esc(PAIS.filtrosSetor.find(s => s.id === sug.setor).nome) + '</b>' : ''}.</span><button type="button" class="btn xs primary" data-acao="usar-sug">Usar sugestão</button><button type="button" class="btn xs" data-acao="ignorar-sug">Ignorar</button></div>` : '')
     + (vz('setor') ? campoSelect(d, 'setor', 'Segmento', setOps, { rerender: true, ajuda: true }) : '')
@@ -7085,7 +7539,7 @@ function aoMudarAnalise(e) {
   const t = e.target;
   if (t.hasAttribute('data-filtro-pais')) return filtrarPais(t.value);
   if (t.dataset.simples === 'pais') { trocarPais(UI.atual.dados, t.value); UI.sugestao = null; UI.cnpjMsg = ''; marcarAlterado(); return rerenderAnalise(); }
-  if (t.dataset.simples === 'cnpj' && paisDe(UI.atual.dados) === 'MX') { t.value = t.value.toUpperCase().replace(/[\s-]/g, ''); UI.atual.dados.cnpj = t.value; marcarAlterado(); const v = $('#v-cnpj'); if (v) v.textContent = avisoRFC(t.value); return; }
+  if (t.dataset.simples === 'cnpj' && paisDe(UI.atual.dados) !== 'BR') { const ID = PAIS.id; if (ID.maiusculas) t.value = t.value.toUpperCase().replace(/[\s-]/g, ''); else t.value = t.value.trim(); UI.atual.dados.cnpj = t.value; marcarAlterado(); const v = $('#v-cnpj'); if (v) v.textContent = ID.aviso(t.value); return; }
   if (t.hasAttribute('data-salarios')) return mudarSalarios(t.value);
   if (t.hasAttribute('data-modo')) return mudarModo(t.value);
   if (t.hasAttribute('data-anoref')) return mudarAnoRef(t.value);
@@ -7556,16 +8010,16 @@ function textoPromptIA(d) {
   return `Pesquise dados públicos da empresa abaixo para estimar quanto ela gasta com tecnologia (TI).
 
 Empresa: ${nome}
-${T.idFiscal}: ${d.cnpj || (br ? 'não informado (encontre o CNPJ da matriz no Brasil)' : 'não informado (encontre o RFC da empresa)')}${lugarTxt(d) ? '\nCidade: ' + lugarTxt(d) : ''}
+${T.idFiscal}: ${d.cnpj || (br ? 'não informado (encontre o CNPJ da matriz no Brasil)' : `não informado (encontre o ${T.idFiscal} da empresa)`)}${lugarTxt(d) ? '\nCidade: ' + lugarTxt(d) : ''}
 Ano de referência: ${ano}; sem dado desse ano, use o mais recente e diga qual
 
 Regras:
 1. Receita: ${T.fontesPrompt}. Só depois, imprensa econômica e estudos de mercado.
 2. Só dados que você encontrou numa fonte que eu possa abrir. Não estime, não calcule e não use médias de mercado. Nunca invente valores, fontes ou links.
-3. Só a operação ${PAIS.noPais} desta empresa${br ? ' (CNPJ da matriz e filiais)' : ''}. Não use outras empresas do grupo nem valores globais no lugar dos ${br ? 'brasileiros' : 'mexicanos'}.
+3. Só a operação ${PAIS.noPais} desta empresa${br ? ' (CNPJ da matriz e filiais)' : ''}. Não use outras empresas do grupo nem valores globais no lugar dos ${T.gentilico}.
 
 Dados a buscar:
-${[br ? 'CNPJ da matriz no Brasil' : 'RFC da empresa', br ? 'UF e município da sede' : 'Estado e município da sede', ...I].map(x => '- ' + x).join('\n')}
+${[br ? 'CNPJ da matriz no Brasil' : T.idFiscal + ' da empresa', br ? 'UF e município da sede' : T.unidade + ' e município da sede', ...I].map(x => '- ' + x).join('\n')}
 
 Responda em português, só com o que segue, sem texto antes ou depois:
 
@@ -7599,7 +8053,7 @@ function abrirPromptIA() {
 /* ---------- resumo no formato do time, para colar no CRM, num e-mail ou numa proposta ---------- */
 const NATUREZA_REC = { oficial: 'DRE', terceiros: 'estimativa de terceiros, não oficial', palpite: 'palpite, sem fonte, não oficial' };
 const fmtMoeda = (v, m) => m === PAIS.moeda ? fmtRS(v) : fmtRS(v).replace(PAIS.simbolo, m);
-function fonteTaxa(G) { return G.taxaFonte === 'tabela' ? (PAIS.moeda === 'MXN' ? 'FIX de ' + dataBR(G.taxaData + 'T12:00') + ' do Banco de México' : 'PTAX de ' + dataBR(G.taxaData + 'T12:00') + ' do Banco Central') : G.taxaFonte === 'manual' ? 'taxa informada por você' : G.taxaFonte; }
+function fonteTaxa(G) { return G.taxaFonte === 'tabela' ? PAIS.termos.taxa.replace(/^(o|a) /, '') + ' de ' + dataBR(G.taxaData + 'T12:00') + ' (' + PAIS.termos.taxaOrg + ')' : G.taxaFonte === 'manual' ? 'taxa informada por você' : G.taxaFonte; }
 function textoResumo(d, r) {
   const Pm = r.Pm || P(), z = r.resumo, rec = r.receita || {}, u = rec.usada, inf = rec.informada, est = rec.estimativa, G = rec.global;
   const pc = v => u ? ` (${fmtPct(v / u.v)} da receita)` : '';
@@ -8511,16 +8965,16 @@ const FX = {
 /* ---------- visão geral: os dois resultados e os quatro métodos ---------- */
 function metInicio() {
   const usos = m => S.empresas.filter(e => modoDe(e.dados) === m).length;
-  const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesDe(m).map(p => `<span class="badge pais-chip">${PAISES_METODO.find(x => x[0] === p)[1]}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : 'Sem dados ainda'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
+  const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesCartao(m).map(n => `<span class="badge pais-chip">${n}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : 'Sem dados ainda'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
   return `<dl class="ficha"><div><dt>Receita líquida</dt><dd>Do ano de referência da análise (padrão: o último ano fechado). Informada, ou estimada quando falta.</dd></div>
     <div><dt>Investimento em TI</dt><dd>Do mesmo ano, com faixa provável e índice de confiança.</dd></div></dl>
-  <p class="d-lead">Cada método diz os países em que vale. No Brasil valem o Vezen BR, o CR1, o FGV e o Personalizado; no México, o Vezen MX e o Personalizado.</p><div class="tipos">${MODOS.map(cartao).join('')}</div>
-  ${tabM(['', 'Vezen BR', nomeModo('padrao'), 'FGV', 'Personalizado', 'Vezen MX'], [
-    ['Parâmetros', 'Pesquisas públicas e documentos oficiais', (calPadrao() || {}).modelo ? 'Dados modelo, fictícios' : 'Estudo de Carol Rocha, 2026', 'Pesquisa da FGV, pela calculadora da PDCA TI', 'Suas empresas ou seus percentuais', 'Pesquisas e dados públicos do México'],
+  <p class="d-lead">Cada método diz os países em que vale. No Brasil valem o Vezen BR, o CR1, o FGV e o Personalizado; em cada um dos outros países, o Vezen do país e o Personalizado.</p><div class="tipos">${MODOS.map(cartao).join('')}</div>
+  ${tabM(['', 'Vezen BR', nomeModo('padrao'), 'FGV', 'Personalizado', 'Vezen MX, AR, CL, CO, PE e US'], [
+    ['Parâmetros', 'Pesquisas públicas e documentos oficiais', (calPadrao() || {}).modelo ? 'Dados modelo, fictícios' : 'Estudo de Carol Rocha, 2026', 'Pesquisa da FGV, pela calculadora da PDCA TI', 'Suas empresas ou seus percentuais', 'Pesquisas e dados públicos de cada país'],
     ['Mede', 'Gasto total de TI, ou só investimento (CAPEX)', 'Só investimento (CAPEX)', 'Gasto total de TI', 'Gasto total de TI', 'Gasto total de TI'],
     ['Dados da empresa', 'Receita, funcionários, usuários, equipe de TI, adições, gasto real; órgão público: despesa de TI e equipe', 'Receita, funcionários, segmento do estudo, estado; órgão público: despesa empenhada', 'Receita, funcionários, setor da pesquisa; não vale para órgão público', 'Receita, funcionários, segmento, estado, cidade, gasto real', 'Os mesmos do Vezen, sem enquadramento'],
     ['Investimento em TI', 'Até 7 caminhos, média ponderada', fxIn(`${vv('R')} · ${vv('p', 'seg,UF')}`), fxIn(`${vv('R')} · ${vv('G', 'setor')}`), fxIn(`${vv('R')} · ${vv('p')} · ${vv('f', 'l')}`), 'Até 7 caminhos, média ponderada'],
-    ['Receita que falta', 'Pelas pesquisas', 'Pelas pesquisas, como no Vezen', 'Pelas pesquisas, como no Vezen', 'Pelas suas empresas', 'Pelo Censo Económico do INEGI'],
+    ['Receita que falta', 'Pelas pesquisas', 'Pelas pesquisas, como no Vezen', 'Pelas pesquisas, como no Vezen', 'Pelas suas empresas', 'Pela estatística oficial de cada país'],
     ['Quem altera', 'Nova versão da ferramenta', 'Administrador, nova versão', 'Nova versão da ferramenta, quando a pesquisa mudar', 'Você, em Seus dados', 'Nova versão da ferramenta']], { larg: ['10rem', '', '', '', '', ''] })}`;
 
 }
@@ -8881,6 +9335,120 @@ function mxFontes() {
       'CR1 e FGV: são estudos do Brasil. O Personalizado vale também no México, com percentuais tirados das suas empresas mexicanas ou digitados por você.']));
 }
 
+/* ---------- Vezen de cada país depois do México (AR, CL, CO, PE, US) ---------- */
+// o mesmo roteiro do Vezen MX, explicado do começo ao fim; valores de CONFIG.paises[cod] e textos de CONFIG.paises[cod].doc
+const PAISES_NOVOS = ['AR', 'CL', 'CO', 'PE', 'US'];
+const prefixoSec = cod => cod.toLowerCase();
+function letrasPais() {
+  const M = PAIS.parametros, E = M.equipe, R = M.receita, I = M.incertezas, Mo = M.modificadores, T = PAIS.termos, maior = M.regional.grupos[0];
+  return {
+    R: [vv('R'), 'receita do ano de referência', PAIS.simbolo], V: [vv('V'), 'receita informada, da linha do ano de referência ou da mais próxima', T.dreLonga],
+    m: [vv('m'), 'meses que o valor cobre', '12, 9, 6 ou 3'], gR: [vv('g', 'R'), 'crescimento da receita', `da empresa ou ${fmtPct(R.g, 0)} ao ano`], a: [vv('a'), 'anos entre o valor e o ano de referência', ''],
+    N: [vv('N'), 'funcionários', ''], r: [vv('r'), `receita por funcionário no setor, ${R.rotRpe}`, `${PAIS.simbolo}, ${M.nivel.anoBase}`], fr: [vv('f', 'r'), 'ajuste da receita pela faixa de pessoas', 'Receita'],
+    p: [vv('p'), '% da receita gasto com TI no setor', 'Parâmetros por setor'], M: [vv('M'), 'ajustes da empresa', `${nf(Mo.mMin, 1)} a ${nf(Mo.mMax, 1)}`],
+    U: [vv('U'), 'usuários de computador', 'informado ou N · u'], u: [vv('u'), 'usuários por funcionário no setor', 'por setor'], CAPU: [vv('CAPU'), 'gasto de TI por usuário por ano no setor', PAIS.simbolo],
+    I: [vv('I'), 'ajuste regional pelo salário de TI', maior ? 'Fatores de ajuste' : '1 em todo o país'], T: [vv('T'), 'profissionais de TI internos', ''], S: [vv('S'), 'salário médio mensal de TI', fmtRS(M.regional.mediaNacional)],
+    c: [vv('c'), 'custo total ÷ salário', nf(E.fatorCLT, 2)], s: [vv('s'), 'parte do gasto de TI que é equipe interna', `${fmtPct(E.sPessoal, 0)}; até 50 pessoas ${fmtPct(E.sPessoalPequena, 0)}`],
+    A: [vv('A'), 'adições do ano em software e equipamentos de informática', 'notas dos estados financeiros'], q: [vv('q'), 'parte do gasto de TI que é investimento', fmtPct(E.sCapex, 0)],
+    G: [vv('G'), 'gasto de TI real mais recente antes do ano de referência', ''], g: [vv('g'), 'crescimento do gasto de TI', `${fmtPct(M.crescimento.gSetor, 0)} ao ano, ou o da empresa`],
+    K: [vv('K'), 'despesa de TI do órgão ou contratos de TI', ''], D: [vv('D'), 'gasto de TI do ano de referência, declarado ou real', ''],
+    F: [vv('F'), 'valor central do gasto de TI', ''], sf: [vv('σ', 'f'), 'incerteza final', '']
+  };
+}
+const legPais = ks => { const L = letrasPais(); return leg(ks.map(k => L[k])); };
+function paisVisao() {
+  const s = prefixoSec(PAIS.codigo), passo = (t, alvo, corpo) => `<li><div class="passo-cab"><h3>${t}</h3><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${s}-${alvo}">Detalhes</button></div>${corpo}</li>`;
+  return `<p class="d-lead">O ${vezenPais()} estima, para uma empresa ${PAIS.doPais} e um ano de referência (por padrão, o último ano fechado), a receita e o gasto total de TI do ano, ${PAIS.doc.lead}. O resultado é um valor central, uma faixa provável e um índice de confiança de 0 a 100.</p>
+  <ol class="passos">
+    ${passo('Receita do ano', 'receita', eqs(FXMX.receita(), FXMX.rf()) + legPais(['V', 'm', 'gR', 'a', 'N', 'r', 'fr']))}
+    ${passo('Caminhos com médias de mercado', 'caminhos', eqs(FXMX.e1(), FXMX.e2(), FX.e3(), FX.e5()) + legPais(['p', 'M', 'U', 'CAPU', 'I', 'T', 'S', 'c', 's', 'A', 'q']))}
+    ${passo('Caminhos com dados reais da empresa', 'caminhos', eqs(FX.e0(), FX.e4p(), FX.e4()) + legPais(['G', 'g', 'K', 'D']))}
+    ${passo('Média ponderada, faixa e confiança', 'incerteza', eqs(FX.peso(), FX.media(), FX.final(), FX.p10(), FX.p90()) + legPais(['F', 'sf']))}
+  </ol>
+  ${notas(['Cada caminho é uma forma independente de chegar ao gasto de TI. A ferramenta usa os caminhos que os dados permitem e junta os valores dando mais peso aos mais precisos.',
+    'Dados reais da empresa pesam mais que as médias de mercado. Com o gasto de TI do próprio ano de referência, ele é o resultado.',
+    'O método mede o gasto total de TI: equipe interna, nuvem e software, equipamentos, serviços, licenças e telecomunicações.',
+    `O método segue o desenho do Vezen BR, o primeiro da ferramenta, e do Vezen MX: as fórmulas são as mesmas. Os parâmetros, as fontes, a moeda e os termos são ${PAIS.doPais} e estão nesta seção.`])}`;
+}
+function paisReceita() {
+  const M = PAIS.parametros, D = PAIS.doc, faixas = M.porte.map(b => [b.faixa + ' pessoas', nf(b.fr, 2)]), temTaxa = PAIS.cambio.moedas.length > 0;
+  return bloco('Receita informada', eqs(FXMX.receita()) + legPais(['V', 'm', 'gR', 'a'])
+      + notas([D.impostos, D.bancos,
+        'Valor de 3, 6 ou 9 meses (relatório trimestral ou semestral) é levado a 12 meses, sem ajuste de sazonalidade. Cada mês que falta aumenta a incerteza.',
+        'Valor de outro ano é levado ao ano de referência com o crescimento da própria empresa, quando há dois anos fechados ou mais; senão, com o crescimento nominal da economia.', D.inflacao,
+        'Com receita informada, ela é usada como está, de qualquer origem. A origem (documento oficial, terceiros ou palpite) muda só a incerteza.']))
+    + bloco('Receita estimada pelos funcionários', eqs(FXMX.rf()) + legPais(['N', 'r', 'fr', 'gR', 'a'])
+      + tabM(['Pessoas', ['Ajuste da receita', vv('f', 'r')]], faixas, { num: [false, true] })
+      + notas([D.rpe(), D.porte(), `O valor de ${M.nivel.anoBase} é levado ao ano de referência com o crescimento nominal da economia.`]))
+    + bloco('Receita estimada pela receita global (subsidiárias)', eqs([vv('R', 'glob'), `${vv('R', 'mundo')} · ${vv('C')} · ${vv('part')}`])
+      + leg([[vv('R', 'mundo'), 'receita do grupo no mundo, na moeda original', ''], [vv('C'), temTaxa ? `${PAIS.termos.moedaPlural} por dólar no último dia útil do ano da receita` : 'taxa de câmbio digitada', temTaxa ? 'Fontes, câmbio e limites' : ''], [vv('part'), `parte da receita do grupo que vem ${PAIS.doPais}`, `informada, ou funcionários ${PAIS.noPais} ÷ funcionários no mundo`]]))
+    + bloco('Juntando as estimativas', notas(['Com mais de uma estimativa (funcionários e receita global), a ferramenta faz a média ponderada pela precisão de cada uma, como nos caminhos do gasto de TI.',
+      'Com receita informada, as estimativas aparecem só para comparação. Se a receita informada fica fora da faixa estimada, a análise avisa.', D.legal]));
+}
+function paisCaminhos() {
+  const M = PAIS.parametros, E = M.equipe, D = PAIS.doc;
+  return tabM(['Caminho', 'Conta', 'Quando entra'], [
+    ['E1 · Receita', fxIn(`${vv('R')} · ${vv('p')} · ${vv('M')}`), 'Com a receita, informada ou estimada'],
+    ['E2 · Usuários', fxIn(`${vv('U')} · ${vv('CAPU')} · ${vv('I')} · ${vv('M')}`), 'Com 50 usuários ou mais, fora das micro e pequenas'],
+    ['E3 · Equipe de TI', fxIn(`${vv('T')} · ${vv('S')} · 12 · ${vv('c')} ÷ ${vv('s')}`), 'Com o número de profissionais de TI internos'],
+    ['E5 · Investimentos', fxIn(`${vv('A')} ÷ ${vv('q')}`), 'Empresa listada, com as adições do ano nas notas'],
+    ['E0 · Gasto real de outro ano', fxIn(`${vv('G')} · ${pot(`(1 + ${vv('g')})`, vv('a'))}`), 'Com gasto de TI real de outro ano'],
+    ['E4p · Despesa ou contratos', fxIn(`${vv('K')} + equipe, ou ${vv('K')} ÷ (1 − ${vv('s')})`), 'Órgão público (despesa) ou estatal (contratos)'],
+    ['E4 · Gasto do ano', fxIn(vv('D')), 'Com o gasto de TI do ano de referência: vira o resultado']], { num: [false, false, false] })
+    + legPais(['p', 'M', 'U', 'u', 'CAPU', 'I', 'T', 'S', 'c', 's', 'A', 'q', 'G', 'g', 'K', 'D'])
+    + notas(['E1 e E2 usam médias de mercado do setor (Parâmetros por setor). Quando a receita foi estimada só pelos funcionários, E1 fica de fora: E2 já usa os mesmos funcionários. Setor sem receita por funcionário fica sem E2.',
+      `E3 parte do custo da equipe interna: salário × 12 × ${nf(E.fatorCLT, 2)}, o custo total para o empregador (${D.encargos}). A equipe é ${fmtPct(E.sPessoal, 0)} do gasto de TI (${fmtPct(E.sPessoalPequena, 0)} nas empresas com até 50 pessoas).`,
+      `E5 usa as adições do ano em software (intangíveis) e em equipamentos de informática, nas notas dos estados financeiros. O investimento é cerca de ${fmtPct(E.sCapex, 0)} do gasto de TI${PAIS.fontes['equipe.sCapex'].aprox ? ', valor sem fonte local e com incerteza alta' : ''}. O gasto estimado nunca fica abaixo das próprias adições.`,
+      D.etapa, D.gastoReal]);
+}
+function paisAjustes() {
+  const M = PAIS.parametros, Mo = M.modificadores, R = M.regional, D = PAIS.doc;
+  return bloco('Porte', notas(['Não há ajuste de porte no % da receita nem no gasto por usuário: nenhuma fonte local mede essa diferença, e as referências internacionais mostram que o setor pesa muito mais que o tamanho.',
+      'O porte entra na receita estimada pelos funcionários (Receita) e, nas empresas com até 50 pessoas, na parte da equipe e na incerteza.']))
+    + bloco('Regional', eqs([vv('I'), `1 + 0,5 · (${vv('S', PAIS.termos.unidade.toLowerCase())} ÷ ${vv('S', PAIS.nome)} − 1)`])
+      + tabM([PAIS.termos.unidade, ['Salário de TI', PAIS.simbolo + ' por mês'], 'Base'], [['Média nacional', fmtRS(R.mediaNacional), esc(PAIS.fontes['regional.mediaNacional'].fonte)], ...R.grupos.map(g => [g.ufs.map(u => PAIS.nomesUf[u]).join(', '), fmtRS(g.salario), esc(g.base)])], { num: [false, true, false] })
+      + notas([D.regional, 'Metade da diferença de salário entra no gasto por usuário: o resto do gasto de TI (equipamentos, software, nuvem) tem preço nacional ou em dólar.']))
+    + bloco('Ajustes da empresa', tabM(['Ajuste', ['Fator', vv('M')]], [['Intensidade digital baixa', nf(Mo.digital.baixa, 2)], ['Intensidade digital média', nf(Mo.digital.media, 2)], ['Intensidade digital alta (automática em startups e tecnologia)', nf(Mo.digital.alta, 2)], ['TI gerida na matriz, no exterior', nf(Mo.tiMatriz, 2)]], { num: [false, true] })
+      + notas([`Os fatores se multiplicam e ficam entre ${nf(Mo.mMin, 1)} e ${nf(Mo.mMax, 1)}.`, D.matriz]));
+}
+function paisIncerteza() {
+  const M = PAIS.parametros, I = M.incertezas, N = M.nivel;
+  return bloco('Incerteza de cada caminho', eqs([vv('σ'), `√(${vv('σ', 'modelo')}² + ${vv('σ', 'dado')}²)`]) + leg([[vv('σ', 'modelo'), 'quanto a média de mercado varia entre empresas do setor', 'por caminho'], [vv('σ', 'dado'), 'quanto o dado da empresa pode estar errado, pela origem', `oficial ${nf(M.origens.oficial, 2)}; terceiros ${nf(M.origens.terceiros, 2)}; palpite ${nf(M.origens.palpite, 2)}`]])
+      + notas([`Sem empresas ${PAIS.termos.gentilico} com gasto de TI conhecido para conferir as médias, a incerteza do caminho pela receita tem ${fmtPct(N.sNivel, 0)} a mais e a do caminho pelos usuários ${fmtPct(N.sCapu, 0)} a mais do que teriam com essa conferência.`]))
+    + bloco('Média ponderada', eqs(FX.peso(), FX.media(), FX.final()) + leg([[vv('w'), 'peso de cada valor', ''], [vv('E', 'm'), 'média dos caminhos de mercado (E1, E2, E3, E5)', ''], [vv('X', 'j'), 'essa média e os caminhos com dados reais (E0, E4p)', '']])
+      + notas([`Primeiro, os caminhos de mercado são juntados entre si; como usam médias parecidas, a ferramenta supõe que andam juntos (correlação ${nf(I.rho, 1)}). Depois, essa média é juntada aos caminhos com dados reais.`, 'Se os caminhos discordam muito entre si, a faixa se alarga e a análise avisa.']))
+    + bloco('Faixa provável e confiança', eqs(FX.p10(), FX.p90(), FX.conf(M), FX.cons(M)) + notas([`Em 80 de cada 100 casos, o gasto real fica entre ${vv('P', '10')} e ${vv('P', '90')}.`, `A incerteza final nunca fica abaixo de ${nf(I.pisoSemReal, 2)} sem dado real da empresa, nem de ${nf(I.pisoComReal, 2)} com dado real.`, 'Confiança: 70 ou mais é alta, de 40 a 69 é média, abaixo de 40 é baixa.']));
+}
+function paisSetores() {
+  const M = PAIS.parametros, N = M.nivel, D = PAIS.doc, c = PAIS.codigo;
+  const linhas = Object.keys(NOMES_LINHA).map(k => { const x = M.setores[k]; return [NOMES_LINHA[k], fmtPct(x.p, 1), x.rpe == null ? '—' : nf(x.rpe / 1000, 0), x.capu == null ? '—' : nf(x.capu, 0), nf(x.u, 2), esc(x.ativ || '—')]; });
+  return bloco('Nível do gasto de TI', eqs([vv('p'), `${vv('p', 'ref')} · ${vv('k', c)} ÷ ${vv('k', 'BR')}`], [vv('k', c), `${vv('k', 'BR')} · ${vv('i', c)} ÷ ${vv('i', 'BR')}`], [vv('CAPU'), `${vv('p')} · ${vv('r')} ÷ ${vv('u')}`])
+      + leg([[vv('p', 'ref'), '% da receita do setor medido em empresas brasileiras com gasto de TI declarado, a única medida de empresas da região', 'Vezen BR, Parâmetros por setor'],
+        [vv('i'), 'gasto de TI do país ÷ PIB, em 2025', `${PAIS.nome} ${fmtPct(N.tiPib, 2)}; Brasil ${fmtPct(N.tiPibBR, 2)}`], [vv('k', 'BR'), 'relação entre o gasto medido nas empresas brasileiras e a mediana internacional', nf(N.kBrasil, 2)],
+        [vv('k', c), `a mesma relação estimada ${c === 'US' ? 'para os Estados Unidos' : 'para o país'}`, nf(N.kPais, 2)], [vv('r'), 'receita por funcionário no setor', `${PAIS.simbolo}, ${N.anoBase}`], [vv('u'), 'usuários por funcionário', 'tabela abaixo']])
+      + notas([c === 'US' ? '' : `${PAIS.nome} não tem uma pesquisa de gasto de TI por setor nem uma base de empresas com gasto declarado. O nível parte da única medida em empresas da região e é ajustado pelo tamanho do mercado de TI ${PAIS.doPais} em relação à economia: ${fmtPct(N.tiPib, 2)} do PIB, contra ${fmtPct(N.tiPibBR, 2)} no Brasil.`,
+        ...D.nivel, `${vv('CAPU')} sai do mesmo nível: o gasto de TI de uma empresa típica do setor ÷ os seus usuários. Assim, o caminho pela receita e o caminho pelos usuários dão valores parecidos.`]))
+    + bloco('Parâmetros por setor', tabM(['Setor', ['% da receita', vv('p')], ['Receita por funcionário', `${PAIS.simbolo} mil, ${N.anoBase}`], ['Por usuário', `CAPU, ${PAIS.simbolo} por ano`], ['Usuários', 'por funcionário'], D.atividades], linhas, { num: [false, true, true, true, true, false] })
+      + notas([D.rpeNotas, 'Os segmentos da análise apontam para estas linhas: por exemplo, Agronegócio, Construção e Energia, água e saneamento usam a linha da indústria.',
+        'Setor público: sem % da receita. A estimativa vem da despesa de TI, da equipe de TI ou do gasto real.']));
+}
+function paisFontes() {
+  const F = PAIS.fontes, D = PAIS.doc, tx = Object.entries(PAIS.cambio.ptax.USD || {}).map(([a, [v, dt]]) => [a, nf(v, v < 10 ? 4 : 2), dataBR(dt + 'T12:00')]);
+  return `<p class="d-lead">Os parâmetros do ${vezenPais()} são fixos: mudam só numa nova versão da ferramenta, com fonte ou evidência.</p>`
+    + tabM(['Parâmetro', 'Fonte'], Object.entries(F).map(([k, f]) => [esc(NOMES_FONTE[k] || k), esc(f.fonte) + (f.aprox ? ' <span class="selo aprox badge warn">aproximado</span>' : '')]), { larg: ['38%', ''] })
+    + (tx.length ? bloco('Câmbio', tabM(['Ano', [PAIS.termos.taxa.replace(/^(o|a) /, '').replace(/^./, x => x.toUpperCase()), `${PAIS.termos.moedaPlural} por dólar`], 'Data'], tx, { num: [false, true, false] }) + notas([D.cambio])) : '')
+    + bloco('Orçamento público', tabM(['Etapa', 'O que é'], D.etapas, { num: [false, false] }))
+    + bloco('Limites', notas([...D.limites, `CR1 e FGV: são estudos do Brasil. O Personalizado vale também ${PAIS.noPais}, com percentuais tirados das suas empresas ou digitados por você.`]));
+}
+// seções de Métodos de cada país: <cod>-visao, <cod>-receita...
+const SECOES_PAIS = [['visao', 'metodo', 'Fórmula completa', paisVisao], ['receita', 'moeda', 'Receita', paisReceita], ['caminhos', 'lista', 'Caminhos de cálculo', paisCaminhos], ['ajustes', 'ajuste', 'Fatores de ajuste', paisAjustes],
+  ['incerteza', 'faixa', 'Incerteza, faixa e confiança', paisIncerteza], ['setores', 'setor', 'Parâmetros por setor', paisSetores], ['fontes', 'doc', 'Fontes, câmbio e limites', paisFontes]];
+for (const c of PAISES_NOVOS) {
+  const s = prefixoSec(c);
+  SECOES_METODOS.push(['Vezen ' + c, SECOES_PAIS.map(([id, i, t]) => [s + '-' + id, i, t])]);
+  for (const [id, , , fn] of SECOES_PAIS) CORPO_METODOS[s + '-' + id] = () => comPais(c, fn);
+}
+
 /* ---------- FGV ---------- */
 function fgvMetodo() {
   const F = PAIS.metodoFGV, T = F.ti;
@@ -8905,7 +9473,7 @@ function fgvParametros() {
 /* ---------- Personalizado ---------- */
 function persMetodo(Pm) {
   const C = Pm.calibracao, minG = nf(C.minGrupo ?? 5, 0);
-  return `<p class="d-lead">A fórmula do CR, com percentuais que vêm dos seus dados. Vale no Brasil e no México: os percentuais são proporções (gasto de TI ÷ receita), sem moeda. A análise escolhe o país, que define a moeda e a lista de estados e cidades. Use empresas de um país só.</p>
+  return `<p class="d-lead">A fórmula do CR, com percentuais que vêm dos seus dados. Vale em todos os países da ferramenta: os percentuais são proporções (gasto de TI ÷ receita), sem moeda. A análise escolhe o país, que define a moeda e a lista de estados e cidades. Use empresas de um país só.</p>
   ${eqs([vv('F'), `${vv('R')} · ${vv('p')} · ${vv('f', 'l')}`])}
   ${tabM(['Fonte dos dados', 'O que informar', ['Mínimo', 'empresas']], [
     ['Planilha', 'Excel, CSV ou Parquet com empresa, setor, UF, cidade, receita líquida, funcionários e gasto de TI real', nf(C.minEmpresas, 0)],
@@ -9199,6 +9767,127 @@ const GLOSSARIO = [
   { id: 'immex', t: 'IMMEX', n: 'Programa de la Industria Manufacturera, Maquiladora y de Servicios de Exportación', c: 'empresa', m: 'mx-ajustes', s: 'https://www.gob.mx/se/acciones-y-programas/industria-y-comercio-immex',
     d: 'Programa do governo do México para fábricas que produzem para exportação, muitas delas subsidiárias de grupos estrangeiros (maquiladoras).',
     u: 'Nessas empresas, a TI costuma ser gerida e paga pela matriz no exterior.' },
+  /* outros países */
+  { id: 'arca', t: 'ARCA', n: 'Agencia de Recaudación y Control Aduanero', c: 'inst', m: 'ar-visao', s: 'https://www.arca.gob.ar',
+    d: 'Receita federal da Argentina. Publica o padrão de contribuintes por CUIT e o anuário de estatísticas tributárias.',
+    u: 'Fonte da receita por funcionário de cada setor na Argentina (vendas do IVA ÷ empregados do SIPA).' },
+  { id: 'cuit', t: 'CUIT', n: 'Clave Única de Identificación Tributaria', c: 'empresa', m: 'ar-visao', s: 'https://www.arca.gob.ar',
+    d: 'Número fiscal de pessoas e empresas na Argentina: 11 dígitos, o último verificador.',
+    u: 'A ferramenta confere o dígito verificador do CUIT.' },
+  { id: 'sipa', t: 'SIPA', n: 'Sistema Integrado Previsional Argentino', c: 'inst', m: 'ar-visao', s: 'https://www.argentina.gob.ar/anses',
+    d: 'Sistema de previdência da Argentina. Conta os empregados registrados e as suas remunerações por atividade.',
+    u: 'Base dos funcionários na receita por funcionário e do salário de TI de referência na Argentina.' },
+  { id: 'clae', t: 'CLAE', n: 'Clasificador de Actividades Económicas', c: 'empresa', m: 'ar-setores', s: 'https://www.arca.gob.ar',
+    d: 'Classificação de atividades da Argentina, baseada na CIIU.',
+    u: 'Liga as atividades da ARCA às linhas de setor da ferramenta.' },
+  { id: 'bcra', t: 'BCRA', n: 'Banco Central de la República Argentina', c: 'inst', m: 'ar-fontes', s: 'https://www.bcra.gob.ar',
+    d: 'Banco central da Argentina. Publica o câmbio de referência (Comunicação A 3500) e as informações das entidades financeiras.',
+    u: 'Fonte do câmbio na Argentina e da receita dos bancos argentinos.' },
+  { id: 'indec', t: 'INDEC', n: 'Instituto Nacional de Estadística y Censos', c: 'inst', m: 'ar-visao', s: 'https://www.indec.gob.ar',
+    d: 'Instituto de estatística da Argentina, como o IBGE no Brasil. Publica a inflação e a pesquisa das grandes empresas.',
+    u: 'Referência da inflação usada para levar valores argentinos entre anos.' },
+  { id: 'cnv', t: 'CNV', n: 'Comisión Nacional de Valores', c: 'inst', m: 'ar-receita', s: 'https://www.argentina.gob.ar/cnv',
+    d: 'Órgão que regula o mercado de capitais da Argentina, como a CVM no Brasil. Publica os balanços das empresas listadas.',
+    u: 'Fonte da receita oficial das empresas listadas na Argentina.' },
+  { id: 'sii', t: 'SII', n: 'Servicio de Impuestos Internos', c: 'inst', m: 'cl-visao', s: 'https://www.sii.cl',
+    d: 'Receita federal do Chile. Publica as estatísticas de empresas e a nómina de pessoas jurídicas, com a faixa de vendas de cada RUT.',
+    u: 'Fonte da receita por funcionário de cada setor no Chile.' },
+  { id: 'rut', t: 'RUT', n: 'Rol Único Tributario', c: 'empresa', m: 'cl-visao', s: 'https://www.sii.cl',
+    d: 'Número fiscal de pessoas e empresas no Chile, com um dígito verificador (0 a 9 ou K).',
+    u: 'A ferramenta confere o dígito verificador do RUT.' },
+  { id: 'cmf', t: 'CMF', n: 'Comisión para el Mercado Financiero', c: 'inst', m: 'cl-receita', s: 'https://www.cmfchile.cl',
+    d: 'Órgão que supervisiona bancos, seguradoras e o mercado de valores do Chile. Publica os estados financeiros de cada banco, com o gasto de informática e comunicações.',
+    u: 'Fonte da receita dos bancos chilenos e da conferência do nível de gasto de TI dos bancos.' },
+  { id: 'ine-cl', t: 'INE', n: 'Instituto Nacional de Estadísticas (Chile)', c: 'inst', m: 'cl-ajustes', s: 'https://www.ine.gob.cl',
+    d: 'Instituto de estatística do Chile. Faz a pesquisa suplementar de rendas (ESI), com a renda média de cada região.',
+    u: 'Fonte do ajuste regional de salário no Chile.' },
+  { id: 'esi', t: 'ESI', n: 'Encuesta Suplementaria de Ingresos', c: 'inst', m: 'cl-ajustes', s: 'https://www.ine.gob.cl',
+    d: 'Pesquisa anual do INE do Chile sobre a renda das pessoas ocupadas, por região e ocupação.',
+    u: 'A renda média de cada região ÷ a média nacional ajusta o salário de TI no Chile.' },
+  { id: 'dipres', t: 'DIPRES', n: 'Dirección de Presupuestos', c: 'inst', m: 'cl-fontes', s: 'https://www.dipres.gob.cl',
+    d: 'Órgão do Ministério da Fazenda do Chile que publica o orçamento e a sua execução.',
+    u: 'Fonte da despesa de TI dos órgãos públicos chilenos.' },
+  { id: 'dane', t: 'DANE', n: 'Departamento Administrativo Nacional de Estadística', c: 'inst', m: 'co-visao', s: 'https://www.dane.gov.co',
+    d: 'Instituto de estatística da Colômbia, como o IBGE no Brasil. Faz as pesquisas anuais de serviços, comércio e indústria.',
+    u: 'Fonte da receita por funcionário de cada setor na Colômbia.' },
+  { id: 'nit', t: 'NIT', n: 'Número de Identificación Tributaria', c: 'empresa', m: 'co-visao', s: 'https://www.dian.gov.co',
+    d: 'Número fiscal de empresas na Colômbia: 9 dígitos e um dígito verificador.',
+    u: 'A ferramenta confere o dígito verificador do NIT.' },
+  { id: 'rues', t: 'RUES', n: 'Registro Único Empresarial y Social', c: 'inst', m: 'co-fontes', s: 'https://www.rues.org.co',
+    d: 'Registro das empresas nas câmaras de comércio da Colômbia, com nome, atividade e situação de cada NIT.',
+    u: 'Onde encontrar os dados de cadastro de uma empresa colombiana.' },
+  { id: 'cuif', t: 'CUIF', n: 'Catálogo Único de Información Financiera con Fines de Supervisión', c: 'fin', m: 'co-receita', s: 'https://www.superfinanciera.gov.co',
+    d: 'Plano de contas que bancos e seguradoras entregam todo mês à Superintendencia Financiera da Colômbia, publicado em dados abertos.',
+    u: 'Base da receita dos bancos colombianos e da conferência do nível de gasto de TI dos bancos.' },
+  { id: 'trm', t: 'TRM', n: 'Tasa Representativa del Mercado', c: 'fin', m: 'co-fontes', s: 'https://www.superfinanciera.gov.co',
+    d: 'Taxa de câmbio oficial do peso colombiano, calculada e certificada todo dia pela Superintendencia Financiera.',
+    u: 'Converte a receita global de uma subsidiária na Colômbia.' },
+  { id: 'secop', t: 'SECOP II', n: 'Sistema Electrónico de Contratación Pública', a: ['SECOP'], c: 'inst', m: 'co-fontes', s: 'https://www.colombiacompra.gov.co',
+    d: 'Sistema de compras públicas da Colômbia, com os contratos de cada órgão.',
+    u: 'Fonte dos contratos de TI de órgãos e estatais colombianos.' },
+  { id: 'ciiu', t: 'CIIU', n: 'Clasificación Industrial Internacional Uniforme', c: 'empresa', m: 'co-setores', s: 'https://unstats.un.org/unsd/classifications/Econ/isic',
+    d: 'Classificação de atividades econômicas das Nações Unidas, usada na Colômbia, no Peru e, com adaptações, na Argentina e no Chile. A CNAE do Brasil também vem dela.',
+    u: 'Liga as atividades das pesquisas às linhas de setor da ferramenta.' },
+  { id: 'niif', t: 'NIIF', n: 'Normas Internacionales de Información Financiera', c: 'fin', m: 'co-receita', s: 'https://www.ifrs.org',
+    d: 'Nome em espanhol das normas contábeis internacionais. Nelas, a receita vem sem os impostos cobrados por conta de terceiros, como o IVA.',
+    u: 'Por isso a receita dos balanços desses países entra sem desconto de impostos.' },
+  { id: 'inei', t: 'INEI', n: 'Instituto Nacional de Estadística e Informática', c: 'inst', m: 'pe-visao', s: 'https://www.inei.gob.pe',
+    d: 'Instituto de estatística do Peru, como o IBGE no Brasil. Faz a pesquisa econômica anual das empresas.',
+    u: 'Fonte da receita por funcionário de cada setor e por segmento no Peru.' },
+  { id: 'ruc', t: 'RUC', n: 'Registro Único de Contribuyentes', c: 'empresa', m: 'pe-visao', s: 'https://www.sunat.gob.pe',
+    d: 'Número fiscal de pessoas e empresas no Peru: 11 dígitos, começando com 20 nas pessoas jurídicas.',
+    u: 'A ferramenta confere o dígito verificador do RUC.' },
+  { id: 'sunat', t: 'SUNAT', n: 'Superintendencia Nacional de Aduanas y de Administración Tributaria', c: 'inst', m: 'pe-fontes', s: 'https://www.sunat.gob.pe',
+    d: 'Receita federal do Peru. Tem a consulta de cada RUC.',
+    u: 'Onde encontrar os dados de cadastro de uma empresa peruana.' },
+  { id: 'sbs', t: 'SBS', n: 'Superintendencia de Banca, Seguros y Administradoras Privadas de Fondos de Pensiones', c: 'inst', m: 'pe-receita', s: 'https://www.sbs.gob.pe',
+    d: 'Órgão que supervisiona bancos e seguradoras no Peru. Publica todo mês o estado de resultados de cada banco e o câmbio do sistema financeiro.',
+    u: 'Fonte da receita dos bancos peruanos e do câmbio no Peru.' },
+  { id: 'smv', t: 'SMV', n: 'Superintendencia del Mercado de Valores', c: 'inst', m: 'pe-receita', s: 'https://www.smv.gob.pe',
+    d: 'Órgão que regula o mercado de capitais do Peru, como a CVM no Brasil.',
+    u: 'Fonte da receita oficial das empresas listadas no Peru.' },
+  { id: 'mef', t: 'MEF', n: 'Ministerio de Economía y Finanzas', c: 'inst', m: 'pe-fontes', s: 'https://www.mef.gob.pe',
+    d: 'Ministério da Fazenda do Peru. A Consulta Amigable mostra a execução do orçamento de cada órgão.',
+    u: 'Fonte da despesa de TI dos órgãos públicos peruanos.' },
+  { id: 'pim', t: 'PIM', n: 'Presupuesto Institucional Modificado', c: 'fin', m: 'pe-fontes', s: 'https://www.mef.gob.pe',
+    d: 'Orçamento de um órgão público peruano depois das mudanças do ano. É a etapa antes do compromisso.',
+    u: 'Despesa de TI na etapa PIM aumenta a incerteza.' },
+  { id: 'bcrp', t: 'BCRP', n: 'Banco Central de Reserva del Perú', c: 'inst', m: 'pe-fontes', s: 'https://www.bcrp.gob.pe',
+    d: 'Banco central do Peru. Publica o PIB, a inflação e o câmbio.',
+    u: 'Fonte do crescimento nominal padrão no Peru.' },
+  { id: 'igv', t: 'IGV', n: 'Impuesto General a las Ventas', c: 'fin', m: 'pe-receita', s: 'https://www.sunat.gob.pe',
+    d: 'Imposto sobre o valor agregado do Peru, como o IVA.',
+    u: 'A receita peruana vem sem o IGV, então nada é descontado.' },
+  { id: 'uit', t: 'UIT', n: 'Unidad Impositiva Tributaria', c: 'fin', m: 'pe-receita', s: 'https://www.sunat.gob.pe',
+    d: 'Valor de referência do Peru, atualizado todo ano, usado para fixar limites de impostos e de porte das empresas.',
+    u: 'Os limites de micro e pequena empresa no Peru são dados em UIT.' },
+  { id: 'cts', t: 'CTS', n: 'Compensación por Tiempo de Servicios', c: 'fin', m: 'pe-caminhos', s: 'https://www.gob.pe',
+    d: 'Depósito anual que o empregador faz para o trabalhador no Peru, parecido com o fundo de garantia do Brasil.',
+    u: 'Entra no custo total do empregador no Peru.' },
+  { id: 'susb', t: 'SUSB', n: 'Statistics of U.S. Businesses', c: 'inst', m: 'us-visao', s: 'https://www.census.gov/programs-surveys/susb.html',
+    d: 'Estatística do Census Bureau dos Estados Unidos com empresas, funcionários e receita por setor e por faixa de funcionários.',
+    u: 'Fonte da receita por funcionário de cada setor e por faixa de pessoas nos Estados Unidos.' },
+  { id: 'naics', t: 'NAICS', n: 'North American Industry Classification System', c: 'empresa', m: 'us-setores', s: 'https://www.census.gov/naics/',
+    d: 'Classificação de atividades dos Estados Unidos, do Canadá e do México. O SCIAN mexicano é a mesma classificação.',
+    u: 'Liga os setores do Census às linhas de setor da ferramenta.' },
+  { id: 'bls', t: 'BLS', n: 'Bureau of Labor Statistics', c: 'inst', m: 'us-ajustes', s: 'https://www.bls.gov',
+    d: 'Órgão de estatísticas do trabalho dos Estados Unidos. Publica os salários por ocupação e estado (OEWS) e o custo do empregador.',
+    u: 'Fonte do salário de TI e do custo do empregador nos Estados Unidos.' },
+  { id: 'oews', t: 'OEWS', n: 'Occupational Employment and Wage Statistics', c: 'inst', m: 'us-ajustes', s: 'https://www.bls.gov/oes/',
+    d: 'Pesquisa do BLS com o emprego e o salário de cada ocupação, por estado.',
+    u: 'O salário médio das ocupações de computação de cada estado ajusta o salário de TI.' },
+  { id: 'fdic', t: 'FDIC', n: 'Federal Deposit Insurance Corporation', c: 'inst', m: 'us-receita', s: 'https://www.fdic.gov',
+    d: 'Fundo garantidor dos depósitos bancários dos Estados Unidos. Publica os dados financeiros de cada banco.',
+    u: 'Fonte da receita dos bancos americanos: receita líquida de juros mais receitas não financeiras.' },
+  { id: 'bea', t: 'BEA', n: 'Bureau of Economic Analysis', c: 'inst', m: 'us-fontes', s: 'https://www.bea.gov',
+    d: 'Órgão dos Estados Unidos que calcula o PIB.',
+    u: 'Fonte do crescimento nominal padrão nos Estados Unidos.' },
+  { id: 'ein', t: 'EIN', n: 'Employer Identification Number', c: 'empresa', m: 'us-visao', s: 'https://www.irs.gov',
+    d: 'Número fiscal das empresas nos Estados Unidos: 9 dígitos. Só é público nas empresas listadas e nas sem fins lucrativos.',
+    u: 'A ferramenta confere o formato do EIN.' },
+  { id: 'sba', t: 'SBA', n: 'Small Business Administration', c: 'inst', m: 'us-receita', s: 'https://www.sba.gov',
+    d: 'Órgão dos Estados Unidos que apoia pequenas empresas e define, por setor, o tamanho de uma pequena empresa.',
+    u: 'Os limites da SBA mudam por setor e não são publicados por empresa, então não estimam a receita.' },
   { id: 'brasscom', t: 'Brasscom', n: 'Associação das empresas de TIC e de tecnologias digitais', c: 'inst', m: 'met-ajustes', s: 'https://brasscom.org.br',
     d: 'Entidade do setor de tecnologia que publica estudos sobre empregos e salários na área.',
     u: 'Fonte do salário médio de TI de cada estado.' },
