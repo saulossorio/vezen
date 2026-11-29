@@ -127,7 +127,6 @@ Estas partes não têm equivalente no Grin. Ficam no `<style id="estilo">`, rees
 | Cartão do resultado (`.cartao-res`, `.cr-*`, `.resumo-lado`) | Aparência do `.aside-panel`; vira barra presa embaixo na área estreita, por consulta de contêiner |
 | Escolha do método no cartão (`.modo-op`) | Aparência do `.choice`, com o valor à direita |
 | Origem do dado e sem dado (`.origem`, `.sem-dado`, `.sdc-*`) | Botão em forma de selo que abre um menu; o campo que falta fica tracejado e âmbar no próprio campo, como o `[data-state="missing"]` do Grin |
-| Tecnologias (`.tec-*`, `.tag-tec`) | Busca em camadas por categoria; aparência da lista e das marcas do `.combobox` |
 | Nota da empresa modelo (`.nota-modelo`) | Forma do `.alert` no tom da marca, que o `.alert` não tem |
 | Índices laterais (`.indice-lado`, `.doc-ind`) | Aparência do `.toc`; os itens são botões que rolam até a seção |
 | Receita por ano e gasto real (`.rec-*`, `.reais`) | Linhas de ano, valor, período e origem em grade própria |

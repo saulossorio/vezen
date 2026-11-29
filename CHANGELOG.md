@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.9.0] - 2026-11-29
+
+### Removido
+- **Campo Tecnologias.** A lista de tecnologias que a empresa usa saiu de “Mais sobre a empresa”, com as dicas que vinham dela. Era só registro, não mudava o valor e é um dado que não se confirma com segurança. Análises salvas guardam o que já estava marcado, mas a tela não mostra mais.
+
 ## [4.8.0] - 2026-11-26
 
 ### Alterado

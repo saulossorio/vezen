@@ -309,7 +309,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('O topo da análise diz quantos campos faltam', (await txt('.chip-falta')) === 'Faltam ' + faltam0.length + ' campos', await txt('#ws-meta'));
   ok('Campo com valor mostra a origem, não o motivo', !(await vis('funcionarios')) && await p.locator('.origem[data-alvo="campo:funcionarios"]').isVisible());
   ok('Salário só pede motivo quando há equipe de TI; adições e contratos só em listada e público', !(await vis('salarioTI')) && await p.locator('.sem-dado[data-campo=adicoes], .sem-dado[data-campo=contratos]').count() === 0);
-  ok('Registro, tecnologias e grupo ficam sem o botão', await p.locator('.sem-dado[data-campo=vagasTI], .sem-dado[data-campo=digital], .sem-dado[data-campo=grupo]').count() === 0);
+  ok('Registro e grupo ficam sem o botão', await p.locator('.sem-dado[data-campo=vagasTI], .sem-dado[data-campo=digital], .sem-dado[data-campo=grupo]').count() === 0);
   await p.click('.sem-dado[data-campo=usuarios]'); await p.waitForTimeout(100);
   ok('Menu de usuários: não encontrado e não divulga', await p.locator('#pop [data-s]').count() === 2 && await p.locator('#pop [data-s=nao-se-aplica]').count() === 0);
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
@@ -368,44 +368,6 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await ir('#/empresas'); await p.click('.lista-emp .emp-nome >> nth=-1'); await p.waitForTimeout(500);
   await p.click('.abas a:nth-child(2)'); await p.waitForTimeout(200); await p.click('.abas a:nth-child(1)'); await p.waitForTimeout(300);
 
-  // tecnologias: busca em camadas (categoria, depois tecnologias; digitando, todas de uma vez) com seleção múltipla
-  await p.click('.abas a:nth-child(1)'); await p.waitForTimeout(400);
-  if (!(await p.evaluate(() => document.querySelector('#sec-mais').open))) await p.click('#sec-mais summary');
-  ok('Tecnologias: sem a grade de marcações abertas, só a busca', await p.locator('#sec-mais .chip').count() === 0 && await p.locator('#tec-lista').isHidden() && (await p.locator('#tec-combo').evaluate(e => e.getBoundingClientRect().height)) < 60);
-  const nCat = await motor(() => TECNOLOGIAS.length), nCat0 = await motor(() => TECNOLOGIAS[0].itens.length), nome0 = await motor(() => TECNOLOGIAS[0].g);
-  const visTec = s => p.locator(`#tec-lista ${s}:visible`).count();
-  await p.click('#tec-busca'); await p.waitForTimeout(150);
-  ok('Tecnologias: clicar na busca abre a lista, que começa pelas categorias', await p.locator('#tec-lista').isVisible() && (await visTec('.tec-cat')) === nCat && (await visTec('.tec-op')) === 0 && (await p.getAttribute('#tec-busca', 'aria-expanded')) === 'true', String(nCat));
-  await p.click('#tec-lista .tec-cat[data-i="0"]'); await p.waitForTimeout(150);
-  ok('Tecnologias: entrar numa categoria mostra só as tecnologias dela, com o botão de voltar', (await visTec('.tec-cat')) === 0 && (await visTec('.tec-op')) === nCat0 && (await txt('#tec-lista .tec-voltar')) === nome0 && await p.locator('#tec-lista .tec-voltar').isVisible());
-  await p.click('#tec-lista .tec-voltar'); await p.waitForTimeout(150);
-  ok('Tecnologias: voltar mostra as categorias de novo, e o foco volta à categoria', (await visTec('.tec-cat')) === nCat && (await visTec('.tec-op')) === 0 && await p.evaluate(() => document.activeElement.classList.contains('tec-cat') && document.activeElement.dataset.i === '0'));
-  await p.fill('#tec-busca', 'sap'); await p.waitForTimeout(100);
-  ok('Tecnologias: digitar busca em todas as categorias de uma vez, com a categoria ao lado de cada resultado e sem subtítulos', (await visTec('.tec-op')) === 1 && (await txt('#tec-lista .tec-op:visible')).includes('ERP de grande porte') && (await txt('#tec-lista .tec-op:visible em')) === nome0 && (await visTec('.tec-cat')) === 0 && await p.locator('#tec-lista .tec-grupo').count() === 0 && await p.locator('#tec-lista .tec-voltar').isHidden());
-  await p.fill('#tec-busca', 'xyzxyz'); await p.waitForTimeout(100);
-  ok('Tecnologias: busca sem resultado avisa', await p.locator('#tec-lista .tec-vazio').isVisible());
-  await p.fill('#tec-busca', 'sistemas internos'); await p.waitForTimeout(100);
-  await p.click('#tec-lista .tec-op:visible >> nth=0'); await p.waitForTimeout(150);
-  ok('Tecnologias: marcar guarda, mostra a marca e conta, e a lista continua aberta', (await motor(() => UI.atual.dados.tecnologias.join())) === 'dev-interno' && await p.locator('#tec-tags .tag-tec').count() === 1 && (await txt('#tec-n')) === '1 tecnologia marcada' && await p.locator('#tec-lista').isVisible());
-  ok('Tecnologias: sistemas próprios sem equipe de TI mostram a dica de sempre', (await txt('#tec-dicas')).includes('equipe de TI'));
-  await p.keyboard.press('Escape'); await p.waitForTimeout(350);
-  ok('Tecnologias: Esc fecha a lista, limpa a busca e volta ao campo', await p.locator('#tec-lista').isHidden() && (await p.inputValue('#tec-busca')) === '' && await p.evaluate(() => document.activeElement.id === 'tec-busca'));
-  await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100);
-  ok('Tecnologias: seta para baixo abre a lista e vai à primeira categoria', await p.locator('#tec-lista').isVisible() && await p.evaluate(() => document.activeElement.classList.contains('tec-cat') && document.activeElement.dataset.i === '0'));
-  await p.keyboard.press('Enter'); await p.waitForTimeout(150);
-  ok('Tecnologias: Enter na categoria entra nela e vai à primeira tecnologia', (await visTec('.tec-cat')) === 0 && await p.evaluate(() => document.activeElement.dataset.tec === 'erp'));
-  await p.keyboard.press('Enter'); await p.waitForTimeout(100);
-  ok('Tecnologias: Enter marca a tecnologia em foco', (await motor(() => UI.atual.dados.tecnologias.sort().join())) === 'dev-interno,erp' && (await txt('#tec-n')) === '2 tecnologias marcadas');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(150);
-  ok('Tecnologias: Esc dentro de uma categoria sobe uma camada, e a categoria mostra quantas estão marcadas', await p.locator('#tec-lista').isVisible() && (await visTec('.tec-cat')) === nCat && (await txt('#tec-lista .tec-cat[data-i="0"] .tec-n')) === '1');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(350);
-  ok('Tecnologias: Esc nas categorias fecha a lista', await p.locator('#tec-lista').isHidden());
-  await p.click('#tec-busca'); await p.waitForTimeout(100);
-  await p.mouse.click(5, 300); await p.waitForTimeout(350);
-  ok('Tecnologias: clicar fora fecha a lista', await p.locator('#tec-lista').isHidden());
-  await p.click('#tec-tags .tag-tec[data-id=erp]'); await p.click('#tec-tags .tag-tec[data-id=dev-interno]'); await p.waitForTimeout(350);
-  ok('Tecnologias: clicar na marca remove, sem abrir a lista', (await motor(() => UI.atual.dados.tecnologias.length)) === 0 && await p.locator('#tec-tags .tag-tec').count() === 0 && await p.locator('#tec-lista').isHidden() && (await txt('#tec-n')) === 'só registro');
-  await salvarOk(200);
 
   // 8. celular
   await p.setViewportSize({ width: 375, height: 800 });
