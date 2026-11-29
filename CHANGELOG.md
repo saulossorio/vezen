@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.14.0] - 2026-11-29
+
+### Alterado
+- **Análise nova começa pelo país.** Primeiro os sete países, cada um com os métodos que valem nele; depois só os métodos do país escolhido (o Vezen do país primeiro, o Personalizado por último), com o país no título e o botão Outro país. Sai o filtro por país com os dez métodos juntos. O tour ganhou o passo País.
+
 ## [4.13.0] - 2026-11-29
 
 ### Adicionado

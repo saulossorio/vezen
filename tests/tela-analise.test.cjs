@@ -25,7 +25,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const salvarOk = async (espera = 200) => { await explicar(); await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(espera); };
 
   // 1. receita bruta antiga, oficial: conversão, ano e comparação (caso E da Metodologia)
-  await p.click('#nav .lat-nova'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
+  await p.click('#nav .lat-nova'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
   ok('Nova análise abre direto no formulário, com os dois resultados no cartão', await p.locator('#sec-objetivo').count() === 0 && await p.locator('#painel .cr-saida').count() === 2 && (await motor(() => UI.atual.dados.fatEstimar)) === true);
   ok('Foco no nome da empresa', await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome'));
   ok('Sem a caixa antiga de estimar a receita', await p.locator('[data-chk=fatEstimar]').count() === 0);
@@ -116,11 +116,11 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('[data-acao=menu-analise]'); await p.click('#pop [data-acao=nova]'); await p.waitForTimeout(150);
   if (await p.locator('#dlg[open]').count()) await p.click('#dlg button:has-text("Descartar")');
   await p.waitForTimeout(150);
-  ok('Nova análise começa pela escolha do método, sem termos técnicos', await p.locator('.comecos-met .comeco').count() === 10 && await p.locator('#form').count() === 0 && !/CAPEX|Gasto total/.test(await txt('.comecos-met')));
+  ok('Nova análise começa pela escolha do país; o país mostra só os métodos dele, sem termos técnicos', await p.locator('.comecos-pais .comeco').count() === 7 && await p.locator('.comecos-met').count() === 0 && await p.locator('#form').count() === 0 && (await p.click('[data-acao=escolher-pais][data-p=BR]'), await p.locator('.comecos-met .comeco').count() === 4) && !/CAPEX|Gasto total/.test(await txt('.comecos-met')));
   await p.click('[data-acao=escolher-modo][data-v=fgv]'); await p.waitForTimeout(150);
   ok('Análise nova tem Voltar, que leva de volta à escolha do método', await p.locator('#ws-acoes [data-acao=voltar-metodo]').count() === 1);
   await p.click('#ws-acoes [data-acao=voltar-metodo]'); await p.waitForTimeout(150);
-  ok('Voltar mostra os métodos de novo', await p.locator('.comecos-met').count() === 1 && await p.locator('#form').count() === 0 && await p.locator('.ws-cab a[href="#/empresas"]').count() === 1);
+  ok('Voltar mostra os métodos do mesmo país de novo', await p.locator('.comecos-met .comeco').count() === 4 && await p.locator('#form').count() === 0 && await p.locator('.ws-cab a[href="#/empresas"]').count() === 1);
   await p.click('[data-acao=escolher-modo][data-v=propria]'); await p.waitForTimeout(200);
   ok('Personalizado sem dados: a seção do método vem primeiro, aberta, e o resto fica bloqueado', await p.locator('#form > #sec-pers, #form > .nota-modelo + #sec-pers').count() === 1 && await p.locator('#sec-pers [data-dirl="0"][data-parte="p"]').count() === 1 && await p.locator('fieldset.bloqueado[disabled] #f-nome').count() === 1 && await p.locator('#sec-pers [data-acao=minha-importar]').count() === 1 && await p.locator('#sec-pers [data-acao=dir-cancelar]').count() === 0 && await motor(() => document.activeElement.matches('[data-dirl="0"][data-parte="p"]')));
   await p.fill('[data-dirl="0"][data-parte="p"]', '2,5'); await p.press('[data-dirl="0"][data-parte="p"]', 'Enter'); await p.waitForTimeout(250);
@@ -237,7 +237,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   ok('Expandir de novo', await p.evaluate(() => !document.querySelector('#lateral').classList.contains('collapsed') && document.querySelector('#lateral').getBoundingClientRect().width > 200 && localStorage.getItem('grin-sidebar') === 'expanded'));
   // nova análise pela barra lateral, de qualquer tela; recolhida, vira só o ícone
-  await p.click('#nav .lat-nova'); await p.waitForTimeout(300); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(150);
+  await p.click('#nav .lat-nova'); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(150);
   ok('Barra lateral: Nova análise abre uma análise nova a partir de qualquer tela', (await p.evaluate(() => location.hash)).startsWith('#/analise/') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome') && await p.locator('#nav .lat-nova').isVisible());
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   ok('Recolhida: Nova análise vira só o ícone, com o nome na dica e para leitores de tela', await p.evaluate(() => { const b = document.querySelector('#nav .lat-nova'); return b.dataset.tooltip === 'Nova análise' && b.textContent.trim() === 'Nova análise' && b.getBoundingClientRect().width <= 48; }));
@@ -289,7 +289,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const tok = t => p.evaluate(t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }, t);
   ok('Empresa modelo completa: nada faltando, motivo só no que os documentos não trazem', (await motor(() => { const d = UI.atual.dados; return pendentes(d).join() + '|' + Object.keys(d.semDado).sort().join(); })) === '|contratos,profTI,usuarios' && await p.locator('.chip-falta').count() === 0);
   // sem nome e sem nenhum dado, salvar também funciona: o nome fica vermelho e o aviso conta o que falta
-  await ir('#/empresas'); await p.click('#nav .lat-nova >> nth=0'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
+  await ir('#/empresas'); await p.click('#nav .lat-nova >> nth=0'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
   ok('Nome vazio fica vermelho no próprio campo', await p.locator('#f-nome').evaluate(e => getComputedStyle(e).borderTopColor) === await tok('--crit'));
   const nAntes = await motor(() => S.empresas.length);
   await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(300);
@@ -297,7 +297,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await ir('#/empresas');
   ok('Na lista, a empresa sem nome aparece como “(sem nome)”', (await txt('.lista-emp')).includes('(sem nome)'));
   await p.evaluate(() => { S.empresas = S.empresas.filter(e => e.dados.nome); salvar(); });
-  await ir('#/empresas'); await p.click('#nav .lat-nova >> nth=0'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
+  await ir('#/empresas'); await p.click('#nav .lat-nova >> nth=0'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
   await p.fill('#f-nome', 'Teste Sem Dado'); await p.selectOption('#f-natureza', 'privada'); await p.selectOption('#f-setor', 'industria'); await p.fill('#f-funcionarios', '500'); await p.waitForTimeout(300);
   const vis = async c => await p.locator(`.sem-dado[data-campo=${c}]`).count() === 1 && await p.locator(`.sem-dado[data-campo=${c}]`).isVisible();
   const campoCor = (c, prop) => p.locator(`#f-${c}`).evaluate((e, k) => getComputedStyle(e.closest('.input-group') || e)[k], prop);

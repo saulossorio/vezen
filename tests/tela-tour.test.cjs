@@ -26,6 +26,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     check(`${nomeTela}: clique fora do cartão é segurado e explicado`, await p.locator('.tour-msg.show').count() === 1 && await p.evaluate(() => location.hash) === '#/empresas');
     // o que a pessoa faz em cada passo de clique ou de tarefa, sempre com clique de verdade (o véu não pode tapar)
     const FAZER = {
+      'País': async () => p.click('#app .comeco[data-p="BR"]'),
       'Método': async () => p.click('#app .comeco[data-v="base"]'),
       'CNPJ': async () => p.fill('#f-cnpj', '00000000000191'),
       'Buscar pelo CNPJ': async () => { await p.click('#app [data-acao="buscar-cnpj"]');
