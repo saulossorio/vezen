@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.16.1] - 2026-11-29
+
+### Documentação
+- **README atualizado.** Vale para os sete países; a análise nova começa pelo país (mapa ou lista) e depois o método; tabela de métodos e de busca por país; busca da Colômbia com a Superfinanciera para bancos; países sem busca e por quê; empresa modelo só no Brasil; nível de TI dos bancos por país; arquivos de `dados/` e as tarefas que os atualizam.
+
 ## [4.16.0] - 2026-11-29
 
 ### Alterado
