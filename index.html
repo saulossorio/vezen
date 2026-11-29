@@ -3185,12 +3185,14 @@ li { margin: 3px 0; }
 .escolha-topo.topo-metodo { margin: 12px 0 0; }
 .escolha-metodo .comecos { max-width: none; margin: 0; }
 /* escolha do país: lista de cartões e mapa das Américas lado a lado; o país sob o mouse acende nos dois */
-.escolha-pais { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
-.pais-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.pais-op { width: 100%; padding: 12px 16px; gap: 2px; box-shadow: var(--shadow-xs); }
+/* cabe na tela sem rolar: uma linha baixa por país (sigla, nome e quantos métodos) e o mapa limitado à altura da janela */
+.escolha-pais { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 24px 40px; align-items: center; }
+.pais-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pais-op { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; width: 100%; padding: 9px 14px; box-shadow: none; }
 .pais-op b { font-size: var(--text-base); }
-.pais-op span { color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--leading-ui); }
-.mapa-pais { display: block; width: 100%; max-width: 480px; height: auto; justify-self: center; }
+.pais-op .pais-sigla { font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .04em; color: var(--brand-fg); background: var(--brand-bg); border-radius: var(--radius-sm); padding: 3px 7px; }
+.pais-op .pais-n { color: var(--muted-foreground); font-size: var(--text-sm); }
+.mapa-pais { display: block; width: auto; max-width: min(100%, 480px); max-height: max(320px, calc(100vh - 270px)); height: auto; justify-self: center; }
 .mapa-fundo { fill: var(--muted); stroke: var(--surface); stroke-width: .75; }
 .mapa-p { fill: var(--brand-bg); stroke: var(--brand-fg); stroke-width: 1; stroke-linejoin: round; cursor: pointer; transition: fill var(--dur-fast) var(--ease); }
 .mapa-p:hover, .escolha-pais:has([data-p=BR]:is(:hover, :focus-visible)) .mapa-p[data-p=BR], .escolha-pais:has([data-p=MX]:is(:hover, :focus-visible)) .mapa-p[data-p=MX],
@@ -3211,7 +3213,7 @@ li { margin: 3px 0; }
 .mapa-p.sel { fill: var(--primary); }
 @media (max-width: 760px) {
   .escolha-pais { grid-template-columns: 1fr; }
-  .mapa-pais { grid-row: 1; max-width: 300px; }
+  .mapa-pais { grid-row: 1; max-width: 300px; max-height: 190px; }
 }
 .escolha-metodo .vazio-modelo { margin: 16px 0 0; color: var(--muted-foreground); font-size: var(--text-base); }
 @media (max-width: 760px) {
@@ -3968,7 +3970,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.21.0';
+const VERSAO_APP = '4.22.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6863,7 +6865,8 @@ function escolhaMetodo(prefixo, acao = 'escolher-modo') {
   const f = UI.filtroPais || '', tit = t => prefixo ? prefixo + t : t[0].toUpperCase() + t.slice(1);
   if (!f) {
     const metodos = p => listaE(metodosDoPais(p).map(v => METODOS[v].curto || nomeModo(v)));
-    const lista = PAISES_METODO.map(([p, n]) => `<li><button type="button" class="action-card pais-op" data-acao="escolher-pais" data-p="${p}"><b>${n}</b><span>${metodos(p)}</span></button></li>`).join('');
+    // os nomes dos métodos ficam no tooltip e no leitor de tela; na linha, só quantos são
+    const lista = PAISES_METODO.map(([p, n]) => `<li><button type="button" class="action-card pais-op" data-acao="escolher-pais" data-p="${p}" title="${metodos(p)}" aria-label="${n}: ${metodos(p)}"><span class="pais-sigla" aria-hidden="true">${p}</span><b>${n}</b><span class="pais-n">${plural(metodosDoPais(p).length, 'método', 'métodos')}</span></button></li>`).join('');
     return `<div class="escolha-topo"><h2>${tit('escolha o país da empresa')}</h2></div><div class="escolha-pais"><ul class="pais-lista">${lista}</ul>${mapaPaises()}</div>`;
   }
   const cartoes = metodosDoPais(f).map(v => { const M = METODOS[v];

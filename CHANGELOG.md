@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.22.0] - 2026-11-29
+
+### Alterado
+- **Escolha do país cabe na tela.** Cada país vira uma linha baixa com a sigla, o nome e quantos métodos tem (os nomes dos métodos ficam no tooltip e no leitor de tela); o mapa se limita à altura da janela. Numa janela de 1320×740 a tela inteira aparece sem rolar. No celular, o mapa fica menor.
+
 ## [4.21.0] - 2026-11-29
 
 ### Adicionado

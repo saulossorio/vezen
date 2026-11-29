@@ -17,7 +17,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     const ir = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(350); };
     // tela inicial: primeiro o país, depois só os métodos dele
     await ir('#/empresas');
-    const paises = await p.$$eval('.pais-lista .pais-op', cs => cs.map(c => c.dataset.p + ':' + c.querySelector('span').textContent).join('|'));
+    const paises = await p.$$eval('.pais-lista .pais-op', cs => cs.map(c => c.dataset.p + ':' + c.title).join('|'));
     check('escolha do país: os sete em ordem alfabética, cada um com os métodos que valem nele' + suf, paises === 'AR:Vezen AR e Personalizado|BR:Vezen BR, CR1, FGV e Personalizado|CL:Vezen CL e Personalizado|CO:Vezen CO e Personalizado|US:Vezen US e Personalizado|MX:Vezen MX e Personalizado|PE:Vezen PE e Personalizado', paises);
     const metodos = () => p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v).join());
     await p.click('.pais-lista .pais-op[data-p=MX]'); await p.waitForTimeout(300);
