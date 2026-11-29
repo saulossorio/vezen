@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.10.1] - 2026-11-29
+
+### Corrigido
+- **Vezen CL, outros setores.** A receita por funcionário de “outros” incluía as vendas do rubro financeiro no SII, que não são receita econômica (cerca de 21 vezes os ingressos dos bancos, 27% de todas as vendas). Sem esse rubro, passa de CL$ 214,1 mi para CL$ 159,9 mi por funcionário em tempo integral.
+
 ## [4.10.0] - 2026-11-29
 
 ### Adicionado

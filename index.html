@@ -3927,7 +3927,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.10.0';
+const VERSAO_APP = '4.10.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4445,8 +4445,8 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
   codigo: 'CL', nome: 'Chile', locale: 'es-CL', moeda: 'CLP', simbolo: 'CL$', nomeMoeda: 'Peso chileno (CL$)', noPais: 'no Chile', doPais: 'do Chile',
   // vendas por trabalhador em tempo integral (SII, ano comercial 2025, em UF) × UF média de 2025 (CL$ 39.157)
   nivel: { kPais: 0.67, tiPib: 0.0288, sNivel: 0.28, sCapu: 0.25, anoBase: 2025 },
-  rpe: { tecnologia: 166300000, servicos: 106300000, saude: 41350000, educacao: 23420000, industria: 296000000, comercio: 330400000, logistica: 172400000, outros: 214100000 },
-  codAtiv: { tecnologia: 'rubro J', servicos: 'rubro M', saude: 'rubro Q', educacao: 'rubro P', industria: 'rubro C', comercio: 'rubro G', logistica: 'rubro H', outros: 'todos os rubros' },
+  rpe: { tecnologia: 166300000, servicos: 106300000, saude: 41350000, educacao: 23420000, industria: 296000000, comercio: 330400000, logistica: 172400000, outros: 159900000 },
+  codAtiv: { tecnologia: 'rubro J', servicos: 'rubro M', saude: 'rubro Q', educacao: 'rubro P', industria: 'rubro C', comercio: 'rubro G', logistica: 'rubro H', outros: 'todos os rubros, menos o financeiro' },
   fonteRpe: 'SII, Estatísticas de Empresas', rotRpe: 'todas as empresas',
   porte: PORTE_MX, fatorCLT: 1.2, sCapex: 0.20, g: 0.055, gSetor: 0.055,
   // ESI 2025 (INE): renda média de cada região ÷ média nacional, sobre o salário de TI nacional
@@ -4497,7 +4497,7 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
     impostos: 'No Chile, os estados financeiros vêm sem o IVA, então nada é descontado.',
     bancos: 'Bancos: total de ingressos operacionais, isto é, juros líquidos, comissões líquidas, resultado financeiro e outros ingressos da operação (estados mensais na CMF). Seguros: prêmios.',
     inflacao: '',
-    rpe: () => `${vv('r')} é a venda anual ÷ trabalhadores em tempo integral (trabalhadores ponderados pelos meses trabalhados), por rubro, nas Estatísticas de Empresas do SII, ano comercial 2025, em UF, convertida pela UF média de 2025 (CL$ 39.157). Os trabalhadores em tempo integral servem para comparar com o número de funcionários no fim do ano.`,
+    rpe: () => `${vv('r')} é a venda anual ÷ trabalhadores em tempo integral (trabalhadores ponderados pelos meses trabalhados), por rubro, nas Estatísticas de Empresas do SII, ano comercial 2025, em UF, convertida pela UF média de 2025 (CL$ 39.157). Em outros setores, a média de todos os rubros sem o financeiro, cujas vendas no SII são cerca de 21 vezes os ingressos dos bancos e somam 27% de todas as vendas. Os trabalhadores em tempo integral servem para comparar com o número de funcionários no fim do ano.`,
     porte: () => `${vv('f', 'r')}: o SII separa as empresas por faixa de vendas, não de pessoas. A ferramenta usa as proporções do Censo Económico do México: uma empresa com até 10 pessoas vende por pessoa cerca de um quarto de uma grande.`,
     legal: 'A faixa de vendas de cada empresa é pública na nómina do SII, mas a ferramenta ainda não a lê: a receita não é estimada pela faixa legal da empresa.',
     encargos: 'seguro-desemprego, seguro de acidentes, contribuição patronal da previdência e gratificação legal',
