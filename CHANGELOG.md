@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.21.0] - 2026-11-29
+
+### Adicionado
+- **Empresa modelo no Chile e no Peru.** Banco de Chile (ingressos operacionais de 2025 CL$ 3.026.043 mi e 11.156 empregados, Financial Management Review 4Q25) e Credicorp (margem financeira mais outras receitas de 2025, S/ 21.537,8 mi, e 51.005 empregados, grupo consolidado; o BCP sozinho não aparece no documento). Agora os sete países têm empresa modelo.
+
 ## [4.20.0] - 2026-11-29
 
 ### Adicionado

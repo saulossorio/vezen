@@ -3968,7 +3968,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.20.0';
+const VERSAO_APP = '4.21.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6914,7 +6914,7 @@ const EMPRESA_MODELO = {
       usa: 'funcionários, agências e gasto de TI de 2024' }
   ]
 };
-// uma empresa modelo por país, quando há documentos oficiais com receita e funcionários (Chile e Peru ainda não têm).
+// uma empresa modelo por país, com documentos oficiais de receita e funcionários.
 // Todas são bancos, como o Banco do Brasil; sem gasto de TI publicado, a confiança fica menor.
 const EMPRESAS_MODELO = {
   BR: EMPRESA_MODELO,
@@ -6934,6 +6934,16 @@ const EMPRESAS_MODELO = {
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'ar', modelo: 'galicia-2025' },
     fontes: [{ doc: 'Grupo Financiero Galicia, resultados do 4º trimestre de 2025 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/GGAL/6-k-grupo-financiero-galicia-sa-current-report-foreign-issuer-e10df028a552.html',
       usa: 'ingresso operacional líquido do Banco Galicia em 2025 (AR$ 4.305.952 mi, em moeda constante) e empregados do banco (6.302)' }] },
+  CL: { id: 'bancochile-2025',
+    dados: { pais: 'CL', nome: 'Banco de Chile', cnpj: '97.004.000-5', natureza: 'listada', setor: 'banco', uf: 'CL-RM', fatAno: '2025', faturamento: { v: 3026043e6, o: 'oficial' }, funcionarios: { v: 11156, o: 'oficial' },
+      semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'cl', modelo: 'bancochile-2025' },
+    fontes: [{ doc: 'Banco de Chile, Financial Management Review 4Q25 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/BCH/6-k-bank-of-chile-current-report-foreign-issuer-8080995fe646.html',
+      usa: 'ingressos operacionais de 2025 (CL$ 3.026.043 mi) e dotação em dezembro de 2025 (11.156)' }] },
+  PE: { id: 'credicorp-2025',
+    dados: { pais: 'PE', nome: 'Credicorp', natureza: 'listada', setor: 'banco', uf: 'PE-LMA', fatAno: '2025', faturamento: { v: 21537.8e6, o: 'oficial' }, funcionarios: { v: 51005, o: 'oficial' },
+      semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'pe', modelo: 'credicorp-2025' },
+    fontes: [{ doc: 'Credicorp, resultados do 4º trimestre de 2025 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/BAP/6-k-credicorp-ltd-current-report-foreign-issuer-708fd4055a43.html',
+      usa: 'margem financeira (S/ 14.716,5 mi) mais outras receitas (S/ 6.821,3 mi) de 2025 e empregados em dezembro de 2025 (51.005), do grupo consolidado; o BCP sozinho não aparece no documento' }] },
   US: { id: 'jpm-2025',
     dados: { pais: 'US', nome: 'JPMorganChase', natureza: 'listada', setor: 'banco', uf: 'US-NY', fatAno: '2025', faturamento: { v: 185.6e9, o: 'oficial' }, funcionarios: { v: 320000, o: 'oficial' },
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-encontrado' }, fatEstimar: true, modo: 'us', modelo: 'jpm-2025' },
