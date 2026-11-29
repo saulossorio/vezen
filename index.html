@@ -3970,7 +3970,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.22.0';
+const VERSAO_APP = '4.23.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6383,13 +6383,13 @@ function renderNav() {
     <a class="lat-item nav-item" href="#/empresas"${cur(t === 'empresas')}>${ico('empresas')}<span class="rot label">Empresas</span><span class="lat-n nav-count">${S.empresas.length || ''}</span></a>
     ${a ? `<div class="nav-sub"><a class="lat-sub nav-item" href="#/analise/${encodeURIComponent(a.id)}"${cur(t === 'analise')} title="${esc(nomeA)}">${ico('analise')}<span class="rot label">${esc(nomeA)}</span>${UI.sujo ? '<i class="ponto dot warn" aria-label="alterações não salvas"></i>' : ''}</a></div>` : ''}
     <a class="lat-item nav-item" href="#/listas"${cur(t === 'listas')}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a>
-    <div class="lat-sep nav-divider" role="separator"></div>
-    <a class="lat-item nav-item" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
-    <a class="lat-item nav-item" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>`);
+`);
   const escuro = document.documentElement.dataset.tema === 'escuro', b = S.ultimoBackup, d = diasDesde(b);
   const pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b), atencao = S.empresas.length && (!b || d > 7 || pend);
   poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Nenhum backup exportado ainda'}</div>
     <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>` : ''}
+    <a class="lat-item nav-item small" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
+    <a class="lat-item nav-item small" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>
     <button type="button" class="lat-item nav-item small" data-popover="painel-ajuda" aria-expanded="false">${ico('ajuda')}<span class="rot label">Ajuda</span></button>
     <button type="button" class="lat-item nav-item small" data-theme-toggle>${ico(escuro ? 'sol' : 'lua')}<span class="rot label">${escuro ? 'Tema claro' : 'Tema escuro'}</span></button>
     <button type="button" class="lat-item nav-item small" data-popover="aparencia" aria-expanded="false">${ico('ajustes')}<span class="rot label">Aparência</span></button>`);
@@ -10697,7 +10697,7 @@ const TOUR = [
   { titulo: 'Como o valor foi calculado', texto: 'A aba Resultado mostra o cálculo em detalhe.', acao: 'Clique em Resultado', alvo: ['#app .abas a[href$="/resultado"]'], clique: true },
   { titulo: 'Resultado detalhado', texto: 'Cada seção explica uma parte do cálculo.', alvo: ['#app .indice-lado', '#app .res-corpo > section'] },
   { titulo: 'Listas', texto: 'Várias empresas de uma vez, a partir de uma planilha.', alvo: ['#nav a[href="#/listas"]'] },
-  { titulo: 'Métodos e glossário', texto: 'Fórmulas, fontes e siglas.', alvo: ['#nav a[href="#/metodos"]'] },
+  { titulo: 'Métodos e glossário', texto: 'Fórmulas, fontes e siglas, no rodapé da barra lateral, junto da Ajuda.', alvo: ['#lat-pe a[href="#/metodos"]'] },
   { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também mostra a versão.', alvo: ['#lat-pe [data-popover="painel-ajuda"]'] }
 ];
 // a busca pelo CNPJ terminou, com ou sem dados: a mensagem abaixo do campo já não é a de espera

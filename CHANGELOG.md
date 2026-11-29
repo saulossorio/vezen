@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.23.0] - 2026-11-29
+
+### Alterado
+- **Métodos e Glossário no rodapé da barra lateral.** São consulta, não trabalho do dia a dia: saem do menu principal (que fica com Empresas e Listas) e vão para o rodapé, no estilo pequeno de Ajuda, Tema e Aparência, logo acima deles. O passo do tour aponta o novo lugar.
+
 ## [4.22.0] - 2026-11-29
 
 ### Alterado

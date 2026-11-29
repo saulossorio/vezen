@@ -133,7 +133,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 4. menu: Métodos no lugar das três telas antigas, e as rotas antigas caem lá
   await ir('#/metodos');
-  check('menu com Métodos e sem Calibração, Parâmetros ou Metodologia', await p.locator('#nav a[href="#/metodos"][aria-current=page]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
+  check('menu com Métodos e sem Calibração, Parâmetros ou Metodologia', await p.locator('#lat-pe a[href="#/metodos"][aria-current=page]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
   await ir('#/parametros');
   check('rota antiga de parâmetros cai em Métodos', (await p.evaluate(() => UI.rota.tela + '/' + UI.rota.id)) === 'metodos/met-fontes');
 
