@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.19.0] - 2026-11-29
+
+### Adicionado
+- **Ajuda com Como funciona.** O painel Ajuda explica o caminho em três passos (país e método, dados, resultado) e leva ao tour, a Métodos e ao Glossário.
+
+### Alterado
+- **Tour com os países.** O passo País diz o que o país define (métodos, moeda, regiões e busca); um passo novo, País escolhido, mostra o cartão do país e o Trocar país e diz quais métodos há em cada país. O passo Método pede o Vezen BR.
+
 ## [4.18.0] - 2026-11-29
 
 ### Adicionado

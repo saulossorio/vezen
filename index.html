@@ -1979,6 +1979,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
    A tool shows its signature only here. Choosing an item closes the panel (popover.js). */
 .help-menu { min-width: 248px; gap: 2px; padding: 6px; }
 .help-menu .menu-item { width: 100%; }
+.help-menu { max-width: 320px; }
+.help-como { padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border-soft); font-size: var(--text-sm); color: var(--muted-foreground); }
+.help-como b { display: block; margin-bottom: 6px; color: var(--foreground); font-weight: var(--weight-semibold); }
+.help-como ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: var(--leading-ui); }
+.help-como li span { color: var(--foreground); font-weight: var(--weight-medium); }
 .help-about { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 10px 10px 6px; border-top: 1px solid var(--border-soft); color: var(--muted-foreground); font-size: var(--text-sm); }
 .help-about b { color: var(--foreground); font-weight: var(--weight-semibold); }
 .help-about a { color: inherit; }
@@ -3963,7 +3968,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.18.0';
+const VERSAO_APP = '4.19.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -10621,10 +10626,12 @@ const TOUR = [
   { titulo: 'Empresas', texto: 'Lista das análises salvas.',
     acao: 'Clique em Empresas', alvo: ['#nav a[href="#/empresas"]'], clique: true },
   { titulo: 'Nova análise', texto: 'Cada empresa é uma análise.', acao: 'Clique em Nova análise', alvo: ['#nav .lat-nova'], clique: true },
-  { titulo: 'País', texto: 'Primeiro, o país da empresa, no mapa ou na lista. Ele define a moeda, os estados e os métodos que aparecem a seguir.',
-    acao: 'Clique no Brasil, no mapa ou na lista', alvo: ['#app .mapa-p[data-p="BR"]'], tarefa: () => naAnalise() && (UI.filtroPais === 'BR' || !!UI.atual.dados.modo) },
-  { titulo: 'Método', texto: 'O método define o cálculo e os campos do formulário. O tour usa o Vezen.',
-    acao: 'Clique em Vezen', alvo: ['#app .comeco[data-v="base"]'], tarefa: () => { const d = dadosTour(); return !!d && d.modo === 'base'; } },
+  { titulo: 'País', texto: 'Primeiro, o país da empresa, no mapa ou na lista ao lado. O país define os métodos, a moeda, as regiões e a busca pela identificação fiscal.',
+    acao: 'Clique no Brasil', alvo: ['#app .mapa-p[data-p="BR"]'], tarefa: () => naAnalise() && (UI.filtroPais === 'BR' || !!UI.atual.dados.modo) },
+  { titulo: 'País escolhido', texto: 'O país fica neste cartão; Trocar país volta ao mapa. O Brasil tem quatro métodos; os outros países, o Vezen do país e o Personalizado.',
+    alvo: ['#app .pais-escolhido'] },
+  { titulo: 'Método', texto: 'O método define o cálculo e os campos do formulário. O tour usa o Vezen BR.',
+    acao: 'Clique em Vezen BR', alvo: ['#app .comeco[data-v="base"]'], tarefa: () => { const d = dadosTour(); return !!d && d.modo === 'base'; } },
   { titulo: 'CNPJ', texto: 'Com o CNPJ, a busca preenche vários campos de uma vez.',
     acao: 'Digite 00.000.000/0001-91', alvo: [() => campoDoTour('#f-cnpj')], tarefa: () => { const d = dadosTour(); return !!d && cnpjDigitos(d.cnpj || '') === '00000000000191'; } },
   { titulo: 'Buscar pelo CNPJ', texto: 'Com o CNPJ completo, a lupa fica verde. Nada é preenchido sem o clique.',
@@ -10734,7 +10741,14 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: o tour e, no fim, a assinatura
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 2.55</a></span></div>`;
+// Ajuda: como funciona em três passos, o tour e os atalhos para Métodos e Glossário; embaixo, a versão
+$('#painel-ajuda').innerHTML = `<div class="help-como"><b>Como funciona</b><ol>
+    <li><span>País e método:</span> o país, no mapa, define os métodos que valem nele.</li>
+    <li><span>Dados:</span> a busca pela identificação fiscal preenche o que encontrar; o resto é digitado, sempre com a origem.</li>
+    <li><span>Resultado:</span> receita líquida e investimento em TI, com faixa provável e confiança.</li></ol></div>
+  <button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button>
+  <a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos e fórmulas</span></a>
+  <a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 2.55</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
