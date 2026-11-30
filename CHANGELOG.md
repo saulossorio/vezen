@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.24.0] - 2026-11-29
+
+### Alterado
+- **Ajuda é uma tela.** Sai a janelinha; Ajuda abre uma tela como as outras (`#/ajuda`), com o caminho em seis passos (país, método, dados, resultado, listas e dados guardados), o botão do tour guiado e a versão. Sem os atalhos para Métodos e Glossário, que já estão na barra lateral.
+
+### Corrigido
+- **Celular: links do rodapé fecham a gaveta.** Métodos, Glossário e Ajuda trocam de tela e fecham a barra lateral, como os itens do menu principal.
+
 ## [4.23.0] - 2026-11-29
 
 ### Alterado

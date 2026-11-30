@@ -1977,17 +1977,15 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 /* Help panel: the Ajuda button in the sidebar footer opens a popover with the help items (.menu-item: tour, documentation)
    and, at the end, the "Sobre" block with the name, version and author of the tool and the Grin version it uses.
    A tool shows its signature only here. Choosing an item closes the panel (popover.js). */
-.help-menu { min-width: 248px; gap: 2px; padding: 6px; }
-.help-menu .menu-item { width: 100%; }
-.help-menu { max-width: 320px; }
-.help-como { padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border-soft); font-size: var(--text-sm); color: var(--muted-foreground); }
-.help-como b { display: block; margin-bottom: 6px; color: var(--foreground); font-weight: var(--weight-semibold); }
-.help-como ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; line-height: var(--leading-ui); }
-.help-como li span { color: var(--foreground); font-weight: var(--weight-medium); }
-.help-about { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 10px 10px 6px; border-top: 1px solid var(--border-soft); color: var(--muted-foreground); font-size: var(--text-sm); }
-.help-about b { color: var(--foreground); font-weight: var(--weight-semibold); }
-.help-about a { color: inherit; }
-.help-about a:hover { color: var(--foreground); }
+/* tela Ajuda: como funciona, em passos numerados, e a versão */
+.ajuda-card { padding: 20px 24px; margin-bottom: 16px; }
+.ajuda-card h2 { font-size: var(--text-lg); margin: 0 0 12px; }
+.ajuda-passos { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; max-width: 72ch; line-height: var(--leading-body, 1.55); }
+.ajuda-passos li::marker { color: var(--muted-foreground); font-weight: var(--weight-semibold); }
+.ajuda-passos b { font-weight: var(--weight-semibold); }
+.ajuda-sobre { color: var(--muted-foreground); font-size: var(--text-sm); display: flex; flex-direction: column; gap: 2px; }
+.ajuda-sobre b { color: var(--foreground); }
+.ajuda-sobre a { color: inherit; }
 
 /* Signature at the end of the page: only on documentation sites, such as the Grin site. Tools use the help panel.
    Last element of the page content; with little content it sits at the bottom of the window. Never fixed or sticky. */
@@ -3941,7 +3939,6 @@ details[open]::details-content { block-size: auto; }
 <input type="file" id="arq-lista" accept=".xls,.xlsx,.csv,.tsv,.txt,.html,.htm,.parquet" hidden>
 <dialog id="dlg" class="dialog" aria-labelledby="dlg-tit"><div class="dialog-header" id="dlg-cab"><h2 id="dlg-tit"></h2><button type="button" class="btn icon ghost xs" data-acao="dlg-fechar" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div><div id="dlg-corpo" class="dialog-body"></div><div id="dlg-acoes" class="dialog-footer"></div></dialog>
 <div class="popover appearance" id="aparencia" data-appearance></div>
-<div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda"></div>
 <script id="parquet">
 /* Leitor de Parquet embutido, para ler a base de empresas sem internet.
    hyparquet 1.31.5 e hyparquet-compressors 1.1.2: Copyright (c) Hyperparam. fzstd 0.1.1: Copyright (c) 2020 Arjun Barrett.
@@ -3970,7 +3967,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.23.0';
+const VERSAO_APP = '4.24.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6390,7 +6387,7 @@ function renderNav() {
     <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>` : ''}
     <a class="lat-item nav-item small" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
     <a class="lat-item nav-item small" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>
-    <button type="button" class="lat-item nav-item small" data-popover="painel-ajuda" aria-expanded="false">${ico('ajuda')}<span class="rot label">Ajuda</span></button>
+    <a class="lat-item nav-item small" href="#/ajuda"${cur(t === 'ajuda')}>${ico('ajuda')}<span class="rot label">Ajuda</span></a>
     <button type="button" class="lat-item nav-item small" data-theme-toggle>${ico(escuro ? 'sol' : 'lua')}<span class="rot label">${escuro ? 'Tema claro' : 'Tema escuro'}</span></button>
     <button type="button" class="lat-item nav-item small" data-popover="aparencia" aria-expanded="false">${ico('ajustes')}<span class="rot label">Aparência</span></button>`);
 }
@@ -10554,6 +10551,21 @@ function glIrPara(id) {
   el.classList.remove('destaque'); void el.offsetWidth; el.classList.add('destaque');
   el.addEventListener('animationend', () => el.classList.remove('destaque'), { once: true });
 }
+/* ===================== AJUDA: como funciona, o tour e a versão (uma tela, como as outras) ===================== */
+TELAS.ajuda = {
+  titulo: 'Ajuda',
+  render: () => `<div class="cab page-title-row"><div class="cab-txt"><h1>Ajuda</h1><p class="sub page-description">Como o Vezen funciona, do país ao resultado.</p></div>
+    <div class="acoes"><button type="button" class="btn primary" data-acao="tour">${ico('mapa')}Fazer o tour guiado</button></div></div>
+  <section class="card ajuda-card"><h2>Como funciona</h2><ol class="ajuda-passos">
+    <li><b>País.</b> Em Nova análise, o país da empresa, no mapa ou na lista. Ele define os métodos, a moeda, as regiões e a busca pela identificação fiscal.</li>
+    <li><b>Método.</b> O Vezen do país, o CR1 e o FGV (só no Brasil) ou o Personalizado, com percentuais próprios. As fórmulas estão em Métodos.</li>
+    <li><b>Dados.</b> A identificação fiscal busca o que existir (Brasil, Chile e Colômbia); o resto é digitado. Cada número leva a origem, e o campo vazio pede o motivo.</li>
+    <li><b>Resultado.</b> Receita líquida e investimento em TI do ano, com faixa provável e confiança. Como aumentar a confiança mostra os dados que mais ajudariam.</li>
+    <li><b>Listas.</b> Uma planilha inteira de uma vez: cada linha vira uma estimativa, e qualquer uma abre como análise.</li>
+    <li><b>Dados guardados.</b> Tudo fica só neste navegador. Exportar baixa o Excel e o backup, que traz as análises de volta se o navegador for limpo.</li></ol></section>
+  <section class="card ajuda-card"><h2>Sobre</h2><div class="ajuda-sobre"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 2.55</a></span></div></section>`
+};
+
 TELAS.glossario = {
   titulo: 'Glossário',
   render: () => telaGlossario(),
@@ -10698,7 +10710,7 @@ const TOUR = [
   { titulo: 'Resultado detalhado', texto: 'Cada seção explica uma parte do cálculo.', alvo: ['#app .indice-lado', '#app .res-corpo > section'] },
   { titulo: 'Listas', texto: 'Várias empresas de uma vez, a partir de uma planilha.', alvo: ['#nav a[href="#/listas"]'] },
   { titulo: 'Métodos e glossário', texto: 'Fórmulas, fontes e siglas, no rodapé da barra lateral, junto da Ajuda.', alvo: ['#lat-pe a[href="#/metodos"]'] },
-  { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também mostra a versão.', alvo: ['#lat-pe [data-popover="painel-ajuda"]'] }
+  { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também explica o caminho e mostra a versão.', alvo: ['#lat-pe a[href="#/ajuda"]'] }
 ];
 // a busca pelo CNPJ terminou, com ou sem dados: a mensagem abaixo do campo já não é a de espera
 const buscaCnpjTerminou = () => !!UI.cnpjMsg && !UI.cnpjMsg.startsWith('Consultando');
@@ -10728,6 +10740,8 @@ acoes({ 'tour': () => abrirTour(0) });
 /* ===================== EVENTOS GERAIS E INÍCIO ===================== */
 // cliques: primeiro as ações com nome (data-acao), depois os botões antigos (data-ir) e por fim os da tela atual
 document.addEventListener('click', e => {
+  // no celular, o sidebar.js do Grin só fecha a gaveta nos itens grandes; os links pequenos do rodapé (Métodos, Glossário, Ajuda) trocam de tela e também fecham
+  if (e.target.closest('#lat-pe a.nav-item[href]') && document.body.classList.contains('sidebar-open')) setTimeout(() => { const m = $('.sidebar-menu-button'); if (m && document.body.classList.contains('sidebar-open')) m.click(); }, 0);
   if (popAtual && !e.target.closest('#pop') && !e.target.closest('[aria-controls="pop"]')) fecharPop();
   const b = e.target.closest('[data-acao]');
   if (b && ACOES[b.dataset.acao]) {
@@ -10781,15 +10795,6 @@ window.addEventListener('resize', () => {
 window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
-// painel Ajuda do Grin: o tour e, no fim, a assinatura
-// Ajuda: como funciona em três passos, o tour e os atalhos para Métodos e Glossário; embaixo, a versão
-$('#painel-ajuda').innerHTML = `<div class="help-como"><b>Como funciona</b><ol>
-    <li><span>País e método:</span> o país, no mapa, define os métodos que valem nele.</li>
-    <li><span>Dados:</span> a busca pela identificação fiscal preenche o que encontrar; o resto é digitado, sempre com a origem.</li>
-    <li><span>Resultado:</span> receita líquida e investimento em TI, com faixa provável e confiança.</li></ol></div>
-  <button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button>
-  <a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos e fórmulas</span></a>
-  <a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 2.55</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
