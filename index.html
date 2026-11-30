@@ -1977,15 +1977,12 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 /* Help panel: the Ajuda button in the sidebar footer opens a popover with the help items (.menu-item: tour, documentation)
    and, at the end, the "Sobre" block with the name, version and author of the tool and the Grin version it uses.
    A tool shows its signature only here. Choosing an item closes the panel (popover.js). */
-/* tela Ajuda: como funciona, em passos numerados, e a versão */
-.ajuda-card { padding: 20px 24px; margin-bottom: 16px; }
-.ajuda-card h2 { font-size: var(--text-lg); margin: 0 0 12px; }
-.ajuda-passos { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; max-width: 72ch; line-height: var(--leading-body, 1.55); }
-.ajuda-passos li::marker { color: var(--muted-foreground); font-weight: var(--weight-semibold); }
-.ajuda-passos b { font-weight: var(--weight-semibold); }
-.ajuda-sobre { color: var(--muted-foreground); font-size: var(--text-sm); display: flex; flex-direction: column; gap: 2px; }
-.ajuda-sobre b { color: var(--foreground); }
-.ajuda-sobre a { color: inherit; }
+.help-menu { min-width: 248px; gap: 2px; padding: 6px; }
+.help-menu .menu-item { width: 100%; }
+.help-about { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 10px 10px 6px; border-top: 1px solid var(--border-soft); color: var(--muted-foreground); font-size: var(--text-sm); }
+.help-about b { color: var(--foreground); font-weight: var(--weight-semibold); }
+.help-about a { color: inherit; }
+.help-about a:hover { color: var(--foreground); }
 
 /* Signature at the end of the page: only on documentation sites, such as the Grin site. Tools use the help panel.
    Last element of the page content; with little content it sits at the bottom of the window. Never fixed or sticky. */
@@ -3175,7 +3172,6 @@ li { margin: 3px 0; }
 .app-main { min-height: 100vh; overflow-x: clip; } /* a entrada da direita (#app.entra) não abre rolagem lateral */
 .app-main > #app { width: 100%; flex: 1 0 auto; } /* em coluna flex, margin auto encolheria o conteúdo */
 /* tela inicial (Empresas sem empresas): padrão Tela inicial do Grin, com o mesmo cabeçalho e as mesmas margens das outras telas */
-.start-screen .cab { margin-bottom: 0; }
 /* escolha do método (Empresas vazia e Nova análise): tela de escolha com .action-card, não estado vazio (Grin › Estado vazio) */
 .escolha-metodo { display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
 .escolha-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 12px; }
@@ -3875,7 +3871,7 @@ tr.r-falha td { background: var(--crit-bg); }
 ::view-transition-old(conteudo) { animation: sai-esq 450ms cubic-bezier(.4, 0, .2, 1) both; }
 ::view-transition-new(conteudo) { animation: entra-dir 450ms cubic-bezier(.4, 0, .2, 1) both; }
 /* o cabeçalho da tela não desliza: quando é o mesmo (Empresas → métodos), fica parado; quando muda, só se funde no lugar */
-#app > :is(.cab, .ws-cab):first-child, #app > .start-screen-body > .cab:first-child { view-transition-name: cabecalho; }
+#app > :is(.cab, .ws-cab):first-child { view-transition-name: cabecalho; }
 ::view-transition-group(cabecalho) { animation-duration: 450ms; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
 ::view-transition-old(cabecalho), ::view-transition-new(cabecalho) { animation-duration: 450ms; height: 100%; }
 /* janelinhas presas a um botão: entram e saem com um leve deslize */
@@ -3939,6 +3935,7 @@ details[open]::details-content { block-size: auto; }
 <input type="file" id="arq-lista" accept=".xls,.xlsx,.csv,.tsv,.txt,.html,.htm,.parquet" hidden>
 <dialog id="dlg" class="dialog" aria-labelledby="dlg-tit"><div class="dialog-header" id="dlg-cab"><h2 id="dlg-tit"></h2><button type="button" class="btn icon ghost xs" data-acao="dlg-fechar" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div><div id="dlg-corpo" class="dialog-body"></div><div id="dlg-acoes" class="dialog-footer"></div></dialog>
 <div class="popover appearance" id="aparencia" data-appearance></div>
+<div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda"></div>
 <script id="parquet">
 /* Leitor de Parquet embutido, para ler a base de empresas sem internet.
    hyparquet 1.31.5 e hyparquet-compressors 1.1.2: Copyright (c) Hyperparam. fzstd 0.1.1: Copyright (c) 2020 Arjun Barrett.
@@ -3967,7 +3964,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.24.0';
+const VERSAO_APP = '4.25.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6343,7 +6340,6 @@ function paisDaTela() { PAIS = CONFIG.paises[UI.rota.tela === 'analise' && UI.at
 function render(rolarTopo = false) {
   paisDaTela();
   const t = TELAS[UI.rota.tela], app = $('#app');
-  app.classList.toggle('start-screen', UI.rota.tela === 'empresas' && !S.empresas.length);
   fecharPop(); Grin.hideTip();
   app.innerHTML = t.render(UI.rota);
   // trocar de tela entra com uma transição curta; redesenhar a mesma tela não repete
@@ -6387,7 +6383,7 @@ function renderNav() {
     <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>` : ''}
     <a class="lat-item nav-item small" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
     <a class="lat-item nav-item small" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>
-    <a class="lat-item nav-item small" href="#/ajuda"${cur(t === 'ajuda')}>${ico('ajuda')}<span class="rot label">Ajuda</span></a>
+    <button type="button" class="lat-item nav-item small" data-popover="painel-ajuda" aria-expanded="false">${ico('ajuda')}<span class="rot label">Ajuda</span></button>
     <button type="button" class="lat-item nav-item small" data-theme-toggle>${ico(escuro ? 'sol' : 'lua')}<span class="rot label">${escuro ? 'Tema claro' : 'Tema escuro'}</span></button>
     <button type="button" class="lat-item nav-item small" data-popover="aparencia" aria-expanded="false">${ico('ajustes')}<span class="rot label">Aparência</span></button>`);
 }
@@ -6871,7 +6867,8 @@ function escolhaMetodo(prefixo, acao = 'escolher-modo') {
   // o país escolhido fica num cartão com o mapa pequeno e o botão de voltar aos países; o título e os métodos vêm embaixo
   return `<div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[f].nome}</b></div><button type="button" class="btn" data-acao="outro-pais">${ico('voltar')}Trocar país</button></div>
     <div class="escolha-topo topo-metodo"><h2>${tit('escolha o método')}</h2></div>
-    <div class="comecos comecos-met action-cards">${cartoes}</div>`;
+    <div class="comecos comecos-met action-cards">${cartoes}</div>
+    ${EMPRESAS_MODELO[f] ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo" data-p="${f}">Ver empresa modelo: ${esc(EMPRESAS_MODELO[f].dados.nome)}</button></p>` : ''}`;
 }
 // método escolhido: a análise abre do topo; sem dados do Personalizado, o cursor vai ao percentual, senão ao nome
 // trocar de país apaga o que só vale no outro (estado, cidade, CNPJ ou RFC, enquadramento, dados da Receita Federal, câmbio)
@@ -7951,7 +7948,6 @@ TELAS.analise = {
 };
 acoes({
   'nova': () => novaAnalise(),
-  'nova-modo': async b => { const p = UI.filtroPais; await novaAnalise(); UI.filtroPais = p; if (UI.atual.dados.modo === '') abrirComMetodo(b.dataset.v); },
   'escolher-pais': b => { if (UI.filtroPais === b.dataset.p) return; const p = b.dataset.p; trocarSuave(() => { UI.filtroPais = p; renderAqui(); const c = $('.comecos-met .comeco'); if (c) c.focus({ preventScroll: true }); }); },
   'outro-pais': () => trocarSuave(() => { UI.filtroPais = ''; renderAqui(); const c = $('.pais-lista .pais-op'); if (c) c.focus({ preventScroll: true }); }),
   'voltar-metodo': () => trocarSuave(() => { UI.filtroPais = paisDe(UI.atual.dados); UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; history.replaceState(null, '', '#/analise/' + encodeURIComponent(UI.atual.id)); UI.rota = lerRota(); render(true); }),
@@ -8444,9 +8440,10 @@ function telaEmpresas() {
   const n = S.empresas.length;
   const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : ''}</div>
     <div class="acoes">${n ? `<button type="button" class="btn" data-acao="exp-xlsx">${ico('baixar')}Baixar Excel</button>` : ''}${n ? `<a class="btn" href="#/listas/nova">${ico('tabela')}Analisar uma lista</a><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button>` : ''}${btnIco('mais-v', 'Mais opções', 'data-acao="menu-empresas" aria-haspopup="menu" aria-expanded="false"')}</div></div>`;
-  // sem empresas: tela inicial do Grin (.start-screen), com o cabeçalho das outras telas; com empresas, a lista
-  if (!n) return `<div class="start-screen-body">${cab}<div class="escolha-metodo">${escolhaMetodo('Nova análise: ', 'nova-modo')}
-    ${EMPRESAS_MODELO[UI.filtroPais || 'BR'] ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo">Ver empresa modelo${UI.filtroPais ? ': ' + esc(EMPRESAS_MODELO[UI.filtroPais].dados.nome) : ''}</button></p>` : ''}</div></div>`;
+  // sem empresas: estado vazio, como em Listas; a escolha do país e do método fica em Nova análise
+  if (!n) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Nenhuma empresa ainda</h2><p>Cada empresa é uma análise: a receita líquida e o investimento em TI estimados com os dados dela.</p>
+    <ol class="passos-vazio"><li><b>1. Escolher o país e o método</b>No mapa ou na lista; cada país tem os seus métodos.</li><li><b>2. Preencher os dados</b>A identificação fiscal busca o que existir; o resto é digitado, com a origem.</li><li><b>3. Ver o resultado</b>Receita e investimento em TI, com faixa provável e confiança.</li></ol>
+    <div class="acoes"><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button><button type="button" class="btn" data-acao="modelo" data-p="BR">${ico('lampada')}Ver empresa modelo</button></div></div>`;
   const f = UI.filtro, setores = [...new Set(S.empresas.map(e => e.dados.setor).filter(Boolean))];
   return cab + lembreteBackup() + `<div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-filtro="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>
@@ -10551,21 +10548,6 @@ function glIrPara(id) {
   el.classList.remove('destaque'); void el.offsetWidth; el.classList.add('destaque');
   el.addEventListener('animationend', () => el.classList.remove('destaque'), { once: true });
 }
-/* ===================== AJUDA: como funciona, o tour e a versão (uma tela, como as outras) ===================== */
-TELAS.ajuda = {
-  titulo: 'Ajuda',
-  render: () => `<div class="cab page-title-row"><div class="cab-txt"><h1>Ajuda</h1><p class="sub page-description">Como o Vezen funciona, do país ao resultado.</p></div>
-    <div class="acoes"><button type="button" class="btn primary" data-acao="tour">${ico('mapa')}Fazer o tour guiado</button></div></div>
-  <section class="card ajuda-card"><h2>Como funciona</h2><ol class="ajuda-passos">
-    <li><b>País.</b> Em Nova análise, o país da empresa, no mapa ou na lista. Ele define os métodos, a moeda, as regiões e a busca pela identificação fiscal.</li>
-    <li><b>Método.</b> O Vezen do país, o CR1 e o FGV (só no Brasil) ou o Personalizado, com percentuais próprios. As fórmulas estão em Métodos.</li>
-    <li><b>Dados.</b> A identificação fiscal busca o que existir (Brasil, Chile e Colômbia); o resto é digitado. Cada número leva a origem, e o campo vazio pede o motivo.</li>
-    <li><b>Resultado.</b> Receita líquida e investimento em TI do ano, com faixa provável e confiança. Como aumentar a confiança mostra os dados que mais ajudariam.</li>
-    <li><b>Listas.</b> Uma planilha inteira de uma vez: cada linha vira uma estimativa, e qualquer uma abre como análise.</li>
-    <li><b>Dados guardados.</b> Tudo fica só neste navegador. Exportar baixa o Excel e o backup, que traz as análises de volta se o navegador for limpo.</li></ol></section>
-  <section class="card ajuda-card"><h2>Sobre</h2><div class="ajuda-sobre"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 2.55</a></span></div></section>`
-};
-
 TELAS.glossario = {
   titulo: 'Glossário',
   render: () => telaGlossario(),
@@ -10710,7 +10692,7 @@ const TOUR = [
   { titulo: 'Resultado detalhado', texto: 'Cada seção explica uma parte do cálculo.', alvo: ['#app .indice-lado', '#app .res-corpo > section'] },
   { titulo: 'Listas', texto: 'Várias empresas de uma vez, a partir de uma planilha.', alvo: ['#nav a[href="#/listas"]'] },
   { titulo: 'Métodos e glossário', texto: 'Fórmulas, fontes e siglas, no rodapé da barra lateral, junto da Ajuda.', alvo: ['#lat-pe a[href="#/metodos"]'] },
-  { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também explica o caminho e mostra a versão.', alvo: ['#lat-pe a[href="#/ajuda"]'] }
+  { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também mostra a versão.', alvo: ['#lat-pe [data-popover="painel-ajuda"]'] }
 ];
 // a busca pelo CNPJ terminou, com ou sem dados: a mensagem abaixo do campo já não é a de espera
 const buscaCnpjTerminou = () => !!UI.cnpjMsg && !UI.cnpjMsg.startsWith('Consultando');
@@ -10740,7 +10722,7 @@ acoes({ 'tour': () => abrirTour(0) });
 /* ===================== EVENTOS GERAIS E INÍCIO ===================== */
 // cliques: primeiro as ações com nome (data-acao), depois os botões antigos (data-ir) e por fim os da tela atual
 document.addEventListener('click', e => {
-  // no celular, o sidebar.js do Grin só fecha a gaveta nos itens grandes; os links pequenos do rodapé (Métodos, Glossário, Ajuda) trocam de tela e também fecham
+  // no celular, o sidebar.js do Grin só fecha a gaveta nos itens grandes; os links pequenos do rodapé (Métodos, Glossário) trocam de tela e também fecham
   if (e.target.closest('#lat-pe a.nav-item[href]') && document.body.classList.contains('sidebar-open')) setTimeout(() => { const m = $('.sidebar-menu-button'); if (m && document.body.classList.contains('sidebar-open')) m.click(); }, 0);
   if (popAtual && !e.target.closest('#pop') && !e.target.closest('[aria-controls="pop"]')) fecharPop();
   const b = e.target.closest('[data-acao]');
@@ -10795,6 +10777,8 @@ window.addEventListener('resize', () => {
 window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
+// painel Ajuda do Grin: só o tour e, no fim, a versão
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 2.55</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 

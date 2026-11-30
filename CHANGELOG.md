@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.25.0] - 2026-11-29
+
+### Alterado
+- **Ajuda volta a ser a janelinha da barra lateral**, só com o Tour guiado e a versão. Sai a tela Ajuda da 4.24.0.
+- **Empresas sem empresas é um estado vazio, como Listas.** Diz o que é uma análise, os três passos e oferece Nova análise e Ver empresa modelo; a escolha do país e do método fica só em Nova análise, e as duas telas deixam de parecer iguais. A empresa modelo de cada país fica embaixo dos métodos do país, em Nova análise.
+
 ## [4.24.0] - 2026-11-29
 
 ### Alterado
