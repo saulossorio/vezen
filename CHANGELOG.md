@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.28.0] - 2026-12-01
+
+### Adicionado
+- **Apagar dados, na barra lateral.** Aparece abaixo de Exportar quando há empresas ou listas guardadas. Abre uma confirmação que diz o que sai (empresas, listas, parâmetros e dados do Personalizado), avisa se há alterações sem backup e oferece Cancelar, Exportar backup e Apagar dados. Depois de apagar, o navegador fica sem os dados do Vezen e a tela volta para Empresas. Tema, aparência e o aviso do tour ficam.
+
 ## [4.27.0] - 2026-12-01
 
 ### Adicionado

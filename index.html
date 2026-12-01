@@ -4007,7 +4007,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.27.0';
+const VERSAO_APP = '4.28.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6423,7 +6423,8 @@ function renderNav() {
   const escuro = document.documentElement.dataset.tema === 'escuro', b = S.ultimoBackup, d = diasDesde(b);
   const pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b), atencao = S.empresas.length && (!b || d > 7 || pend);
   poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Nenhum backup exportado ainda'}</div>
-    <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>` : ''}
+    <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>
+    <button type="button" class="lat-item nav-item small" data-acao="apagar-dados">${ico('lixo')}<span class="rot label">Apagar dados</span></button>` : ''}
     <a class="lat-item nav-item small" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
     <a class="lat-item nav-item small" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>
     <button type="button" class="lat-item nav-item small" data-popover="painel-ajuda" aria-expanded="false">${ico('ajuda')}<span class="rot label">Ajuda</span></button>
@@ -8579,6 +8580,22 @@ function exportarExcel(ids) {
   return baixarExcel('vezen-empresas-' + dataArq() + '.xlsx', [{ nome: 'Empresas', colunas: t.colunas, linhas: t.linhas }, abaDadosMotivos(ids)]);
 }
 // o menu de exportar: Excel para ler e compartilhar, e o arquivo técnico para restaurar o Vezen
+// apaga do navegador tudo o que o Vezen guarda (empresas, listas, parâmetros e dados do Personalizado), depois de confirmar.
+// Tema, aparência e o aviso do tour ficam: são preferências, não dados.
+async function apagarDados() {
+  const nE = S.empresas.length, nL = S.listas.length, b = S.ultimoBackup, pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b);
+  const itens = [nE ? plural(nE, 'empresa', 'empresas') : '', nL ? plural(nL, 'lista', 'listas') : ''].filter(Boolean).join(' e ');
+  const resp = await perguntar(`<h2>Apagar os dados deste navegador?</h2><p>Saem ${itens || 'as análises'}, os parâmetros e os dados do Personalizado. Não dá para desfazer.</p><p>${pend ? 'Há alterações sem backup. Exporte um backup antes para guardar uma cópia.' : 'O último backup tem tudo o que está aqui.'}</p>`,
+    [['Cancelar', null], ['Exportar backup', 'backup'], ['Apagar dados', 'apagar', 'danger']]);
+  if (resp === 'backup') return exportarBackup();
+  if (resp !== 'apagar') return;
+  Object.assign(S, novoEstado());
+  UI.atual = null; UI.sujo = false; UI.par = null; UI.parErros = {}; UI.sel.clear(); UI.baseNova = null; UI.formMinha = null; UI.formDireta = null;
+  try { localStorage.removeItem(CHAVE); localStorage.removeItem(CHAVE + '.ilegivel'); } catch (e) { /* sem armazenamento: só a sessão é limpa */ }
+  leituraFalhou = false; salvar(false);
+  if (location.hash !== '#/empresas') location.hash = '#/empresas'; else render(true);
+  toast('Dados apagados deste navegador');
+}
 function abrirMenuExportar(btn) {
   abrirPop(btn, `<button type="button" class="mi menu-item" role="menuitem" data-acao="exp-xlsx">${ico('tabela')}<span><b>Excel (.xlsx)</b><small>Para abrir, ler e compartilhar</small></span></button>
     <button type="button" class="mi menu-item" role="menuitem" data-acao="exp-json">${ico('baixar')}<span><b>Backup para restaurar (.json)</b><small>Arquivo técnico, para voltar ao Vezen depois</small></span></button>`, { rotulo: 'Exportar' });
@@ -8636,6 +8653,7 @@ acoes({
   'del-emp': b => excluirEmpresa(b.dataset.id),
   'comparar': () => navegar('#/empresas/comparar'),
   'exp-json': () => exportarBackup(),
+  'apagar-dados': () => apagarDados(),
   'exp-csv': () => exportarCSV(),
   'exp-csv-sel': () => exportarCSV(UI.sel),
   'exp-xlsx': () => exportarExcel(),

@@ -150,6 +150,20 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('celular: navegar fecha o menu', !(await p.evaluate(() => document.getElementById('lateral').classList.contains('open'))) && (await p.evaluate(() => location.hash)) === '#/listas');
   for (const h of ['#/listas', '#/empresas', '#/empresas/comparar']) { await ir(h); check('celular sem rolagem lateral: ' + h, await p.evaluate(() => document.documentElement.scrollWidth) <= 375, String(await p.evaluate(() => document.documentElement.scrollWidth))); }
 
+  // 7. apagar dados: pede confirmação; Cancelar não apaga, Apagar dados limpa empresas e listas e guarda o tema
+  await p.setViewportSize({ width: 1280, height: 800 }); await ir('#/empresas');
+  const nAntes = await p.evaluate(() => S.empresas.length + S.listas.length);
+  await p.click('#lat-pe [data-acao=apagar-dados]'); await p.waitForTimeout(250);
+  check('apagar dados abre confirmação', await p.locator('#dlg[open]').count() === 1 && /Apagar os dados/.test(await txt(p, '#dlg')));
+  await p.click('#dlg-acoes button:has-text("Cancelar")'); await p.waitForTimeout(250);
+  check('cancelar não apaga', (await p.evaluate(() => S.empresas.length + S.listas.length)) === nAntes && nAntes > 0);
+  await p.click('#lat-pe [data-acao=apagar-dados]'); await p.waitForTimeout(250);
+  await p.click('#dlg-acoes button:has-text("Apagar dados")'); await p.waitForTimeout(400);
+  check('apagar dados limpa empresas e listas', (await p.evaluate(() => S.empresas.length + S.listas.length)) === 0 && (await p.evaluate(() => JSON.parse(localStorage.getItem(CHAVE)).empresas.length)) === 0);
+  check('sem dados, o item Apagar dados some', await p.locator('#lat-pe [data-acao=apagar-dados]').count() === 0);
+  await p.reload(); await p.waitForTimeout(300);
+  check('apagado continua apagado depois de recarregar', (await p.evaluate(() => S.empresas.length)) === 0);
+
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));
   console.log('FALHAS (' + falhas.length + '):\n  ' + falhas.join('\n  '));
   console.log('Erros JS:', erros.length ? erros : 'nenhum');
