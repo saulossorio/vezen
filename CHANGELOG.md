@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.26.0] - 2026-12-01
+
+### Alterado
+- **Grin 3.0, a mesma versão do Laika.** Densidade compacta como padrão: controles de 32 px e texto de 14 px. A confortável continua no painel Aparência. Títulos das telas com 24 px.
+- **Cabeçalho da análise parado.** O título e os botões ficam na primeira linha, e os dados da empresa (setor, lugar, identificação fiscal) numa linha só embaixo, na largura toda. Preencher o CNPJ, buscar os dados ou mudar o nome não move os botões nem o resto da tela. Nome longo e segmento longo terminam em reticências.
+- **Sai "Não salva".** O cabeçalho e o rodapé do formulário não mostram mais o estado de uma análise sem gravar; o botão Salvar já indica se há o que salvar. Depois de salvar, a linha de dados mostra "Salva em" com a data.
+
 ## [4.25.0] - 2026-11-29
 
 ### Alterado

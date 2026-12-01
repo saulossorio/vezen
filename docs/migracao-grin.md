@@ -1,6 +1,6 @@
 # Migração para o Grin
 
-O Vezen usa o Grin 2.55, copiado da release https://github.com/saulossorio/grin/releases/tag/v2.55. Este documento registra o que havia antes, a classe do Grin que substitui cada parte, o que continua próprio do Vezen e as decisões tomadas na migração.
+O Vezen usa o Grin 3.0, copiado da release https://github.com/saulossorio/grin/releases/tag/v3.0. Este documento registra o que havia antes, a classe do Grin que substitui cada parte, o que continua próprio do Vezen e as decisões tomadas na migração.
 
 ## Como o Grin entra no arquivo
 
@@ -8,8 +8,8 @@ O Vezen é um único `index.html` que funciona sem internet. Por isso o Grin ent
 
 | Bloco | Origem |
 |---|---|
-| `<style id="grin">` | `dist/grin.inline.css` da v2.55, com Geist e Geist Mono embutidas |
-| `<script id="grin-js" defer>` | `dist/grin.js` da v2.55 |
+| `<style id="grin">` | `dist/grin.inline.css` da v3.0, com Geist e Geist Mono embutidas |
+| `<script id="grin-js" defer>` | `dist/grin.js` da v3.0 |
 | Comentário antes dos dois blocos | Versão, link da release e o texto da licença SIL Open Font License 1.1 das fontes |
 
 Para atualizar, leia o CHANGELOG do Grin entre as versões, substitua os dois blocos e o número da versão no comentário e confira as telas.
@@ -172,4 +172,4 @@ Todas as propostas abaixo entraram no Grin 2.20. Os dois ajustes que o Vezen faz
 
 ## Partes obrigatórias do Grin
 
-Desde a versão 4.1.0 o Vezen tem as partes que o Grin exige em toda ferramenta. O logo leva a versão na `.tag`. O botão de recolher e o drawer do celular são os do `sidebar.js` do Grin (desde a 4.3.0). O botão de tema é o `data-theme-toggle` do Grin e mostra sol e lua, e o painel Aparência (`data-appearance`) fica logo abaixo dele. Desde a 4.8.0 (Grin 2.55), a assinatura fica no bloco Sobre do painel Ajuda (`.help-about`), aberto pelo botão Ajuda do pé da barra lateral, junto com o Tour guiado; saiu o `.app-footer` do fim de Empresas, Métodos e Glossário. O tema escolhido no painel Aparência passa pelo Grin, e o Vezen acompanha pelo evento `grin:theme`, guardando a escolha em `vezen.tema`.
+Desde a versão 4.1.0 o Vezen tem as partes que o Grin exige em toda ferramenta. O logo leva a versão na `.tag`. O botão de recolher e o drawer do celular são os do `sidebar.js` do Grin (desde a 4.3.0). O botão de tema é o `data-theme-toggle` do Grin e mostra sol e lua, e o painel Aparência (`data-appearance`) fica logo abaixo dele. Desde a 4.8.0 (Grin 3.0), a assinatura fica no bloco Sobre do painel Ajuda (`.help-about`), aberto pelo botão Ajuda do pé da barra lateral, junto com o Tour guiado; saiu o `.app-footer` do fim de Empresas, Métodos e Glossário. O tema escolhido no painel Aparência passa pelo Grin, e o Vezen acompanha pelo evento `grin:theme`, guardando a escolha em `vezen.tema`.
