@@ -230,7 +230,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await p2.reload(); await p2.waitForTimeout(400);
   check('migração: calibrada → CR1', /CR1/.test(await txt(p2, '#app table tbody')), await txt(p2, '#app table tbody'));
   await ir(p2, '#/metodos');
-  check('migração: Personalizado vazio', /Nenhum dado ainda/.test(await txt(p2, '#pers-dados')));
+  check('migração: Personalizado vazio', /Sem dados cadastrados/.test(await txt(p2, '#pers-dados')));
 
   // campos por natureza: cada um só aparece quando muda o resultado
   const entra = (dados, cs) => p2.evaluate(([x, c]) => { const d = Object.assign(dadosVazios(), x); return c.filter(k => entraNaConta(d, k)).join(); }, [dados, cs]);

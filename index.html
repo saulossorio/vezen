@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.2, copiado de https://github.com/saulossorio/grin/releases/tag/v3.2 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.3, copiado de https://github.com/saulossorio/grin/releases/tag/v3.3 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.2 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.3 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -2043,11 +2043,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.2 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.3 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.2';
+Grin.version = '3.3';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3043,8 +3043,8 @@ function startTour(steps, { onEnd } = {}) {
   function nudge() {
     card.classList.remove('nudge'); void card.offsetWidth; card.classList.add('nudge');
     const a = steps[T.i].action || '';
-    message(waiting() ? `Para continuar, faça o que o quadro pede na área destacada: ${a.charAt(0).toLowerCase() + a.slice(1)}.`
-      : 'Durante o tour, use Próximo e Voltar para navegar. Para explorar a tela livremente, pule o tour.');
+    message(waiting() ? `O passo continua depois da ação na área destacada: ${a.charAt(0).toLowerCase() + a.slice(1)}.`
+      : 'Durante o tour, Próximo e Voltar levam de um passo a outro. Pular o tour libera a tela.');
   }
 
   function place() {
@@ -4038,7 +4038,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.30.0';
+const VERSAO_APP = '4.31.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6284,7 +6284,7 @@ function calcModo(d, modo) {
   const [Pm, o] = contexto(modo, d), r = calcular(d, Pm, o), cal = calDoModo(modo), ufs = cal ? Object.keys(cal.ufs || {}) : [];
   r.modoCalc = modo; r.Pm = Pm;
   if (modo === 'base' && d.escopo === 'capex' && !r.vazio) soCapex(r, Pm);
-  if (!r.vazio && !ehVezen(modo) && d.uf && ufs.length && !cal.ufs[d.uf]) r.avisos.push(`O ${nomeModo(modo)} não tem empresas de ${d.uf}: sem ajuste por lugar. Compare com o ${vezenPais()}.`);
+  if (!r.vazio && !ehVezen(modo) && d.uf && ufs.length && !cal.ufs[d.uf]) r.avisos.push(`O ${nomeModo(modo)} não tem empresas de ${d.uf}: sem ajuste por lugar. O ${vezenPais()} serve de comparação.`);
   return r;
 }
 // o CR em uso é uma tabela de percentuais (CR1) e a análise usa esse método
@@ -6305,7 +6305,7 @@ function soCapex(r, Pm) {
 function calc(d) { return comPais(paisDe(d), () => calcPais(d)); }
 function calcPais(d) {
   const r = calcModo(d, modoDe(d)), m = modoPedido(d);
-  if (m !== r.modoCalc && !r.vazio) r.avisos.push(m === 'propria' ? 'O Personalizado ainda não tem dados suficientes: esta estimativa usa o ' + vezenPais() + '. Informe empresas ou percentuais em Métodos.' : 'O ' + nomeModo('padrao') + ' não está disponível: esta estimativa usa o ' + vezenPais() + '.');
+  if (m !== r.modoCalc && !r.vazio) r.avisos.push(m === 'propria' ? 'O Personalizado ainda não tem dados suficientes: esta estimativa usa o ' + vezenPais() + '. Empresas ou percentuais são informados em Métodos.' : 'O ' + nomeModo('padrao') + ' não está disponível: esta estimativa usa o ' + vezenPais() + '.');
   return r;
 }
 const ufsTexto = cb => { const u = Object.keys(cb.ufs || {}); return cb.publica ? '' : u.length === 1 ? ' de ' + u[0] : u.length ? ' de ' + u.length + ' estados' : ''; };
@@ -8488,7 +8488,7 @@ function empresasFiltradas() {
 function listaEmpresasHtml() {
   const L = empresasFiltradas(), n = UI.sel.size, todas = L.length && L.every(x => UI.sel.has(x.e.id));
   const barraSel = n ? `<div class="bulk-bar" role="toolbar" aria-label="Ações para as empresas marcadas"><span class="bulk-bar-count">${plural(n, 'selecionada', 'selecionadas')}</span><span class="divider-v"></span>
-    <button type="button" class="btn xs" data-acao="comparar" ${n < 2 || n > 4 ? 'disabled' : ''} data-tooltip="Compare de 2 a 4 empresas">${ico('colunas')}Comparar</button>
+    <button type="button" class="btn xs" data-acao="comparar" ${n < 2 || n > 4 ? 'disabled' : ''} data-tooltip="Comparação de 2 a 4 empresas">${ico('colunas')}Comparar</button>
     <button type="button" class="btn xs" data-acao="exp-xlsx-sel">${ico('baixar')}Baixar Excel</button>
     <button type="button" class="btn xs danger" data-acao="excluir-sel">${ico('lixo')}Excluir</button>
     <button type="button" class="link-btn link" data-acao="limpar-sel">Limpar seleção</button></div>` : '';
@@ -9877,7 +9877,7 @@ function persDados() {
   if (UI.formMinha) h += formMinha();
   if (UI.formDireta) h += formDireta();
   const todasSalvas = cm.ti ? cm.ti.nExtrasTodas || 0 : 0;
-  if (!c.total && !direta) return h + (UI.formMinha || UI.formDireta ? '' : `<div class="vazio-cal"><h3>Nenhum dado ainda</h3><p>Com receita líquida e funcionários de ${Math.ceil(C.minEmpresas / 2)} empresas ou mais, a receita passa a ser estimada pelas empresas cadastradas. Com receita e gasto de TI real de ${nf(C.minEmpresas, 0)} ou mais, o gasto de TI passa a usar os percentuais calculados. Os percentuais também podem ser informados direto.</p></div>`);
+  if (!c.total && !direta) return h + (UI.formMinha || UI.formDireta ? '' : `<div class="vazio-cal"><h3>Sem dados cadastrados</h3><p>Com receita líquida e funcionários de ${Math.ceil(C.minEmpresas / 2)} empresas ou mais, a receita passa a ser estimada pelas empresas cadastradas. Com receita e gasto de TI real de ${nf(C.minEmpresas, 0)} ou mais, o gasto de TI passa a usar os percentuais calculados. Os percentuais também podem ser informados direto.</p></div>`);
   h += `<p class="cal-uso">${ico(usavel(cm) ? 'check' : 'alerta')}<span>${usavel(cm) ? 'Em uso' : 'Ainda sem efeito'}: ${direta ? 'percentuais informados' + (c.total ? ` e ${plural(c.total, 'empresa', 'empresas')} (${descMinha()}) para a receita` : '') : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})${ufsTexto(cm)}`}.</span></p>`;
   h += tabelasCalibracao(cm, true);
   if (L.length) h += tabelaMinhas(cm);
@@ -10575,7 +10575,7 @@ const GLOSSARIO = [
     d: 'Troca automática de documentos, como pedidos e notas fiscais, entre sistemas de empresas diferentes.',
     u: 'Serve para evitar digitação entre fornecedores e clientes.' },
   { id: 'open-finance', t: 'Open Finance', c: 'ti', ci: true,
-    d: 'Sistema que permite ao cliente compartilhar seus dados entre bancos e outras empresas financeiras, com autorização.',
+    d: 'Sistema que permite ao cliente compartilhar os próprios dados entre bancos e outras empresas financeiras, com autorização.',
     u: 'Gera integrações entre bancos e outras empresas por API.' },
   { id: 'sdwan', t: 'SD-WAN', n: 'Software-Defined Wide Area Network', c: 'ti',
     d: 'Rede que liga as unidades da empresa pela internet, controlada por software.',
@@ -10931,7 +10931,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.2</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.3</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 

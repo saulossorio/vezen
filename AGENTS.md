@@ -25,7 +25,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/vezen/. O site é
 
 | Bloco | O que tem |
 |---|---|
-| `<style id="grin">` e `<script id="grin-js">` | O design system Grin 3.2, copiado de `dist/grin.inline.css` e `dist/grin.js` da release v3.2, com as fontes Geist e Geist Mono embutidas e a licença OFL no comentário acima. Não edite: para mudar de versão, rode `node tools/atualizar-grin.cjs X.Y` (veja “Grin”, abaixo) |
+| `<style id="grin">` e `<script id="grin-js">` | O design system Grin 3.3, copiado de `dist/grin.inline.css` e `dist/grin.js` da release v3.3, com as fontes Geist e Geist Mono embutidas e a licença OFL no comentário acima. Não edite: para mudar de versão, rode `node tools/atualizar-grin.cjs X.Y` (veja “Grin”, abaixo) |
 | `<script id="tema">` | Aplica o tema claro ou escuro antes de a página aparecer (`data-tema` para o Vezen e `data-theme` para o Grin) |
 | `<style id="estilo">` | O CSS próprio do Vezen, só com tokens do Grin. Começa pelos poucos tokens do Vezen no `:root`. Depois vêm base, casca, controles e cada tela. A tabela de equivalências está em `docs/migracao-grin.md` |
 | Símbolos SVG e casca | Ícones próprios (`<symbol id="i-...">`, só os conceitos que o Grin não tem; os outros entram por `ICO_GRIN`, no bloco `ui-base`), a casca `.app` do Grin com a barra lateral (`.sidebar`, conteúdo desenhado em `#nav` e `#lat-pe`), `<main id="app">`, diálogo e aviso rápido |
@@ -79,6 +79,7 @@ Para achar algo, busque pelo nome: `calcular`, `receitaEmpresa`, `calibrarBase`,
 
 ## Regras que não podem quebrar
 
+- **Tom dos textos (regra dura, pedido do dono do produto).** Todo texto da tela é impessoal e de documento: diz o que a coisa é, o que falta ou o que acontece. Proibido falar com a pessoa ("você", "seu", "sua", "seus dados"), dar ordem ("Confira", "Informe", "Preencha", "Use", "Clique", "Exporte", "Arraste"...), tom de conversa ("ainda", "dá para", "se quiser", "se não achar") e exclamação. Formas certas: "Falta a receita líquida", "Os valores podem ser corrigidos", "A ação não pode ser desfeita", "Sem empresas analisadas". Botões e itens de menu usam o infinitivo ("Exportar backup"). Exceções: o quadro de ação do tour (`acao`, o gesto do exercício) e o texto enviado à IA. `node tools/checar-tom.cjs` confere o arquivo inteiro e falha com qualquer texto fora da regra; rode-o depois de **qualquer** texto novo ou editado, e não publique com ele falhando. Não afrouxe o verificador para fazer um texto passar: reescreva o texto.
 - **Um arquivo só.** Nada de CDN, pacote ou arquivo externo no `index.html`. A internet só é usada para a BrasilAPI (CNPJ e câmbio), quando quem usa pede.
 - **O site depende do `index.html` na raiz.** Não mova nem renomeie esse arquivo, e não apague o `.nojekyll`.
 - **O motor não mexe na tela.** Nada de `document` ou `window` dentro de `<script id="motor">`, porque os testes rodam o motor no Node.
@@ -98,7 +99,7 @@ Para achar algo, busque pelo nome: `calcular`, `receitaEmpresa`, `calibrarBase`,
 
 ## Desenho da interface
 
-- **Design system.** O Vezen usa o Grin 3.2 (https://saulossorio.github.io/grin/): fontes Geist e Geist Mono, verde `#8dc63f` como marca, tokens semânticos e componentes com o markup e os atributos ARIA da documentação do Grin. Componente novo: procure primeiro o equivalente no Grin. O que é só do Vezen (régua, caminhos, fórmulas) fica no `<style id="estilo">` com tokens do Grin. Detalhes e decisões em `docs/migracao-grin.md`.
+- **Design system.** O Vezen usa o Grin 3.3 (https://saulossorio.github.io/grin/): fontes Geist e Geist Mono, verde `#8dc63f` como marca, tokens semânticos e componentes com o markup e os atributos ARIA da documentação do Grin. Componente novo: procure primeiro o equivalente no Grin. O que é só do Vezen (régua, caminhos, fórmulas) fica no `<style id="estilo">` com tokens do Grin. Detalhes e decisões em `docs/migracao-grin.md`.
 - **Cores.** Use só os tokens semânticos do Grin (`--foreground`, `--muted-foreground`, `--border`, `--primary`, `--brand-fg`, `--crit-fg`, `--chart-1`...), nunca uma cor fixa no CSS ou no HTML gerado. Os quatro temas precisam funcionar: claro e escuro, cada um com e sem alto contraste.
 - **Classes antigas.** Várias classes do Vezen ficam ao lado das do Grin porque o JavaScript ou os testes as procuram (`lat-nova`, `sem-dado`, `modo-op`, `gl-item`...). Não as remova sem mudar o código e o teste juntos.
 - **Gráficos.** As cores dos gráficos foram validadas para daltonismo: verde para médias de mercado, azul para dados reais da empresa, sempre com legenda ou rótulo. Todo gráfico traz “Ver dados em tabela”.
@@ -118,7 +119,7 @@ O Grin (https://saulossorio.github.io/grin/, repositório `saulossorio/grin`) é
 ## Testes
 
 ```sh
-npm test            # motor: casos de aceitação, ajustes por cidade, nível do método e período da receita (só Node.js)
+npm test            # tom dos textos (tools/checar-tom.cjs) e motor: casos de aceitação, ajustes por cidade, nível do método e período da receita (só Node.js)
 npm run test:tela   # tela: abre o Chrome sem janela (precisa de npm install)
 ```
 

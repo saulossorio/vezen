@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.31.0] - 2026-12-01
+
+### Alterado
+- **Grin 3.3, a mesma versão do Laika.**
+- **Regra dura de tom.** `tools/checar-tom.cjs` confere todos os textos da tela e falha com segunda pessoa, ordens, "ainda", "dá para" e exclamação; roda no começo do `npm test` e está no AGENTS.md. Os últimos textos fora da regra foram reescritos ("Sem dados cadastrados", "Empresas ou percentuais são informados em Métodos", "Comparação de 2 a 4 empresas").
+
 ## [4.30.0] - 2026-12-01
 
 ### Alterado
