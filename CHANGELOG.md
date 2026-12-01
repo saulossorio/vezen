@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.33.0] - 2026-12-01
+
+### Alterado
+- **Grin 3.4, a mesma versão do Laika.** A área de soltar a planilha em Listas segue o novo upload: formatos no título, uma linha de apoio e o botão separado.
+- **Fonte de cada valor nas letras dos métodos.** Nos métodos dos outros países, o salário de TI, o custo do empregador, a parte de equipe, a parte de investimento e os crescimentos mostram a fonte embaixo (por exemplo, US$ 10.000 = BLS, OEWS maio de 2025, média anual de US$ 120.080 ÷ 12).
+- **Tabela das letras sem quebra palavra por palavra.** A coluna do valor quebra em linhas quando o texto é longo, em vez de espremer a descrição.
+- **Um só Voltar na escolha do método.** Sai o botão Trocar país; o Voltar do cabeçalho volta ao mapa quando há país escolhido, e às empresas quando não há. O título fica a 24px do cartão do país, como nas outras telas.
+- **Estados vazios curtos.** Empresas e Listas: título, uma frase e os botões, sem os três passos.
+
 ## [4.32.0] - 2026-12-01
 
 ### Adicionado

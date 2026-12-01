@@ -120,7 +120,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('[data-acao=escolher-modo][data-v=fgv]'); await p.waitForTimeout(150);
   ok('Análise nova tem Voltar, que leva de volta à escolha do método', await p.locator('#ws-acoes [data-acao=voltar-metodo]').count() === 1);
   await p.click('#ws-acoes [data-acao=voltar-metodo]'); await p.waitForTimeout(150);
-  ok('Voltar mostra os métodos do mesmo país de novo', await p.locator('.comecos-met .comeco').count() === 4 && await p.locator('#form').count() === 0 && await p.locator('.ws-cab a[href="#/empresas"]').count() === 1);
+  ok('Voltar mostra os métodos do mesmo país de novo', await p.locator('.comecos-met .comeco').count() === 4 && await p.locator('#form').count() === 0 && await p.locator('.ws-cab [data-acao="outro-pais"]').count() === 1 && await p.locator('.pais-escolhido .btn').count() === 0);
   await p.click('[data-acao=escolher-modo][data-v=propria]'); await p.waitForTimeout(200);
   ok('Personalizado sem dados: a seção do método vem primeiro, aberta, e o resto fica bloqueado', await p.locator('#form > #sec-pers, #form > .nota-modelo + #sec-pers').count() === 1 && await p.locator('#sec-pers [data-dirl="0"][data-parte="p"]').count() === 1 && await p.locator('fieldset.bloqueado[disabled] #f-nome').count() === 1 && await p.locator('#sec-pers [data-acao=minha-importar]').count() === 1 && await p.locator('#sec-pers [data-acao=dir-cancelar]').count() === 0 && await motor(() => document.activeElement.matches('[data-dirl="0"][data-parte="p"]')));
   await p.fill('[data-dirl="0"][data-parte="p"]', '2,5'); await p.press('[data-dirl="0"][data-parte="p"]', 'Enter'); await p.waitForTimeout(250);

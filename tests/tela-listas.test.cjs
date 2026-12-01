@@ -21,7 +21,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('empresas vazia é um estado vazio, como Listas: sem países nem métodos, com Nova análise', await p.locator('#app .empty-state').count() === 1 && await p.locator('#app .pais-op, #app .comeco').count() === 0 && await p.locator('#app .empty-state [data-acao=nova]').count() === 1);
   check('empresas vazia oferece a empresa modelo', await p.locator('#app .empty-state [data-acao=modelo]').count() === 1);
   await ir('#/listas');
-  check('listas vazia explica os passos', await p.locator('.passos-vazio li').count() === 3);
+  check('listas vazia sem passos, texto curto', await p.locator('.passos-vazio').count() === 0 && /Sem listas importadas/.test(await txt(p, '.empty-state')));
   const [dlm] = await Promise.all([p.waitForEvent('download'), p.click('.vazio [data-acao=modelo-lista]')]);
   check('modelo da lista', /Empresa";"CNPJ";"Setor";"Estado";"Cidade";"Ano";"Receita líquida \(R\$\)";"Funcionários"/.test(fs.readFileSync(await dlm.path(), 'utf8')));
 
