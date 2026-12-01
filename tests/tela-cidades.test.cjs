@@ -98,7 +98,7 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   await p.fill('#fm-cidade', 'Cidade Inventada'); await p.click('[data-acao=minha-salvar]'); await p.waitForTimeout(200);
   check('cidade fora da lista: erro', /Não está na lista de municípios de SP/.test(await txt(p, '#fm-err-cidade')), await txt(p, '#fm-err-cidade'));
   await p.fill('#fm-cidade', 'campinas'); await p.selectOption('#fm-uf', ''); await p.click('[data-acao=minha-salvar]'); await p.waitForTimeout(200);
-  check('cidade sem estado: erro', /Escolha o estado da cidade/.test(await txt(p, '#fm-err-cidade')), await txt(p, '#fm-err-cidade'));
+  check('cidade sem estado: erro', /Falta o estado da cidade/.test(await txt(p, '#fm-err-cidade')), await txt(p, '#fm-err-cidade'));
   await p.selectOption('#fm-uf', 'SP'); await p.click('[data-acao=minha-salvar]'); await p.waitForTimeout(300);
   check('cidade salva com o nome oficial', /Omega.*Campinas\/SP/.test(await txt(p, '.tab-minhas tbody tr:first-child')), await txt(p, '.tab-minhas tbody tr:first-child'));
   await p.click('.tab-minhas tbody tr:first-child [data-minha-edit]'); await p.waitForTimeout(200);

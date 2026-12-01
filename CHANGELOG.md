@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.30.0] - 2026-12-01
+
+### Alterado
+- **Grin 3.2, a mesma versão do Laika.**
+- **Tom dos textos, na ferramenta inteira.** Avisos, validações, mensagens da busca pelo CNPJ, cartão do resultado, pendências, câmbio, listas e Métodos deixam de dar ordens ("Confira", "Informe", "Preencha", "Digite", "Use", "Arraste") e passam a dizer o que falta ou o que acontece, por exemplo "Falta a receita líquida", "Os valores podem ser corrigidos" e "A estimativa precisa da receita, dos funcionários ou de um gasto real". Os títulos da escolha viram "País da empresa" e "Método". O texto enviado à IA continua com instruções para a IA, e o quadro de ação do tour continua dizendo o gesto do exercício.
+
 ## [4.29.0] - 2026-12-01
 
 ### Alterado
