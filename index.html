@@ -4038,7 +4038,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.31.0';
+const VERSAO_APP = '4.32.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4536,7 +4536,7 @@ CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
     inflacao: 'Os balanços argentinos vêm ajustados pela inflação, em pesos do fim do ano: o valor vale como está publicado. Com inflação alta, um valor de outro ano muda muito ao ser levado ao ano de referência, e a receita do próprio ano é a melhor.',
     rpe: () => `${vv('r')} é a receita das vendas do IVA ÷ os empregados registrados no SIPA, por atividade, no Anuário de Estatísticas Tributárias 2024 da ARCA, levada a 2025 com +48% (inflação média de 41,9% e PIB real +4,5%, FMI). A tabela não tem corte por faixa de pessoas nem por província. Os empregados registrados não incluem os donos nem o emprego informal.`,
     porte: () => `${vv('f', 'r')}: a Argentina não publica a receita por faixa de pessoas. A ferramenta usa as proporções do Censo Económico do México, com a mesma ideia: uma empresa com até 10 pessoas vende por pessoa cerca de um quarto de uma grande.`,
-    legal: 'O Monotributo de cada CUIT é público, mas cobre pessoas físicas e empresas muito pequenas, e a ferramenta ainda não lê o padrão da ARCA: a receita não é estimada pela faixa legal da empresa.',
+    legal: 'O Monotributo de cada CUIT é público, mas cobre pessoas físicas e empresas muito pequenas, e a ferramenta não lê o padrão da ARCA: a receita não é estimada pela faixa legal da empresa.',
     encargos: 'contribuições patronais de 18% a 20,4%, obra social de 6%, seguro de acidentes e aguinaldo',
     etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa devengada (o bem ou serviço foi recebido), como no Presupuesto Abierto. Orçada, comprometida ou paga aumentam a incerteza. O pessoal de TI não aparece nessas partidas e é somado à parte.',
     gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (memoria anual, relatório 20-F na SEC, Presupuesto Abierto).',
@@ -4614,13 +4614,13 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
     inflacao: '',
     rpe: () => `${vv('r')} é a venda anual ÷ trabalhadores em tempo integral (trabalhadores ponderados pelos meses trabalhados), por rubro, nas Estatísticas de Empresas do SII, ano comercial 2025, em UF, convertida pela UF média de 2025 (CL$ 39.157). Em outros setores, a média de todos os rubros sem o financeiro, cujas vendas no SII são cerca de 21 vezes os ingressos dos bancos e somam 27% de todas as vendas. Os trabalhadores em tempo integral servem para comparar com o número de funcionários no fim do ano.`,
     porte: () => `${vv('f', 'r')}: o SII separa as empresas por faixa de vendas, não de pessoas. A ferramenta usa as proporções do Censo Económico do México: uma empresa com até 10 pessoas vende por pessoa cerca de um quarto de uma grande.`,
-    legal: 'A faixa de vendas de cada empresa é pública na nómina do SII, mas a ferramenta ainda não a lê: a receita não é estimada pela faixa legal da empresa.',
+    legal: 'A faixa de vendas de cada empresa é pública na nómina do SII, mas a ferramenta não a lê: a receita não é estimada pela faixa legal da empresa.',
     encargos: 'seguro-desemprego, seguro de acidentes, contribuição patronal da previdência e gratificação legal',
     etapa: 'E4p, órgão público: a despesa de TI do ano, na etapa devengada (o bem ou serviço foi recebido), como na DIPRES (subtítulo 29, itens 06 e 07, e serviços informáticos). Orçada, comprometida ou paga aumentam a incerteza. O pessoal de TI não aparece nessas partidas e é somado à parte.',
     gastoReal: 'E0 e E4: gasto de TI que a empresa publicou ou declarou (memoria anual, gastos de informática e comunicações dos bancos na CMF, DIPRES).',
     regional: 'As regiões da tabela têm ajuste pela renda média da ESI do INE, de todos os trabalhadores. Nas outras, vale a média nacional.',
     matriz: 'TI gerida na matriz: comum nas subsidiárias de grupos estrangeiros, cujos sistemas, rede e licenças costumam ser pagos pela matriz.',
-    nivel: ['Bancos: os 17 bancos do Chile publicam na CMF os gastos de informática e comunicações, 4,79% dos ingressos operacionais em 2025, sem a equipe de TI. Com a equipe, que é 36% do gasto de TI, o total fica em 7,5% (4,79% ÷ 0,64), o nível que a ferramenta usa para bancos. A amortização de software também fica fora dessa conta: o valor ainda pode estar um pouco baixo.'],
+    nivel: ['Bancos: os 17 bancos do Chile publicam na CMF os gastos de informática e comunicações, 4,79% dos ingressos operacionais em 2025, sem a equipe de TI. Com a equipe, que é 36% do gasto de TI, o total fica em 7,5% (4,79% ÷ 0,64), o nível que a ferramenta usa para bancos. A amortização de software também fica fora dessa conta: o valor pode estar um pouco baixo.'],
     atividades: 'Atividades (rubro do SII)',
     rpeNotas: 'Receita por funcionário: SII, vendas ÷ trabalhadores em tempo integral, ano comercial 2025, em UF × CL$ 39.157. Bancos e seguros: sem valor, porque as vendas do rubro financeiro no SII são cerca de 21 vezes os ingressos dos bancos; a receita é digitada (CMF).',
     cambio: 'Dólar observado do Banco Central do Chile no último dia útil de dezembro. Converte a receita global de uma subsidiária. Para outras moedas, a taxa é digitada.',
@@ -4862,7 +4862,7 @@ CONFIG.paises.US = montarPais(CONFIG.paises.BR, {
     cambio: '',
     etapas: [['Autorização', 'O valor que o Congresso autorizou gastar'], ['Compromisso', 'A reserva do valor antes do contrato'], ['Obrigação', 'O contrato ou pedido assinado: é a etapa usada como gasto do ano'], ['Desembolso', 'O pagamento feito']],
     limites: ['Identificação: o EIN só é público nas empresas listadas e nas sem fins lucrativos. Nome, estado, setor e funcionários são digitados; nas listadas, a SEC tem a receita e os funcionários.',
-      'Receita oficial pela busca: a SEC e o FDIC têm dados abertos por empresa, mas a ferramenta ainda não faz a busca. A receita é digitada, com a origem.',
+      'Receita oficial pela busca: a SEC e o FDIC têm dados abertos por empresa, mas a ferramenta não faz a busca. A receita é digitada, com a origem.',
       'Câmbio: a moeda é o dólar. Para converter a receita global de um grupo estrangeiro, a taxa é digitada.']
   }
 });
@@ -6305,7 +6305,7 @@ function soCapex(r, Pm) {
 function calc(d) { return comPais(paisDe(d), () => calcPais(d)); }
 function calcPais(d) {
   const r = calcModo(d, modoDe(d)), m = modoPedido(d);
-  if (m !== r.modoCalc && !r.vazio) r.avisos.push(m === 'propria' ? 'O Personalizado ainda não tem dados suficientes: esta estimativa usa o ' + vezenPais() + '. Empresas ou percentuais são informados em Métodos.' : 'O ' + nomeModo('padrao') + ' não está disponível: esta estimativa usa o ' + vezenPais() + '.');
+  if (m !== r.modoCalc && !r.vazio) r.avisos.push(m === 'propria' ? 'O Personalizado não tem dados suficientes: esta estimativa usa o ' + vezenPais() + '. Empresas ou percentuais são informados em Métodos.' : 'O ' + nomeModo('padrao') + ' não está disponível: esta estimativa usa o ' + vezenPais() + '.');
   return r;
 }
 const ufsTexto = cb => { const u = Object.keys(cb.ufs || {}); return cb.publica ? '' : u.length === 1 ? ' de ' + u[0] : u.length ? ' de ' + u.length + ' estados' : ''; };
@@ -6453,7 +6453,7 @@ function renderNav() {
 `);
   const escuro = document.documentElement.dataset.tema === 'escuro', b = S.ultimoBackup, d = diasDesde(b);
   const pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b), atencao = S.empresas.length && (!b || d > 7 || pend);
-  poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Nenhum backup exportado ainda'}</div>
+  poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Sem backup exportado'}</div>
     <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>
     <button type="button" class="lat-item nav-item small" data-acao="apagar-dados">${ico('lixo')}<span class="rot label">Apagar dados</span></button>` : ''}
     <a class="lat-item nav-item small" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
@@ -6913,7 +6913,7 @@ function salvarEmpresa() {
 async function confirmarSaida() {
   if (!UI.atual || !UI.sujo) return true;
   const nome = UI.atual.dados.nome.trim();
-  const resp = await perguntar(`<h2>Salvar as alterações${nome ? ' de ' + esc(nome) : ''}?</h2><p>A análise aberta tem alterações que ainda não foram salvas.</p>`,
+  const resp = await perguntar(`<h2>Salvar as alterações${nome ? ' de ' + esc(nome) : ''}?</h2><p>A análise aberta tem alterações não salvas.</p>`,
     [['Cancelar', null], ['Descartar alterações', 'descartar', 'danger'], ['Salvar', 'salvar', 'primary']]);
   if (resp === 'salvar') return salvarEmpresa();
   if (resp === 'descartar') { UI.sujo = false; return true; }
@@ -7058,7 +7058,7 @@ async function excluirEmpresa(id) {
 }
 async function descartar() {
   const salvo = empresaSalva();
-  const ok = await perguntar(salvo ? '<h2>Descartar as alterações?</h2><p>A empresa volta ao que estava salvo.</p>' : '<h2>Descartar esta análise?</h2><p>Ela ainda não foi salva e será perdida.</p>',
+  const ok = await perguntar(salvo ? '<h2>Descartar as alterações?</h2><p>A empresa volta ao que estava salvo.</p>' : '<h2>Descartar esta análise?</h2><p>A análise não foi salva e será perdida.</p>',
     [['Cancelar', false], ['Descartar', true, 'danger']]);
   if (!ok) return;
   if (salvo) { abrirRascunho(salvo); renderAqui(); toast('Alterações descartadas'); }
@@ -7318,7 +7318,7 @@ function dicaReceita(d, R, r) {
   const g = `${fmtPct(inf.g, 0)} ao ano${inf.gFonte === 'historico' ? ', crescimento da própria receita' : ''}`;
   if (inf.dt > 0) out.push(`Receita de ${inf.ano} levada a ${r.ano} com ${g}.`);
   else if (inf.dt < 0) out.push(`Receita de ${inf.ano} trazida a ${r.ano} com ${g}.`);
-  if (inf.ano === ANO && inf.meses === 12) out.push(`O ano de ${ANO} ainda não fechou: se o valor cobre só parte dele, o campo Período indica qual.`);
+  if (inf.ano === ANO && inf.meses === 12) out.push(`O ano de ${ANO} não fechou: se o valor cobre só parte dele, o campo Período indica qual.`);
   return out.join(' ');
 }
 // receita global do grupo: só para subsidiárias, como referência a mais na estimativa da receita brasileira
@@ -7499,7 +7499,7 @@ function descModo(m, d = null) {
   if (m === 'padrao') { const cp = calPadrao(); return cp ? (cp.ti && cp.ti.tabela ? 'Só investimento (CAPEX), por segmento e estado' : `Receita × percentual da base ${esc(cp.rotulo || 'CR1')}`) : 'Sem base em uso'; }
   if (m === 'fgv') return 'Receita × Índice G do setor (FGV)';
   if (m === 'propria') { const n = contagemMinha().total, D = S.calibracao.direta, pd = D && D.ativa ? (d && pctDireto(D, linhaDe(d), d.uf)) || (D.pg != null ? { p: D.pg, rot: rotDireta('', '') } : null) : null;
-    return modoDisponivel('propria') ? (D && D.ativa ? (pd ? `Informado: ${fmtPct(pd.p, 2)} da receita, ${esc(pd.rot.charAt(0).toLowerCase() + pd.rot.slice(1))}` : 'Percentuais informados pelo usuário') : plural(n, 'empresa sua', 'empresas suas')) : n ? 'Faltam dados' : 'Sem dados ainda'; }
+    return modoDisponivel('propria') ? (D && D.ativa ? (pd ? `Informado: ${fmtPct(pd.p, 2)} da receita, ${esc(pd.rot.charAt(0).toLowerCase() + pd.rot.slice(1))}` : 'Percentuais informados pelo usuário') : plural(n, 'empresa cadastrada', 'empresas cadastradas')) : n ? 'Faltam dados' : 'Sem dados'; }
   return 'Pesquisas públicas, até 7 caminhos';
 }
 // o que o valor mede: gasto total de TI ou só o investimento (CAPEX)
@@ -8438,7 +8438,7 @@ function textoResumo(d, r) {
   const semDado = listaDados(d, r).filter(x => x.val == null && x.c && textoSemDado(d, x.c)).map(x => `${x.rot} (${textoSemDado(d, x.c)})`);
   if (semDado.length) b('Dados sem informação: ' + semDado.join('; ') + '.');
   const faltam = pendentes(d).map(c => CAMPOS_SEM_DADO[c].rot(d));
-  if (faltam.length) b('Dados ainda não informados: ' + faltam.join('; ') + '.');
+  if (faltam.length) b('Dados não informados: ' + faltam.join('; ') + '.');
   const lim = [`confiança ${r.ic} de 100 (${r.icNivel})`, `faixa provável de 80%: ${fmtRS(r.p10)} a ${fmtRS(r.p90)}`];
   if (!r.temReal) lim.push('sem gasto de TI real ou declarado da empresa: o resultado depende de médias de mercado');
   if (u && rec.modo !== 'informada') lim.push('receita estimada, não oficial');
@@ -8513,7 +8513,7 @@ function lembreteBackup() {
   if (!S.empresas.length) return '';
   const b = S.ultimoBackup, d = diasDesde(b), pendente = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b);
   if (b && d <= 7 && !pendente) return '';
-  const txt = !b ? 'Nenhum backup exportado ainda. Se os dados do navegador forem apagados, as empresas e a calibração se perdem.' : `Último backup ${haDias(d)}${pendente ? ', com alterações depois dele' : ''}.`;
+  const txt = !b ? 'Sem backup exportado. Se os dados do navegador forem apagados, as empresas e a calibração se perdem.' : `Último backup ${haDias(d)}${pendente ? ', com alterações depois dele' : ''}.`;
   return `<div class="lembrete" role="status"><span>${ico('alerta', 'p')} ${txt}</span><button type="button" class="btn xs primary" data-acao="exp-json">Exportar backup agora</button></div>`;
 }
 function telaEmpresas() {
@@ -8521,11 +8521,11 @@ function telaEmpresas() {
   const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : ''}</div>
     <div class="acoes">${n ? `<button type="button" class="btn" data-acao="exp-xlsx">${ico('baixar')}Baixar Excel</button>` : ''}${n ? `<a class="btn" href="#/listas/nova">${ico('tabela')}Analisar uma lista</a><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button>` : ''}${btnIco('mais-v', 'Mais opções', 'data-acao="menu-empresas" aria-haspopup="menu" aria-expanded="false"')}</div></div>`;
   // sem empresas: estado vazio, como em Listas; a escolha do país e do método fica em Nova análise
-  if (!n) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Sem empresas analisadas</h2><p>Uma análise estima a receita líquida e o investimento em TI de uma empresa a partir da identificação fiscal, do setor e do porte.</p>
+  if (!n) return cab + avisoManutencao() + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Sem empresas analisadas</h2><p>Uma análise estima a receita líquida e o investimento em TI de uma empresa a partir da identificação fiscal, do setor e do porte.</p>
     <ol class="passos-vazio"><li><b>1. País e método</b>O método depende do país da empresa.</li><li><b>2. Dados da empresa</b>A identificação fiscal preenche os dados públicos. Os demais campos são informados com a origem de cada valor.</li><li><b>3. Resultado</b>Receita líquida e investimento em TI, com faixa provável e confiança.</li></ol>
     <div class="acoes"><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button><button type="button" class="btn" data-acao="modelo" data-p="BR">${ico('lampada')}Ver empresa modelo</button></div></div>`;
   const f = UI.filtro, setores = [...new Set(S.empresas.map(e => e.dados.setor).filter(Boolean))];
-  return cab + lembreteBackup() + `<div class="barra-ferr" role="search">
+  return cab + avisoManutencao() + lembreteBackup() + `<div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-filtro="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>
     <select class="select" data-filtro="setor" aria-label="Setor"><option value="">Todos os setores</option>${setores.map(s => `<option value="${s}" ${f.setor === s ? 'selected' : ''}>${esc(nomeFiltro(s))}</option>`).join('')}</select>
     <select class="select" data-filtro="conf" aria-label="Confiança"><option value="">Qualquer confiança</option>${[['alta', 'Confiança alta'], ['media', 'Confiança média'], ['baixa', 'Confiança baixa'], ['vazia', 'Sem estimativa']].map(([v, t]) => `<option value="${v}" ${f.conf === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -8688,6 +8688,7 @@ acoes({
   'comparar': () => navegar('#/empresas/comparar'),
   'exp-json': () => exportarBackup(),
   'apagar-dados': () => apagarDados(),
+  'copiar-manut': b => copiarManut(b.dataset.i),
   'exp-csv': () => exportarCSV(),
   'exp-csv-sel': () => exportarCSV(UI.sel),
   'exp-xlsx': () => exportarExcel(),
@@ -9305,7 +9306,7 @@ const FX = {
 const BUSCA_PAIS = { BR: 'Receita Federal, CVM e IF.data', CL: 'SII', CO: 'RUES, Supersociedades e CUIF' };
 function metInicio() {
   const usos = m => S.empresas.filter(e => modoDe(e.dados) === m).length;
-  const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesCartao(m).map(n => `<span class="badge pais-chip">${n}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : 'Sem dados ainda'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
+  const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesCartao(m).map(n => `<span class="badge pais-chip">${n}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : 'Sem dados'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
   return `<dl class="ficha"><div><dt>Receita líquida</dt><dd>Do ano de referência da análise (padrão: o último ano fechado). Informada, ou estimada quando falta.</dd></div>
     <div><dt>Investimento em TI</dt><dd>Do mesmo ano, com faixa provável e índice de confiança.</dd></div></dl>
   <p class="d-lead">A análise começa pelo país da empresa, que define os métodos, a moeda, as regiões e a busca pela identificação fiscal. O CR1 e o FGV são estudos do Brasil; o Personalizado vale em todos os países.</p>
@@ -9510,32 +9511,69 @@ const MANUTENCAO = [
   { tipo: 'auto', o: 'Receita dos bancos (Banco Central, IF.data)', onde: 'Busca pelo CNPJ, receita da empresa', ano: 'Sempre o último publicado', quando: 'Toda segunda-feira, na mesma tarefa' },
   { tipo: 'auto', o: 'Empresas do Chile (SII, nómina de empresas)', onde: 'Busca pelo RUT', ano: 'Sempre a última nómina', quando: 'Todo dia 5, tarefa automática' },
   { tipo: 'auto', o: 'Cadastro da empresa (BrasilAPI) e câmbio do dia', onde: 'Busca pelo CNPJ e receita em outra moeda', ano: 'Na hora da consulta', quando: 'A cada consulta' },
-  { tipo: 'anual', o: 'Câmbio de fim de ano (PTAX, FIX, BCRA, Banco Central do Chile, TRM, SBS)', onde: 'Receita em moeda estrangeira e valores em dólar', ano: 'Até 2025', rev: '2027-01-15', quando: 'Todo janeiro, acrescentar o ano que fechou' },
-  { tipo: 'anual', o: 'Método FGV: Índice G por setor (36ª Pesquisa Anual do Uso de TI da FGVcia)', onde: 'Método FGV e, no Vezen BR, parte de pessoal, de investimento, faixas de porte e gasto por usuário', ano: '2025 (lido em 19/11/2026)', rev: '2027-06-01', quando: 'A cada nova edição da pesquisa' },
-  { tipo: 'anual', o: 'CR1: percentual de investimento em TI por segmento e estado (Carol Rocha)', onde: 'Método CR1', ano: '2026', rev: '2027-11-19', quando: 'A cada novo estudo; uma versão nova vira CR2' },
-  { tipo: 'anual', o: 'Pesquisa de Tecnologia Bancária (FEBRABAN)', onde: 'Vezen BR: investimento dos bancos e crescimento do gasto', ano: '2026, com dados de 2025', rev: '2027-07-01', quando: 'A cada nova edição' },
-  { tipo: 'anual', o: 'Salário médio de TI por UF e média nacional (Brasscom)', onde: 'Vezen BR: caminho pela equipe e ajuste por lugar', ano: 'Dezembro de 2025', rev: '2027-03-01', quando: 'Todo ano, com os dados de dezembro' },
-  { tipo: 'anual', o: 'Nível do gasto por setor (Gartner e Avasant, ABES, IBGE, balanços de bancos)', onde: 'Vezen BR: % da receita e gasto por usuário de cada setor', ano: 'Gartner e Avasant 2025; ABES 2026', rev: '2027-06-01', quando: 'Todo ano, conferindo o teste do nível' },
-  { tipo: 'anual', o: 'Crescimento nominal da economia (IBGE e bancos centrais de cada país)', onde: 'Receita de um ano levada a outro', ano: 'Brasil 2024; demais países 2024 a 2026', rev: '2027-03-15', quando: 'Todo ano' },
-  { tipo: 'anual', o: 'Proporções de PMEs (Techaisle)', onde: 'Pequenas empresas: equipe interna e divisão por categoria', ano: '2026', rev: '2027-06-01', quando: 'A cada nova edição' },
-  { tipo: 'anual', o: 'Salários de TI do México, da Argentina, do Chile, da Colômbia e do Peru', onde: 'Caminho pela equipe de cada país', ano: 'México, Chile e Colômbia 2026; Argentina 2024 levado a 2025; Peru 2023', rev: '2027-03-01', quando: 'Todo ano; a Argentina, por causa da inflação, a cada seis meses' },
-  { tipo: 'anual', o: 'Estados Unidos: salários (BLS, OEWS), custos do empregador (BLS) e gasto de TI (Avasant)', onde: 'Vezen US', ano: 'OEWS maio de 2025; Avasant 2025', rev: '2027-05-01', quando: 'A cada nova edição' },
-  { tipo: 'anual', o: 'Lista de municípios (IBGE)', onde: 'Campo Município e ajustes por cidade', ano: '2026', rev: '2027-12-01', quando: 'Todo ano' },
+  { tipo: 'anual', o: 'Câmbio de fim de ano (PTAX, FIX, BCRA, Banco Central do Chile, TRM, SBS)', onde: 'Receita em moeda estrangeira e valores em dólar', ano: 'Até 2025', rev: '2027-01-15', busca: 'PTAX, FIX, BCRA, TRM, SBS, cambioFimAno', quando: 'Todo janeiro, acrescentar o ano que fechou' },
+  { tipo: 'anual', o: 'Método FGV: Índice G por setor (36ª Pesquisa Anual do Uso de TI da FGVcia)', onde: 'Método FGV e, no Vezen BR, parte de pessoal, de investimento, faixas de porte e gasto por usuário', ano: '2025 (lido em 19/11/2026)', rev: '2027-06-01', busca: 'FGV, 36ª, Índice G', quando: 'A cada nova edição da pesquisa' },
+  { tipo: 'anual', o: 'CR1: percentual de investimento em TI por segmento e estado (Carol Rocha)', onde: 'Método CR1', ano: '2026', rev: '2027-11-19', busca: 'CR1, calibracaoBase, tools/gerar-calibracao.cjs', quando: 'A cada novo estudo; uma versão nova vira CR2' },
+  { tipo: 'anual', o: 'Pesquisa de Tecnologia Bancária (FEBRABAN)', onde: 'Vezen BR: investimento dos bancos e crescimento do gasto', ano: '2026, com dados de 2025', rev: '2027-07-01', busca: 'FEBRABAN', quando: 'A cada nova edição' },
+  { tipo: 'anual', o: 'Salário médio de TI por UF e média nacional (Brasscom)', onde: 'Vezen BR: caminho pela equipe e ajuste por lugar', ano: 'Dezembro de 2025', rev: '2027-03-01', busca: 'Brasscom, regional.grupos, mediaNacional', quando: 'Todo ano, com os dados de dezembro' },
+  { tipo: 'anual', o: 'Nível do gasto por setor (Gartner e Avasant, ABES, IBGE, balanços de bancos)', onde: 'Vezen BR: % da receita e gasto por usuário de cada setor', ano: 'Gartner e Avasant 2025; ABES 2026', rev: '2027-06-01', busca: 'Gartner, Avasant, ABES, nivel', quando: 'Todo ano, conferindo o teste do nível' },
+  { tipo: 'anual', o: 'Crescimento nominal da economia (IBGE e bancos centrais de cada país)', onde: 'Receita de um ano levada a outro', ano: 'Brasil 2024; demais países 2024 a 2026', rev: '2027-03-15', busca: 'crescimento nominal, IBGE, receita.g', quando: 'Todo ano' },
+  { tipo: 'anual', o: 'Proporções de PMEs (Techaisle)', onde: 'Pequenas empresas: equipe interna e divisão por categoria', ano: '2026', rev: '2027-06-01', busca: 'Techaisle', quando: 'A cada nova edição' },
+  { tipo: 'anual', o: 'Salários de TI do México, da Argentina, do Chile, da Colômbia e do Peru', onde: 'Caminho pela equipe de cada país', ano: 'México, Chile e Colômbia 2026; Argentina 2024 levado a 2025; Peru 2023', rev: '2027-03-01', busca: 'salario, base: (blocos de MX, AR, CL, CO, PE)', quando: 'Todo ano; a Argentina, por causa da inflação, a cada seis meses' },
+  { tipo: 'anual', o: 'Estados Unidos: salários (BLS, OEWS), custos do empregador (BLS) e gasto de TI (Avasant)', onde: 'Vezen US', ano: 'OEWS maio de 2025; Avasant 2025', rev: '2027-05-01', busca: 'OEWS, BLS, Avasant', quando: 'A cada nova edição' },
+  { tipo: 'anual', o: 'Lista de municípios (IBGE)', onde: 'Campo Município e ajustes por cidade', ano: '2026', rev: '2027-12-01', busca: 'MUNICIPIOS, IBGE', quando: 'Todo ano' },
   { tipo: 'lei', o: 'Limites de porte (LC 123/2006 e PLP 186/2026) e encargos sobre o salário de cada país', onde: 'Enquadramento, pequenas empresas e custo da equipe', ano: 'Leis em vigor em novembro de 2026', quando: 'Quando a lei mudar' },
   { tipo: 'lei', o: 'Censos econômicos (INEGI 2024, Census SUSB 2022, INEI 2023)', onde: 'Receita estimada pelos funcionários fora do Brasil', ano: '2022 a 2024', quando: 'A cada novo censo (o do México é a cada cinco anos)' },
   { tipo: 'fixo', o: 'Fórmulas: caminhos, média ponderada, faixa provável, confiança e projeção', onde: 'Todos os métodos', ano: 'Não depende do ano', quando: 'Só numa versão nova da ferramenta' },
   { tipo: 'fixo', o: 'Incertezas, pisos e pesos marcados como suposição inicial', onde: 'Faixa provável e confiança', ano: 'Não depende do ano', quando: 'Quando houver empresas reais suficientes para medir' },
 ];
+const manutVencida = (m, hoje = new Date()) => !!m.rev && hoje >= new Date(m.rev + 'T00:00:00');
+const manutVencidos = (hoje = new Date()) => MANUTENCAO.filter(m => manutVencida(m, hoje));
 function situacaoManut(m, hoje = new Date()) {
   if (m.tipo === 'auto') return '<span class="badge ok">Automática</span>';
   if (m.tipo === 'fixo') return '<span class="badge">Não envelhece</span>';
   if (!m.rev) return '<span class="badge info">Quando mudar</span>';
-  return hoje >= new Date(m.rev + 'T00:00:00') ? '<span class="badge warn">Revisar agora</span>' : '<span class="badge">Em dia</span>';
+  const i = MANUTENCAO.indexOf(m), btn = `<br><button type="button" class="link-btn link" data-acao="copiar-manut" data-i="${i}">Copiar instruções</button>`;
+  return (manutVencida(m, hoje) ? '<span class="badge warn">Revisar agora</span>' : '<span class="badge">Em dia</span>') + btn;
+}
+// instruções da revisão de um dado, para quem mantém o Vezen ou para um agente de IA
+// tom-ia:inicio
+function instrucoesManut(m) {
+  return [
+    `Revisão de um dado do Vezen (repositório https://github.com/saulossorio/vezen, site https://saulossorio.github.io/vezen/).`,
+    '',
+    `Dado: ${m.o}`,
+    `Onde é usado: ${m.onde}`,
+    `Dados atuais: ${m.ano}`,
+    `Revisão prevista: ${m.quando}${m.rev ? ` (desde ${dataBR(m.rev + 'T12:00:00')})` : ''}`,
+    `Termos para buscar no index.html: ${m.busca || m.o}`,
+    '',
+    'Passos:',
+    '1. Ler o AGENTS.md do repositório antes de qualquer mudança.',
+    '2. Procurar a edição mais recente da fonte; anotar o link e a data da consulta.',
+    '3. Se não houver edição nova: só adiar a data "rev" deste dado em MANUTENCAO (index.html) e registrar no CHANGELOG.md.',
+    '4. Se houver: montar uma tabela com o valor atual, o valor novo e a fonte de cada número e pedir aprovação de quem mantém o Vezen antes de mudar o arquivo. Fórmulas e outros parâmetros não mudam nesta revisão.',
+    '5. Com a aprovação: trocar os valores e o texto da fonte (ano, link) no index.html e atualizar a linha deste dado em MANUTENCAO (campo "ano" e próxima "rev").',
+    '6. Rodar npm test e as telas (tests/README.md); todos precisam passar.',
+    '7. Subir a versão do Vezen, registrar no CHANGELOG.md o ano novo dos dados e publicar.',
+  ].join('\n');
+}
+// tom-ia:fim
+async function copiarManut(i) {
+  const m = MANUTENCAO[+i]; if (!m) return;
+  const ta = document.createElement('textarea'); ta.value = instrucoesManut(m); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta);
+  const ok = await copiarTexto(ta); ta.remove();
+  toast(ok ? 'Instruções copiadas' : 'Não foi possível copiar', ok ? 'ok' : 'crit');
+}
+function avisoManutencao() {
+  const v = manutVencidos(); if (!v.length) return '';
+  const nomes = v.map(m => m.o.replace(/\s*\(.*$/, '').replace(/:.*$/, '')).join('; ');
+  return `<div class="lembrete" role="status"><span>${ico('alerta', 'p')} Revisão de dados vencida: ${esc(nomes)}. As estimativas usam os valores do ano da fonte.</span><a class="btn xs" href="#/metodos/met-manutencao">Ver instruções</a></div>`;
 }
 function metManutencao() {
-  const grupo = (tipo, t, txt) => { const ms = MANUTENCAO.filter(m => m.tipo === tipo); return bloco(t, (txt ? `<p>${txt}</p>` : '') + tabM(['Dado', 'Onde é usado', 'Dados de', 'Atualização', 'Situação'], ms.map(m => [esc(m.o), esc(m.onde), esc(m.ano), esc(m.quando) + (m.rev ? `<br><small class="text-secondary">Próxima revisão: ${dataBR(m.rev + 'T12:00:00')}</small>` : ''), situacaoManut(m)]), { larg: ['26%', '24%', '16%', '20%', '14%'] })); };
-  const atrasados = MANUTENCAO.filter(m => m.rev && new Date() >= new Date(m.rev + 'T00:00:00')).length;
-  return `<p class="d-lead">O Vezen usa três tipos de dado: os que uma tarefa automática busca, os que vêm de pesquisas com ano e precisam de revisão manual, e as fórmulas, que não dependem do ano.${atrasados ? ` Há ${plural(atrasados, 'dado', 'dados')} com a revisão vencida.` : ''}</p>`
+  const grupo = (tipo, t, txt) => { const ms = MANUTENCAO.filter(m => m.tipo === tipo); return bloco(t, (txt ? `<p>${txt}</p>` : '') + tabM(['Dado', 'Onde é usado', 'Dados de', 'Atualização', 'Situação'], ms.map(m => [esc(m.o), esc(m.onde), esc(m.ano), esc(m.quando) + (m.rev ? `<br><small class="text-secondary">Próxima revisão: ${dataBR(m.rev + 'T12:00:00')}</small>` : ''), situacaoManut(m)]), { larg: ['24%', '22%', '14%', '20%', '20%'] })); };
+  const atrasados = manutVencidos().length;
+  return `<p class="d-lead">O Vezen usa três tipos de dado: os que uma tarefa automática busca, os que vêm de pesquisas com ano e precisam de revisão manual, e as fórmulas, que não dependem do ano.${atrasados ? ` Há ${plural(atrasados, 'dado', 'dados')} com a revisão vencida.` : ''} Na data de revisão de cada dado, a tela Empresas mostra um aviso; “Copiar instruções” copia os passos da revisão, prontos para quem mantém o Vezen ou para um agente de IA. Os valores não são corrigidos sozinhos pela inflação.</p>`
     + grupo('auto', 'Atualizados sozinhos', 'Tarefas automáticas do repositório e consultas feitas na hora. Não pedem revisão.')
     + grupo('anual', 'Revisão anual', 'Vêm de pesquisas e estudos com ano. Entre uma revisão e outra, os valores em moeda (salários, gasto por usuário) ficam no ano da fonte e não são corrigidos pela inflação; os percentuais sobre a receita mudam mais devagar.')
     + grupo('lei', 'Mudam quando a regra ou o censo muda')
@@ -9878,7 +9916,7 @@ function persDados() {
   if (UI.formDireta) h += formDireta();
   const todasSalvas = cm.ti ? cm.ti.nExtrasTodas || 0 : 0;
   if (!c.total && !direta) return h + (UI.formMinha || UI.formDireta ? '' : `<div class="vazio-cal"><h3>Sem dados cadastrados</h3><p>Com receita líquida e funcionários de ${Math.ceil(C.minEmpresas / 2)} empresas ou mais, a receita passa a ser estimada pelas empresas cadastradas. Com receita e gasto de TI real de ${nf(C.minEmpresas, 0)} ou mais, o gasto de TI passa a usar os percentuais calculados. Os percentuais também podem ser informados direto.</p></div>`);
-  h += `<p class="cal-uso">${ico(usavel(cm) ? 'check' : 'alerta')}<span>${usavel(cm) ? 'Em uso' : 'Ainda sem efeito'}: ${direta ? 'percentuais informados' + (c.total ? ` e ${plural(c.total, 'empresa', 'empresas')} (${descMinha()}) para a receita` : '') : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})${ufsTexto(cm)}`}.</span></p>`;
+  h += `<p class="cal-uso">${ico(usavel(cm) ? 'check' : 'alerta')}<span>${usavel(cm) ? 'Em uso' : 'Sem efeito'}: ${direta ? 'percentuais informados' + (c.total ? ` e ${plural(c.total, 'empresa', 'empresas')} (${descMinha()}) para a receita` : '') : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})${ufsTexto(cm)}`}.</span></p>`;
   h += tabelasCalibracao(cm, true);
   if (L.length) h += tabelaMinhas(cm);
   if (todasSalvas) h += tabelaSalvas(cm);
@@ -10389,7 +10427,7 @@ const GLOSSARIO = [
     d: 'Enquadramento legal de empresa pequena, acima do MEI, com faturamento anual limitado por lei.',
     u: 'A faixa de faturamento da ME serve de referência quando falta a receita.' },
   { id: 'epp', t: 'EPP', n: 'Empresa de Pequeno Porte', c: 'empresa', m: 'met-pequenas', s: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm', sl: 'Texto da lei',
-    d: 'Enquadramento legal acima da microempresa, com faturamento anual maior, mas ainda de empresa pequena.',
+    d: 'Enquadramento legal acima da microempresa, com faturamento anual maior, dentro de empresa pequena.',
     u: 'A faixa de faturamento da EPP serve de referência quando falta a receita.' },
   { id: 'simples', t: 'Simples Nacional', c: 'empresa', s: 'https://www8.receita.fazenda.gov.br/simplesnacional/',
     d: 'Regime de impostos simplificado para micro e pequenas empresas, com uma guia única de pagamento.',

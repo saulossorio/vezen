@@ -40,7 +40,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Origem marcada aparece no botão', (await txt('[data-alvo="campo:faturamento"]')).includes('DRE') && (await motor(() => UI.atual.dados.faturamento.o)) === 'oficial');
   ok('Seletor líquida/bruta aparece', await p.locator('.seg input[name=fatTipo]').count() === 2);
   await p.fill('#f-fatAno', String(new Date().getFullYear())); await p.waitForTimeout(100);
-  ok('Ano atual no valor da receita avisa que pode ser parcial', (await p.textContent('#dica-rec')).includes('ainda não fechou'));
+  ok('Ano atual no valor da receita avisa que pode ser parcial', (await p.textContent('#dica-rec')).includes('não fechou'));
   await p.click('.seg-op:has(input[value=bruta])'); await p.fill('#f-fatAno', '2024');
   await p.fill('#f-funcionarios', '2.000'); await orig('funcionarios', 'oficial'); await p.waitForTimeout(150);
   const dica = await p.textContent('#dica-rec'), REF = new Date().getFullYear() - 1, REC = 500e6 * 0.82 * Math.pow(1.07, REF - 2024), recUsada = () => motor(() => calc(UI.atual.dados).receita.usada.v), igual = (a, b) => Math.abs(a / b - 1) < 1e-9;
@@ -347,7 +347,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Depois de salvar, os campos que faltam continuam em âmbar', await p.locator('.campo:has(.sem-dado[data-estado="pendente"])').count() === faltam.length);
   const focoNoPendente = () => p.evaluate(() => { const a = document.activeElement; return a.tagName === 'INPUT' && !!a.closest('.campo').querySelector('.sem-dado[data-estado="pendente"]'); });
   await p.click('#painel [data-acao=resumo]'); await p.locator('#dlg[open]').waitFor();
-  ok('Copiar o resumo com campo faltando abre e lista o que falta', /Dados ainda não informados: /.test(await p.inputValue('#txt-resumo')));
+  ok('Copiar o resumo com campo faltando abre e lista o que falta', /Dados não informados: /.test(await p.inputValue('#txt-resumo')));
   await p.click('#dlg button:has-text("Fechar")');
   await p.click('.chip-falta'); await p.waitForTimeout(300);
   ok('O aviso no topo leva ao primeiro campo que falta, que já está em âmbar', await focoNoPendente() && await p.evaluate(() => getComputedStyle(document.activeElement.closest('.input-group') || document.activeElement).borderTopStyle) === 'dashed');

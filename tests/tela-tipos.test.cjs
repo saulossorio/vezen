@@ -37,7 +37,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await p.fill('#met-busca', '');
   await p.waitForTimeout(150);
   check('busca vazia mostra tudo de novo', await p.locator('section.met-sec:visible').count() === 66);
-  check('cartões dos quatro métodos', /Disponível|análise/.test(await cartao(p, 'Vezen BR')) && /Disponível/.test(await cartao(p, 'CR1')) && /Disponível/.test(await cartao(p, 'FGV')) && /Sem dados ainda/.test(await cartao(p, 'Personalizado')), await cartao(p, 'Personalizado'));
+  check('cartões dos quatro métodos', /Disponível|análise/.test(await cartao(p, 'Vezen BR')) && /Disponível/.test(await cartao(p, 'CR1')) && /Disponível/.test(await cartao(p, 'FGV')) && /Sem dados/.test(await cartao(p, 'Personalizado')), await cartao(p, 'Personalizado'));
   const cr1 = await txt(p, '#cr1-parametros');
   check('CR1: versão, data, segmentos e a tabela por estado', /Versão CR1, de \d\d\/\d\d\/\d{4}: 14 segmentos, % de investimento em TI \(CAPEX\)/.test(cr1) && await p.locator('#cr1-parametros table.tab-cr1 tbody tr').count() === 14 && await p.locator('#cr1-parametros th:text-is("CE")').count() === 1, cr1.slice(0, 160));
   check('CR1: documentação com a fórmula, a autora, o CAPEX e as versões', /Carol Rocha/.test(await txt(p, '#cr1-metodo')) && /F\s*=\s*R · p\s*seg,UF/.test((await txt(p, '#cr1-metodo')).replace(/\s+/g, ' ')) && /CAPEX/.test(await txt(p, '#cr1-metodo')) && /gerar-calibracao/.test(await txt(p, '#cr1-versoes')));
@@ -56,7 +56,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await p.fill('#f-faturamento', '300.000.000'); await p.fill('#f-funcionarios', '600'); await p.waitForTimeout(700);
   const v0 = await txt(p, '#cr-valor');
   check('cartão no Vezen mostra quanto daria o CR1', /R\$/.test(await txt(p, '#painel .modo-op:has(input[value=padrao]) .mo-val')), await txt(p, '#painel .modo-op:has(input[value=padrao])'));
-  check('nomes e descrições dos métodos no cartão', (await txt(p, '#painel .modo-op:has(input[value=base]) b')) === 'Vezen BR' && /^Só investimento \(CAPEX\), por segmento e estado/.test(await txt(p, '#painel .modo-op:has(input[value=padrao]) small')) && /^(Sem dados ainda|Faltam dados)( · Adicionar dados)?$/.test(await txt(p, '#painel .modo-op:has(input[value=propria]) small')));
+  check('nomes e descrições dos métodos no cartão', (await txt(p, '#painel .modo-op:has(input[value=base]) b')) === 'Vezen BR' && /^Só investimento \(CAPEX\), por segmento e estado/.test(await txt(p, '#painel .modo-op:has(input[value=padrao]) small')) && /^(Sem dados|Faltam dados)( · Adicionar dados)?$/.test(await txt(p, '#painel .modo-op:has(input[value=propria]) small')));
   await p.click('#painel label.modo-op:has(input[data-modo][value=padrao])'); await p.waitForTimeout(900);
   const v1 = await txt(p, '#cr-valor');
   // só os campos que entram na conta: nos métodos por percentual somem usuários, unidades e a seção da equipe; com gasto de TI do ano, também no Vezen
@@ -141,7 +141,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await p.click('#painel label.modo-op:has(input[data-modo][value=propria])'); await p.waitForTimeout(500);
   const vals = await p.evaluate(() => [...document.querySelectorAll('#painel .modo-op .mo-val')].map(e => e.textContent));
   check('cartão com o valor dos quatro métodos', vals.length === 4 && vals.every(v => /R\$/.test(v)), vals.join(' | '));
-  check('opção do Personalizado diz as empresas', /20 empresas suas/.test(await txt(p, '#painel .modo-op:has(input[value=propria]) small')));
+  check('opção do Personalizado diz as empresas', /20 empresas cadastradas/.test(await txt(p, '#painel .modo-op:has(input[value=propria]) small')));
   await explicar(p); await p.click('#painel [data-acao=resumo]'); await p.waitForTimeout(300);
   const res = await p.inputValue('#txt-resumo');
   check('resumo: título com o método', /\(Personalizado\)/.test(res));
@@ -178,7 +178,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await ir(p, '#/empresas');
   check('lista: volta ao Vezen BR', /Vezen BR/.test(await txt(p, '#app table tbody')));
   await p.click('.lista-emp .emp-nome >> nth=0'); await p.waitForTimeout(500);
-  check('aviso de Personalizado incompleto', /O Personalizado ainda não tem dados suficientes/.test(await txt(p, '#painel')));
+  check('aviso de Personalizado incompleto', /O Personalizado não tem dados suficientes/.test(await txt(p, '#painel')));
 
   // 7. percentuais diretos, sem empresas
   await ir(p, '#/metodos');
@@ -199,7 +199,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   check('análise: Personalizado com o percentual geral digitado (serviços sem valor próprio)', await p.evaluate(() => { UI.atual.dados.modo = 'propria'; const r = calc(UI.atual.dados); return r.modoCalc === 'propria' && r.ests.some(e => e.cod === 'EP') && Math.abs(r.modelo.p - 0.02) < 1e-12; }) && /^Informado: 2,00% da receita/.test(await txt(p, '#painel .modo-op:has(input[value=propria]) small')), await txt(p, '#painel .modo-op:has(input[value=propria]) small'));
   check('confiança com percentuais digitados: aproximada', /Aproximada: percentuais informados/.test(await (async () => { await p.click('#painel label.modo-op:has(input[data-modo][value=propria])'); await p.waitForTimeout(400); return txt(p, '#painel .cr-conf'); })()));
   await ir(p, '#/metodos'); await p.click('[data-acao=dir-abrir]'); await p.waitForTimeout(150); await p.click('[data-acao=dir-desligar]'); await p.waitForTimeout(300);
-  check('voltar às empresas desliga os percentuais', await p.evaluate(() => S.calibracao.direta === null) && /Ainda sem efeito: 1 empresa \(1 análise salva com gasto real\)/.test(await txt(p, '#pers-dados .cal-uso')), await txt(p, '#pers-dados .cal-uso'));
+  check('voltar às empresas desliga os percentuais', await p.evaluate(() => S.calibracao.direta === null) && /Sem efeito: 1 empresa \(1 análise salva com gasto real\)/.test(await txt(p, '#pers-dados .cal-uso')), await txt(p, '#pers-dados .cal-uso'));
 
   // 8. rotas antigas e celular
   for (const [h, id] of [['#/calibracao', 'pers-dados'], ['#/parametros', 'met-fontes'], ['#/metodologia/met-ajustes', 'met-ajustes'], ['#/metodologia', null]]) {

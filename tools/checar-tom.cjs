@@ -25,9 +25,9 @@ const REGRAS = [
   [new RegExp(`(^|[>'"\`]\\s*|[.!?:;]\\s+)(${VERBOS})\\b`), 'ordem no imperativo'],
   [new RegExp(`[:;,]\\s+(${VERBOS.toLowerCase()})\\b`), 'ordem no imperativo'],
   [/(?<![\wà-ú])[Vv]ocês?(?![\wà-ú])/, 'fala com a pessoa ("você")'],
-  [/\b([Ss]eus? dados|[Ss]uas? empresas|[Ss]eu histórico|[Ss]eu gasto)\b/, 'fala com a pessoa ("seu", "sua")'],
+  [/\b(empresas? suas?|[Ss]eus? dados|[Ss]uas? empresas|[Ss]eu histórico|[Ss]eu gasto)\b/, 'fala com a pessoa ("seu", "sua")'],
   [/\b[Dd]á para\b/, 'tom de conversa ("dá para")'],
-  [/\bainda<\/h\d>|ainda\.?<\/b>|\b[Nn]enhum[a]? \w+ ainda\b/, 'tom de conversa ("ainda")'],
+  [/(?<![\wà-ú])[Aa]inda(?![\wà-ú])/, 'tom de conversa ("ainda")'],
   [/\b(se não achar|se não souber|se quiser|se precisar)\b/i, 'tom de conversa'],
   [/\b(Ops|Oba|Que bom)\b|!\s*['"`<]/, 'exclamação ou interjeição'],
 ];

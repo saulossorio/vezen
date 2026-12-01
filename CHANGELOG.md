@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.32.0] - 2026-12-01
+
+### Adicionado
+- **Aviso de revisão dos dados.** Na data de revisão de um dado com ano (`rev` em `MANUTENCAO`), a tela Empresas mostra um aviso com os dados vencidos e o link para Métodos › Atualização dos dados. Cada dado com revisão marcada tem "Copiar instruções": os passos da revisão, com os termos de busca no código, prontos para quem mantém o Vezen ou para um agente de IA. Os valores não são corrigidos pela inflação de forma automática.
+
+### Alterado
+- **Regra de tom mais estrita.** O verificador recusa qualquer "ainda" e "empresas suas"; 15 textos reescritos ("Sem backup exportado", "Sem dados", "A análise não foi salva e será perdida").
+
 ## [4.31.0] - 2026-12-01
 
 ### Alterado
