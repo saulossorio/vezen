@@ -145,8 +145,8 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await explicar(p); await p.click('#painel [data-acao=resumo]'); await p.waitForTimeout(300);
   const res = await p.inputValue('#txt-resumo');
   check('resumo: título com o método', /\(Personalizado\)/.test(res));
-  check('resumo: método, percentual e outros métodos', /Método: Personalizado, com as empresas informadas por você \(.*\): .*percentual de TI sobre a receita medido de \d+ empresas: [\d,]+% neste setor.*Pelos outros métodos: Vezen BR, Geral R\$ .*CR1, Geral R\$/.test(res), (res.match(/- Método.*/) || [''])[0].slice(0, 300));
-  check('resumo: limitações', /Personalizado feito com 20 empresas informadas por você/.test(res));
+  check('resumo: método, percentual e outros métodos', /Método: Personalizado, com as empresas cadastradas \(.*\): .*percentual de TI sobre a receita medido de \d+ empresas: [\d,]+% neste setor.*Pelos outros métodos: Vezen BR, Geral R\$ .*CR1, Geral R\$/.test(res), (res.match(/- Método.*/) || [''])[0].slice(0, 300));
+  check('resumo: limitações', /Personalizado feito com 20 empresas cadastradas/.test(res));
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await salvarAnalise(p);
   await p.click('.abas a:nth-child(2)'); await p.waitForTimeout(500);
@@ -192,12 +192,12 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await p.click('[data-acao=dir-del][data-i="3"]'); await p.waitForTimeout(150);
   check('as linhas digitadas ficam ao tirar uma', await p.inputValue('[data-dirl="2"][data-parte="p"]') === '3' && await p.inputValue('[data-dirl="2"][data-parte="uf"]') === 'SP');
   await p.press('[data-dirl="0"][data-parte="p"]', 'Enter'); await p.waitForTimeout(300);
-  check('percentuais por setor e estado salvos e em uso', await p.evaluate(() => JSON.stringify(S.calibracao.direta)) === '{"ativa":true,"pg":0.02,"ps":{"industria":0.015},"pu":{"industria|SP":0.03},"s":0.5}' && /Em uso: percentuais informados por você/.test(await txt(p, '#pers-dados .cal-uso')) && /Percentuais informados pelo usuário/.test(await txt(p, '#pers-dados')), await p.evaluate(() => JSON.stringify(S.calibracao.direta)));
+  check('percentuais por setor e estado salvos e em uso', await p.evaluate(() => JSON.stringify(S.calibracao.direta)) === '{"ativa":true,"pg":0.02,"ps":{"industria":0.015},"pu":{"industria|SP":0.03},"s":0.5}' && /Em uso: percentuais informados/.test(await txt(p, '#pers-dados .cal-uso')) && /Percentuais informados pelo usuário/.test(await txt(p, '#pers-dados')), await p.evaluate(() => JSON.stringify(S.calibracao.direta)));
   check('tabela dos percentuais por setor e estado', await p.locator('#pers-dados .cal-bloco:nth-child(1) th:text-is("Empresas")').count() === 0 && (await p.locator('#pers-dados .cal-bloco:nth-child(1) tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(c => c.textContent.trim()).join('|')))).join(';').includes('SP|3,00%'), (await p.locator('#pers-dados .cal-bloco:nth-child(1) tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].map(c => c.textContent.trim()).join('|')))).join(';'));
   check('o percentual mais específico vale primeiro', await p.evaluate(() => { const D = S.calibracao.direta; return pctDireto(D, 'industria', 'SP').p === 0.03 && pctDireto(D, 'industria', 'RJ').p === 0.015 && pctDireto(D, 'varejo', 'SP').p === 0.02 && pctDireto(D, 'publico', 'SP') === null; }));
   await ir(p, '#/empresas'); await p.click('.lista-emp .emp-nome >> nth=0'); await p.waitForTimeout(500);
   check('análise: Personalizado com o percentual geral digitado (serviços sem valor próprio)', await p.evaluate(() => { UI.atual.dados.modo = 'propria'; const r = calc(UI.atual.dados); return r.modoCalc === 'propria' && r.ests.some(e => e.cod === 'EP') && Math.abs(r.modelo.p - 0.02) < 1e-12; }) && /^Informado: 2,00% da receita/.test(await txt(p, '#painel .modo-op:has(input[value=propria]) small')), await txt(p, '#painel .modo-op:has(input[value=propria]) small'));
-  check('confiança com percentuais digitados: aproximada', /Aproximada: percentuais informados por você/.test(await (async () => { await p.click('#painel label.modo-op:has(input[data-modo][value=propria])'); await p.waitForTimeout(400); return txt(p, '#painel .cr-conf'); })()));
+  check('confiança com percentuais digitados: aproximada', /Aproximada: percentuais informados/.test(await (async () => { await p.click('#painel label.modo-op:has(input[data-modo][value=propria])'); await p.waitForTimeout(400); return txt(p, '#painel .cr-conf'); })()));
   await ir(p, '#/metodos'); await p.click('[data-acao=dir-abrir]'); await p.waitForTimeout(150); await p.click('[data-acao=dir-desligar]'); await p.waitForTimeout(300);
   check('voltar às empresas desliga os percentuais', await p.evaluate(() => S.calibracao.direta === null) && /Ainda sem efeito: 1 empresa \(1 análise salva com gasto real\)/.test(await txt(p, '#pers-dados .cal-uso')), await txt(p, '#pers-dados .cal-uso'));
 

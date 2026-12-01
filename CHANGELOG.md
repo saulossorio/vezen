@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.28.1] - 2026-12-01
+
+### Corrigido
+- **Tom dos textos.** Estados vazios de Empresas, Listas e Comparação reescritos em tom impessoal ("Sem empresas analisadas", "Sem listas importadas"), sem "ainda", sem segunda pessoa e sem ordens. Em toda a tela saem "você", "suas empresas", "seus dados" e "dá para": por exemplo "a receita precisa ser informada", "percentuais informados", "empresas cadastradas" e "A exclusão não pode ser desfeita". O texto enviado à IA continua falando com a IA.
+
 ## [4.28.0] - 2026-12-01
 
 ### Adicionado

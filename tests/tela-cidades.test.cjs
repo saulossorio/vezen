@@ -81,7 +81,7 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   const res = await p.inputValue('#txt-resumo');
   await p.keyboard.press('Escape'); await p.waitForTimeout(150);
   check('resumo: cidade no título', /Ind[uú]stria[^\n]*, São Paulo\/SP\. Vezen,/.test(res), res.split('\n')[1]);
-  check('resumo: método, percentual e ajuste local', /Método: Personalizado, com as empresas informadas por você \(\d+ importadas\): receita por funcionário medida de \d+ empresas; percentual de TI sobre a receita medido de \d+ empresas: [\d,]+% neste setor, com ajuste local × [\d,]+ \(São Paulo × [\d,]+; mesmo setor em São Paulo × [\d,]+\)/.test(res), (res.match(/Método:.{0,400}/) || [''])[0]);
+  check('resumo: método, percentual e ajuste local', /Método: Personalizado, com as empresas cadastradas \(\d+ importadas\): receita por funcionário medida de \d+ empresas; percentual de TI sobre a receita medido de \d+ empresas: [\d,]+% neste setor, com ajuste local × [\d,]+ \(São Paulo × [\d,]+; mesmo setor em São Paulo × [\d,]+\)/.test(res), (res.match(/Método:.{0,400}/) || [''])[0]);
 
   // 4. o CR1 é por segmento e estado, sem cidade: sem ajuste por lugar; o mínimo de 5 empresas vale no Personalizado
   await ir('#/metodos');

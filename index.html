@@ -4007,7 +4007,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.28.0';
+const VERSAO_APP = '4.28.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6196,7 +6196,7 @@ const METODOS = {
   // o nome do CR é o da versão em uso: CR0 (dados modelo), CR1 (a primeira oficial), CR1.1...
   padrao: { pais: 'BR', get nome() { return versaoCR(); }, get curto() { return versaoCR(); }, cls: 'cal', ico: 'empresas', ancora: 'cr1-metodo', breve: 'Percentual do segmento no estado.', resumo: 'Receita × percentual de investimento em TI (CAPEX) por segmento e estado. Parâmetros fixos, versionados.' },
   fgv: { pais: 'BR', nome: 'FGV', curto: 'FGV', cls: 'fgv', ico: 'curva', ancora: 'fgv-metodo', breve: 'Índice da pesquisa anual da FGV.', resumo: 'Receita × Índice G do setor na pesquisa da FGV, o cálculo da calculadora de benchmarking da PDCA TI. Gasto total de TI.' },
-  propria: { pais: 'BR', paises: ['BR', 'MX', 'AR', 'CL', 'CO', 'PE', 'US'], nome: 'Personalizado', curto: 'Personalizado', cls: 'minha', ico: 'calib', ancora: 'pers-metodo', breve: 'Empresas ou percentuais do usuário.', resumo: 'A mesma conta do CR, com percentuais tirados das suas empresas ou informados por você.' },
+  propria: { pais: 'BR', paises: ['BR', 'MX', 'AR', 'CL', 'CO', 'PE', 'US'], nome: 'Personalizado', curto: 'Personalizado', cls: 'minha', ico: 'calib', ancora: 'pers-metodo', breve: 'Empresas ou percentuais do usuário.', resumo: 'A mesma conta do CR, com percentuais calculados das empresas cadastradas ou informados diretamente.' },
   // o Vezen BR do México: as mesmas ideias, com parâmetros, fontes e termos mexicanos (Métodos, Vezen MX)
   mx: { nome: 'Vezen MX', curto: 'Vezen MX', pais: 'MX', vezen: true, cls: 'base', ico: 'metodo', ancora: 'mx-visao', breve: 'Médias de mercado ajustadas ao México.', resumo: 'Fórmulas e médias de mercado com dados mexicanos (INEGI, Banco de México), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
   // os outros países: o mesmo desenho do Vezen MX, com os dados de cada um (Métodos, Vezen AR, CL, CO, PE e US)
@@ -6212,7 +6212,7 @@ const versaoCR = () => { const c = calPadrao(), m = c && /^CR[\d.]+/.exec(c.rotu
 // minha calibração: refeita com as empresas da pessoa (digitadas, importadas e análises salvas com gasto real) sempre que algo é salvo
 let cacheMinha = null;
 const regsMinhas = (lista = S.calibracao.minhas) => lista.map(x => Object.assign({ receita: {}, gastoTI: {}, receitaTI: {}, chaveSetor: nomeFiltro(x.setor) }, x));
-const calibrarMinhas = lista => calibrarRegistros(regsMinhas(lista), P(), { ano: ANO, id: 'minha', nome: 'Minhas empresas', formato: 'Empresas informadas por você', extras: S.empresas, detalhe: true });
+const calibrarMinhas = lista => calibrarRegistros(regsMinhas(lista), P(), { ano: ANO, id: 'minha', nome: 'Minhas empresas', formato: 'Empresas cadastradas no Vezen', extras: S.empresas, detalhe: true });
 function calMinha() {
   if (!cacheMinha) {
     // uma linha com problema (backup editado à mão, por exemplo) não pode travar a ferramenta: a minha calibração fica sem efeito e avisa
@@ -6781,7 +6781,7 @@ function graficoProjecao(res) {
   const rot = pj.slice(1).map((p, i) => W < 560 && i < pj.length - 2 ? '' : `<text x="${X(p.ano)}" y="${Y(Math.max(p.base, p.acel)) - 10}" text-anchor="middle" font-weight="650" style="fill:var(--foreground)" ${halo}>${rsCurto(p.base)}</text>`).join('');
   const pts = pj.map(p => `<circle cx="${X(p.ano)}" cy="${Y(p.base)}" r="4.5" fill="var(--surface)" stroke="var(--chart-1)" stroke-width="2"><title>${p.ano}: ${fmtRS(p.base)} (faixa ${fmtRS(p.lo)} a ${fmtRS(p.hi)}; crescimento menor ${fmtRS(p.cons)}; maior ${fmtRS(p.acel)})</title></circle>`).join('');
   const rr = reais.map(x => `<circle cx="${X(x.ano)}" cy="${Y(x.v)}" r="5.5" fill="var(--chart-2)" stroke="var(--surface)" stroke-width="2"><title>Gasto real ${x.ano}: ${fmtRS(x.v)}</title></circle>`).join('');
-  const fonte = { historico: 'histórico de gasto real', media: 'média do setor', manual: 'informada por você' }[res.g === undefined ? 'media' : res.gFonte];
+  const fonte = { historico: 'histórico de gasto real', media: 'média do setor', manual: 'informada' }[res.g === undefined ? 'media' : res.gFonte];
   const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Projeção de ${pj.length - 1} anos do gasto de TI, cenário base de ${fmtRS(pj[0].base)} a ${fmtRS(pj[pj.length - 1].base)}">
     ${gy}${gx}<line class="eixo" x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}"/>
     <path d="${area}" fill="var(--chart-band)"/>
@@ -7015,7 +7015,7 @@ async function duplicarEmpresa(id) {
 }
 async function excluirEmpresa(id) {
   const o = S.empresas.find(x => x.id === id); if (!o) return;
-  const ok = await perguntar(`<h2>Excluir ${esc(o.dados.nome || 'esta empresa')}?</h2><p>Não dá para desfazer.</p>`,
+  const ok = await perguntar(`<h2>Excluir ${esc(o.dados.nome || 'esta empresa')}?</h2><p>A exclusão não pode ser desfeita.</p>`,
     [['Cancelar', false], ['Excluir empresa', true, 'danger']]);
   if (!ok) return;
   S.empresas = S.empresas.filter(x => x.id !== id); UI.sel.delete(id);
@@ -7037,7 +7037,7 @@ window.addEventListener('beforeunload', e => { if (UI.sujo) { e.preventDefault()
 // ajuda de cada campo: o que é e como entra na conta (os links de onde encontrar vêm junto)
 // cada ajuda diz o que o campo é e o que informar; como o número entra na conta fica na Metodologia (link no fim da ajuda)
 const AJUDA = {
-  pais: 'País da empresa: define a moeda dos valores e a lista de estados e cidades. O Personalizado vale em todos os países da ferramenta; os percentuais vêm dos seus dados.',
+  pais: 'País da empresa: define a moeda dos valores e a lista de estados e cidades. O Personalizado vale em todos os países da ferramenta; os percentuais vêm dos dados cadastrados.',
   cnpj: d => paisDe(d) !== 'BR' ? CONFIG.paises[paisDe(d)].ajuda.cnpj : 'CNPJ da matriz. Com ele completo, a lupa fica verde. O clique preenche nome, estado, município, enquadramento, natureza, setor e grupo (Receita Federal) e a receita (CVM ou Banco Central). Nada é preenchido sem o clique.',
   uf: () => 'Estado onde fica a sede da empresa ' + PAIS.noPais + '.',
   natureza: 'O tipo da empresa: privada de médio ou grande porte, pequena, listada na bolsa, startup, subsidiária de multinacional, setor público ou terceiro setor.',
@@ -7049,7 +7049,7 @@ const AJUDA = {
   salarioTI: 'Salário médio mensal da equipe de TI. Se não souber, a ferramenta usa a média do estado.',
   digital: 'Quanto o negócio depende de tecnologia: baixa, média ou alta. No automático, a ferramenta marca alta para startups, empresas de tecnologia, varejo com muitas vendas online e educação a distância.',
   vagasTI: 'Vagas abertas na área de TI. Só registro: não entra na conta.',
-  gastosReais: 'Quanto a empresa gastou de fato com TI em cada ano, quando publica ou declara (relatório anual, balanço, portal da transparência). Informe o ano e o valor; dá para adicionar vários anos.',
+  gastosReais: 'Quanto a empresa gastou de fato com TI em cada ano, quando publica ou declara (relatório anual, balanço, portal da transparência). Um valor por ano; aceita vários anos.',
   gastoDeclarado: 'Quanto a empresa diz que gastou com TI no ano de referência. Quando informado, vira o resultado.',
   adicoes: 'Quanto a empresa adicionou no ano em software (intangível) e em equipamentos de informática (imobilizado), nas notas do balanço.',
   contratos: d => paisDe(d) !== 'BR' ? CONFIG.paises[paisDe(d)].ajuda.contratos : 'Órgão público: despesa de TI do ano no portal da transparência, com a etapa. Prefira a liquidada; dotação e empenho baixam a confiança. Estatal: contratos de TI do ano.',
@@ -7306,10 +7306,10 @@ function dicaTaxa(d) {
   const m = d.globalMoeda || 'USD', a = +d.globalAno || ANO - 1;
   if (m === PAIS.moeda) return '';
   const T = PAIS.termos, br = PAIS.codigo === 'BR';
-  if (valorPos({ v: d.globalTaxa })) return d.globalTaxaFonte && d.globalTaxaFonte !== 'manual' ? esc(d.globalTaxaFonte) + '. Apague o valor para usar a tabela.' : 'Taxa digitada por você.' + (m === 'outra' ? '' : ` Apague o valor para usar ${T.taxa} da tabela.`);
+  if (valorPos({ v: d.globalTaxa })) return d.globalTaxaFonte && d.globalTaxaFonte !== 'manual' ? esc(d.globalTaxaFonte) + '. Apague o valor para usar a tabela.' : 'Taxa digitada.' + (m === 'outra' ? '' : ` Apague o valor para usar ${T.taxa} da tabela.`);
   const t = m !== 'outra' && taxaPTAX(m, a);
   return t ? `Usando ${T.taxa} de ${dataBR(t.data + 'T12:00')}: ${PAIS.simbolo} ${nf(t.v, 4)} (${T.taxaOrg}, último dia útil de ${a}). Para outra taxa, digite aqui.`
-    : m === 'outra' ? 'Digite a taxa de câmbio do último dia útil de dezembro do ano da receita.' : (br ? `A ferramenta não tem a PTAX de ${m} para ${a}. Clique em Buscar PTAX ou digite a taxa.` : `A ferramenta não tem ${T.taxa} de ${a}. Digite a taxa.`);
+    : m === 'outra' ? 'Digite a taxa de câmbio do último dia útil de dezembro do ano da receita.' : (br ? `A ferramenta não tem a PTAX de ${m} para ${a}. A taxa pode ser buscada em Buscar PTAX ou digitada.` : `A ferramenta não tem ${T.taxa} de ${a}. Digite a taxa.`);
 }
 // a PTAX vem do Banco Central pela BrasilAPI; em dia sem cotação, a API devolve o último dia útil anterior
 async function buscarPTAX() {
@@ -7520,10 +7520,10 @@ function mudarSalarios(v) {
 function rotuloConfianca(r) {
   if (ehVezen(r.modoCalc)) return 'Aproximada: pesquisas públicas, sem medida em empresas reais.';
   const cal = calDoModo(r.modoCalc), T = cal && cal.ti && cal.ti.suficiente ? cal.ti : null;
-  if (T && T.direta) return 'Aproximada: percentuais informados por você, sem dispersão medida.';
+  if (T && T.direta) return 'Aproximada: percentuais informados, sem dispersão medida.';
   if (T && T.tabela) return 'Aproximada: percentuais do estudo, sem dispersão medida.';
   if (T && T.N && T.acertoPct == null) return 'Aproximada: dados modelo, sem medida em empresas reais.';
-  if (T && T.N) return `Acerto medido: ${nf(T.acertoPct, 0)} de ${nf(T.N, 0)} ${r.modoCalc === 'padrao' ? 'empresas da base' : 'das suas empresas'} dentro da faixa.`;
+  if (T && T.N) return `Acerto medido: ${nf(T.acertoPct, 0)} de ${nf(T.N, 0)} ${r.modoCalc === 'padrao' ? 'empresas da base' : 'das empresas cadastradas'} dentro da faixa.`;
   return 'Aproximada: este método não mediu o gasto de TI.';
 }
 
@@ -7750,8 +7750,8 @@ async function consultarCNPJ() {
   }
   if (e && e.r) partes.push(`Receita de ${aplicarReceitaCVM(e)} preenchida com a DRE publicada na CVM.`);
   else if (f && f.r) partes.push(`Receita de ${aplicarReceitaIF(f)} preenchida com o balanço no IF.data do Banco Central.`);
-  else if (e === null) { tom = 'warn'; partes.push('A DRE na CVM não pôde ser consultada agora; a receita fica para você preencher.'); }
-  else if (preenchidos) partes.push('A empresa não publica DRE na CVM nem balanço no IF.data; a receita fica para você preencher.');
+  else if (e === null) { tom = 'warn'; partes.push('A DRE na CVM não pôde ser consultada agora; a receita precisa ser informada.'); }
+  else if (preenchidos) partes.push('A empresa não publica DRE na CVM nem balanço no IF.data; a receita precisa ser informada.');
   UI.cnpjMsg = msgCNPJ(partes.join(' '), tom);
   marcarAlterado(); if (UI.rota.tela === 'analise') rerenderAnalise();
 }
@@ -7892,7 +7892,7 @@ async function consultaRUT(rut) {
   const [nome, tramo, trab, setor, uf, nat] = e;
   return { achou: true, fonte: 'a nómina de empresas do SII', nome, setor: setor || undefined, uf: uf || undefined, funcionarios: trab,
     natureza: nat === 'estatal' ? 'publico' : nat, tipoPublico: nat === 'estatal' ? 'estatal' : nat === 'publico' ? '' : undefined,
-    semRec: `Vendas no SII: ${TRAMOS_SII[tramo] || 'sem faixa'} por ano; a receita fica para você preencher.` };
+    semRec: `Vendas no SII: ${TRAMOS_SII[tramo] || 'sem faixa'} por ano; a receita precisa ser informada.` };
 }
 // bancos, corporações financeiras, financeiras e cooperativas financeiras: receita = juros recebidos − juros pagos
 // + resultado líquido de valorização, câmbio e derivativos + comissões (o "ingresos de operaciones" bruto é inflado pelos derivativos)
@@ -7954,10 +7954,10 @@ async function consultaNIT(nit) {
   if (!Object.keys(rec).length) {
     const b = await receitaCUIF(nit).catch(() => null);
     if (b && b.rec) { out.fRec = 'cuif'; out.fonteRec = 'o balanço na Superfinanciera (CUIF)'; out.receita = b.rec; out.consolidado = {}; if (!out.nome) out.nome = b.nome; return out; }
-    if (b && b.semFormula) { out.receita = {}; out.semRec = 'A empresa presta contas à Superfinanciera, mas não é banco nem financeira: a receita fica para você preencher.'; return out; }
+    if (b && b.semFormula) { out.receita = {}; out.semRec = 'A empresa presta contas à Superfinanciera, mas não é banco nem financeira: a receita precisa ser informada.'; return out; }
   }
   out.receita = rec; out.consolidado = cons;
-  out.semRec = reg && /^6[45]/.test(String(reg.cod_ciiu_act_econ_pri || '')) ? 'Bancos e seguradoras prestam contas à Superfinanciera, não à Supersociedades: a receita fica para você preencher.' : 'A empresa não tem estado de resultados na Supersociedades; a receita fica para você preencher.';
+  out.semRec = reg && /^6[45]/.test(String(reg.cod_ciiu_act_econ_pri || '')) ? 'Bancos e seguradoras prestam contas à Superfinanciera, não à Supersociedades: a receita precisa ser informada.' : 'A empresa não tem estado de resultados na Supersociedades; a receita precisa ser informada.';
   return out;
 }
 
@@ -8027,7 +8027,7 @@ acoes({
 <script id="ui-resultado">
 "use strict";
 /* ===================== RESULTADO DE UMA EMPRESA: a explicação do número, o resumo e o prompt ===================== */
-const FONTE_G = { historico: 'calculado pelo seu histórico de gasto real', media: 'média do mercado', manual: 'informado por você' };
+const FONTE_G = { historico: 'calculado pelo seu histórico de gasto real', media: 'média do mercado', manual: 'informado' };
 const ICO_CAMINHO = { E0: 'historico', E1: 'moeda', E2: 'monitor', E3: 'equipe', E4: 'doc', E4p: 'governo', E5: 'caixa', EP: 'empresas' };
 const icoCaminho = e => `<span class="ic-cam ${e.modelo ? 'mod' : 'real'}" data-tooltip="${e.modelo ? 'Média de mercado' : 'Dado real da empresa'}">${ico(ICO_CAMINHO[e.cod] || 'info')}</span>`;
 function nivelPrecisao(s) {
@@ -8106,7 +8106,7 @@ function tabelaAjustes(r, d) {
   const Pm = P(), Mo = Pm.modificadores, C = Pm.crescimento, linhas = [];
   const usaE1 = r.ests.some(e => e.cod === 'E1'), usaE2 = r.ests.some(e => e.cod === 'E2'), faixa = faixaPorteTxt(r);
   const add = (aj, val, porque) => linhas.push(`<tr><th scope="row">${aj}</th><td class="n numeric">${val}</td><td>${porque}</td></tr>`);
-  if (r.usuarios != null) add('Usuários de computador', nf(r.usuarios, r.usuarios < 100 ? 2 : 0), valorPos(d.usuarios) ? 'Informado por você.' : `Funcionários × ${nf(r.linha.u, 2)}, a média de usuários por funcionário no setor.`);
+  if (r.usuarios != null) add('Usuários de computador', nf(r.usuarios, r.usuarios < 100 ? 2 : 0), valorPos(d.usuarios) ? 'Valor informado.' : `Funcionários × ${nf(r.linha.u, 2)}, a média de usuários por funcionário no setor.`);
   if (usaE1) add('Ajuste de porte no % da receita', nf(r.f1, 2), faixa ? `Empresas na faixa de ${faixa} (pesquisa FGV). 1,00 é a média.` : 'Sem número de usuários: sem ajuste.');
   if (usaE2) {
     add('Ajuste de porte no gasto por usuário', nf(r.f2, 3), `Empresas na faixa de ${faixa} (pesquisa FGV). 1,00 é a média.`);
@@ -8115,7 +8115,7 @@ function tabelaAjustes(r, d) {
   }
   if (usaE1 || usaE2) {
     const porque = {
-      digital: m => `Baixa ${nf(Mo.digital.baixa, 1)}, média ${nf(Mo.digital.media, 1)}, alta ${nf(Mo.digital.alta, 1)}.${m.auto ? ' Escolhida pela natureza e pelo setor; você pode mudar nos dados.' : ''}`,
+      digital: m => `Baixa ${nf(Mo.digital.baixa, 1)}, média ${nf(Mo.digital.media, 1)}, alta ${nf(Mo.digital.alta, 1)}.${m.auto ? ' Escolhida pela natureza e pelo setor; pode ser trocada nos dados.' : ''}`,
       matriz: () => 'Parte da TI é paga e gerida pela matriz no exterior.'
     };
     for (const m of r.mods) add(esc(m.nome), nf(m.v, 2), porque[m.tipo] ? porque[m.tipo](m) : '');
@@ -8125,7 +8125,7 @@ function tabelaAjustes(r, d) {
   const gTxt = {
     historico: () => { const a = r.reais.map(x => x.ano); return `Calculado pelo seu gasto real entre ${Math.min(...a)} e ${Math.max(...a)}, limitado entre ${fmtPct(C.histMin, 0)} e +${fmtPct(C.histMax, 0)} ao ano.`; },
     media: () => `Média do mercado: as pesquisas da FGV e da FEBRABAN apontam alta de ${fmtPct(C.gSetor, 0)} ao ano.`,
-    manual: () => 'Informado por você na projeção.'
+    manual: () => 'Informado na projeção.'
   };
   add('Crescimento usado na projeção', fmtPct(r.g) + ' ao ano', gTxt[r.gFonte]());
   return `<div class="table-wrap"><table class="table compact"><thead><tr><th>Ajuste</th><th class="n numeric">Valor</th><th>Por quê</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div>`;
@@ -8332,15 +8332,15 @@ function dialogoTexto(titulo, intro, idTexto, texto, rotCopiar, extra = '', nota
 }
 function abrirPromptIA() {
   const d = UI.atual ? UI.atual.dados : dadosVazios();
-  dialogoTexto('Pesquisar os dados com uma IA', `<p>Copie o texto e cole na IA que você preferir (ChatGPT, Claude, Gemini ou outra). Ela devolve os dados da empresa com a fonte de cada um.</p>
+  dialogoTexto('Pesquisar os dados com uma IA', `<p>O texto copiado pode ser colado em qualquer IA (ChatGPT, Claude, Gemini ou outra). Ela devolve os dados da empresa com a fonte de cada um.</p>
     <ol class="passos"><li>Copie o prompt e cole na IA.</li><li>Abra os links da resposta e confira cada valor.</li><li>Copie os valores conferidos para os campos e marque a origem de cada um (o botão que aparece embaixo do campo), igual ao tipo de fonte que a IA indicou. Na receita, marque também se é líquida ou bruta e o ano.</li></ol>`,
-    'txt-prompt', textoPromptIA(d), 'Copiar prompt', '', 'A IA pode errar ou inventar números: use só o que você conferiu na fonte. O cálculo desta ferramenta continua sem IA.');
+    'txt-prompt', textoPromptIA(d), 'Copiar prompt', '', 'A IA pode errar ou inventar números: vale só o que foi conferido na fonte. O cálculo desta ferramenta continua sem IA.');
 }
 
 /* ---------- resumo no formato do time, para colar no CRM, num e-mail ou numa proposta ---------- */
 const NATUREZA_REC = { oficial: 'DRE', terceiros: 'estimativa de terceiros, não oficial', palpite: 'palpite, sem fonte, não oficial' };
 const fmtMoeda = (v, m) => m === PAIS.moeda ? fmtRS(v) : fmtRS(v).replace(PAIS.simbolo, m);
-function fonteTaxa(G) { return G.taxaFonte === 'tabela' ? PAIS.termos.taxa.replace(/^(o|a) /, '') + ' de ' + dataBR(G.taxaData + 'T12:00') + ' (' + PAIS.termos.taxaOrg + ')' : G.taxaFonte === 'manual' ? 'taxa informada por você' : G.taxaFonte; }
+function fonteTaxa(G) { return G.taxaFonte === 'tabela' ? PAIS.termos.taxa.replace(/^(o|a) /, '') + ' de ' + dataBR(G.taxaData + 'T12:00') + ' (' + PAIS.termos.taxaOrg + ')' : G.taxaFonte === 'manual' ? 'taxa informada' : G.taxaFonte; }
 function textoResumo(d, r) {
   const Pm = r.Pm || P(), z = r.resumo, rec = r.receita || {}, u = rec.usada, inf = rec.informada, est = rec.estimativa, G = rec.global;
   const pc = v => u ? ` (${fmtPct(v / u.v)} da receita)` : '';
@@ -8386,8 +8386,8 @@ function textoResumo(d, r) {
   }).filter(Boolean), altR = alts.length ? ' Pelos outros métodos: ' + alts.join('; ') + '.' : '';
   if (!ehVezen(r.modoCalc)) {
     const deN = n => n ? ` de ${nf(n, 0)} empresas` : '';
-    const ps = [calR.receita && calR.receita.suficiente ? `receita por funcionário medida${deN(calR.receita.n)}${rec.local ? `, com ajuste local × ${nf(rec.local.f, 2)} (${textoLocal(rec.local)})` : ''}` : '', calR.ti && calR.ti.suficiente ? (calR.ti.direta ? `percentual informado por você: ${fmtPct(r.modelo && r.modelo.p, 2)}` : `percentual de TI sobre a receita medido${deN(calR.ti.N)}: ${fmtPct(r.modelo && r.modelo.p, 2)} neste setor${r.modelo && r.modelo.local ? `, com ajuste local × ${nf(r.modelo.local.f, 2)} (${textoLocal(r.modelo.local)})` : ''}`) : ''].filter(Boolean);
-    const fonte = r.modoCalc !== 'padrao' ? (calR.direta ? 'percentuais informados por você' : `as empresas informadas por você (${descMinha()})`) : calR.modelo ? `os dados modelo do ${esc(calR.rotulo)}, fictícios` : `a base ${calR.rotulo || 'CR'} de ${dataBR(calR.data)} (${nf(calR.empresas || 0, 0)} empresas)`;
+    const ps = [calR.receita && calR.receita.suficiente ? `receita por funcionário medida${deN(calR.receita.n)}${rec.local ? `, com ajuste local × ${nf(rec.local.f, 2)} (${textoLocal(rec.local)})` : ''}` : '', calR.ti && calR.ti.suficiente ? (calR.ti.direta ? `percentual informado: ${fmtPct(r.modelo && r.modelo.p, 2)}` : `percentual de TI sobre a receita medido${deN(calR.ti.N)}: ${fmtPct(r.modelo && r.modelo.p, 2)} neste setor${r.modelo && r.modelo.local ? `, com ajuste local × ${nf(r.modelo.local.f, 2)} (${textoLocal(r.modelo.local)})` : ''}`) : ''].filter(Boolean);
+    const fonte = r.modoCalc !== 'padrao' ? (calR.direta ? 'percentuais informados' : `as empresas cadastradas (${descMinha()})`) : calR.modelo ? `os dados modelo do ${esc(calR.rotulo)}, fictícios` : `a base ${calR.rotulo || 'CR'} de ${dataBR(calR.data)} (${nf(calR.empresas || 0, 0)} empresas)`;
     b(`Método: ${nomeModo(r.modoCalc)}, com ${fonte}${ps.length ? ': ' + ps.join('; ') : ''}.${altR}`);
   } else b(`Método: ${nomeModo(r.modoCalc)}, com referências públicas (${T.fontesMetodo}).${altR}`);
   const bench = [];
@@ -8396,7 +8396,7 @@ function textoResumo(d, r) {
   if (usados.some(e => e.cod === 'E3' || e.cod === 'E4p')) bench.push(`${T.salarioFonte} e equipe interna = ${fmtPct(r.pequena ? Pm.equipe.sPessoalPequena : Pm.equipe.sPessoal, 0)} do gasto de TI`);
   if (usados.some(e => e.cod === 'EP')) bench.push(`percentual da receita gasto com TI medido em ${nf(calR.ti && calR.ti.N || 0, 0)} empresas${calR.ti && calR.ti.nS && calR.ti.nS[r.linhaId] ? ` (${nf(calR.ti.nS[r.linhaId], 0)} do setor)` : ''}: ${fmtPct(r.modelo && r.modelo.p, 2)}`);
   if (usados.some(e => e.cod === 'E5')) bench.push(`investimento = ${fmtPct(r.linhaId === 'bancos' ? Pm.equipe.sCapexBancos : Pm.equipe.sCapex, 0)} do gasto de TI (${T.capexFonte})`);
-  if (rec.caminhos.some(c => c.cod === 'RF')) bench.push(Pm.receita.beta != null ? `receita líquida por funcionário calibrada com ${r.modoCalc === 'padrao' ? 'a base de empresas' : 'as suas empresas'}: ${fmtRS(r.linha.rpe)} por ano numa empresa do setor com ${nf(Pm.receita.n0, 0)} funcionários, com ajuste de porte` : Pm.receita.anoRef ? `receita líquida por funcionário no setor calibrada com ${r.modoCalc === 'padrao' ? 'a base de empresas' : 'as suas empresas'}: ${fmtRS(r.linha.rpe)} por ano, com o ajuste de porte das fórmulas base` : Pm.receita.anoBase ? `receita por pessoa ocupada no setor, empresas com 51 ou mais pessoas: ${fmtRS(r.linha.rpe)} por ano em ${Pm.receita.anoBase} (${Pm.receita.fonteRpe}), com o ajuste pela faixa de pessoas` : `receita líquida por funcionário no setor: ${fmtRS(r.linha.rpe)} por ano (derivada da FGV)`);
+  if (rec.caminhos.some(c => c.cod === 'RF')) bench.push(Pm.receita.beta != null ? `receita líquida por funcionário calibrada com ${r.modoCalc === 'padrao' ? 'a base de empresas' : 'as empresas cadastradas'}: ${fmtRS(r.linha.rpe)} por ano numa empresa do setor com ${nf(Pm.receita.n0, 0)} funcionários, com ajuste de porte` : Pm.receita.anoRef ? `receita líquida por funcionário no setor calibrada com ${r.modoCalc === 'padrao' ? 'a base de empresas' : 'as empresas cadastradas'}: ${fmtRS(r.linha.rpe)} por ano, com o ajuste de porte das fórmulas base` : Pm.receita.anoBase ? `receita por pessoa ocupada no setor, empresas com 51 ou mais pessoas: ${fmtRS(r.linha.rpe)} por ano em ${Pm.receita.anoBase} (${Pm.receita.fonteRpe}), com o ajuste pela faixa de pessoas` : `receita líquida por funcionário no setor: ${fmtRS(r.linha.rpe)} por ano (derivada da FGV)`);
   if (bench.length) b('Benchmarks: ' + bench.join('; ') + '.');
   b(`Premissas: ${r.mods.map(m => m.nome.toLowerCase() + ' × ' + nf(m.v, 2)).join('; ') || 'sem ajustes da empresa'}; total dos ajustes × ${nf(r.Mmod, 2)}${r.pequena ? '; regras de pequena empresa' : ''}.`);
   const dados = listaDados(d, r).filter(x => x.val != null).map(x => `${x.rot}: ${x.val} (${rotOrigem(x.o, x.c === 'faturamento')})`);
@@ -8410,7 +8410,7 @@ function textoResumo(d, r) {
   if (u && rec.modo !== 'informada') lim.push('receita estimada, não oficial');
   if (inf && rec.modo === 'informada' && inf.meses < 12) lim.push(`receita de ${inf.meses} meses levada a 12 meses, sem ajuste de sazonalidade`);
   if (usados.some(e => ['terceiros', 'palpite'].includes(e.origem))) lim.push('há dados de terceiros ou palpites');
-  lim.push(r.modoCalc === 'padrao' ? calR.modelo ? `${nomeModo('padrao')} com dados modelo, fictícios: o valor só mostra a conta` : `${nomeModo('padrao')} feito com uma amostra de empresas, que pode não representar todos os setores e lugares` : r.modoCalc === 'propria' ? (calR.direta ? 'Personalizado com percentuais informados por você, sem medida' : `Personalizado feito com ${nf(contagemMinha().total, 0)} empresas informadas por você`) : 'Vezen BR: médias de pesquisas públicas, sem medida em empresas reais');
+  lim.push(r.modoCalc === 'padrao' ? calR.modelo ? `${nomeModo('padrao')} com dados modelo, fictícios: o valor só mostra a conta` : `${nomeModo('padrao')} feito com uma amostra de empresas, que pode não representar todos os setores e lugares` : r.modoCalc === 'propria' ? (calR.direta ? 'Personalizado com percentuais informados, sem medida' : `Personalizado feito com ${nf(contagemMinha().total, 0)} empresas cadastradas`) : 'Vezen BR: médias de pesquisas públicas, sem medida em empresas reais');
   b('Limitações: ' + lim.join('; ') + '.');
   return L.join('\n');
 }
@@ -8487,8 +8487,8 @@ function telaEmpresas() {
   const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : ''}</div>
     <div class="acoes">${n ? `<button type="button" class="btn" data-acao="exp-xlsx">${ico('baixar')}Baixar Excel</button>` : ''}${n ? `<a class="btn" href="#/listas/nova">${ico('tabela')}Analisar uma lista</a><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button>` : ''}${btnIco('mais-v', 'Mais opções', 'data-acao="menu-empresas" aria-haspopup="menu" aria-expanded="false"')}</div></div>`;
   // sem empresas: estado vazio, como em Listas; a escolha do país e do método fica em Nova análise
-  if (!n) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Nenhuma empresa ainda</h2><p>Cada empresa é uma análise: a receita líquida e o investimento em TI estimados com os dados dela.</p>
-    <ol class="passos-vazio"><li><b>1. Escolher o país e o método</b>No mapa ou na lista; cada país tem os seus métodos.</li><li><b>2. Preencher os dados</b>A identificação fiscal busca o que existir; o resto é digitado, com a origem.</li><li><b>3. Ver o resultado</b>Receita e investimento em TI, com faixa provável e confiança.</li></ol>
+  if (!n) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Sem empresas analisadas</h2><p>Uma análise estima a receita líquida e o investimento em TI de uma empresa a partir da identificação fiscal, do setor e do porte.</p>
+    <ol class="passos-vazio"><li><b>1. País e método</b>O método depende do país da empresa.</li><li><b>2. Dados da empresa</b>A identificação fiscal preenche os dados públicos. Os demais campos são informados com a origem de cada valor.</li><li><b>3. Resultado</b>Receita líquida e investimento em TI, com faixa provável e confiança.</li></ol>
     <div class="acoes"><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button><button type="button" class="btn" data-acao="modelo" data-p="BR">${ico('lampada')}Ver empresa modelo</button></div></div>`;
   const f = UI.filtro, setores = [...new Set(S.empresas.map(e => e.dados.setor).filter(Boolean))];
   return cab + lembreteBackup() + `<div class="barra-ferr" role="search">
@@ -8504,7 +8504,7 @@ function atualizarListaEmpresas() { const el = $('#emp-lista'); if (el) el.inner
 function telaComparar() {
   const emps = S.empresas.filter(e => UI.sel.has(e.id)).slice(0, 4);
   const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Comparação</h1><p class="sub page-description">Valor central e faixa provável de cada empresa, no mesmo eixo.</p></div><div class="acoes"><a class="btn" href="#/empresas">${ico('voltar')}Voltar às empresas</a></div></div>`;
-  if (emps.length < 2) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('colunas')}</span><h2>Escolha de 2 a 4 empresas</h2><p>Marque as empresas na lista e clique em Comparar.</p><div class="acoes"><a class="btn primary" href="#/empresas">Ir para as empresas</a></div></div>`;
+  if (emps.length < 2) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('colunas')}</span><h2>Nenhuma empresa marcada</h2><p>A comparação mostra de 2 a 4 empresas marcadas na lista de Empresas.</p><div class="acoes"><a class="btn primary" href="#/empresas">Ir para as empresas</a></div></div>`;
   const rs = emps.map(e => ({ e, r: calc(e.dados) }));
   const linhas = [['Setor', x => esc(nomeSetor(x.e.dados))], ['Lugar', x => esc(lugarTxt(x.e.dados) || '—')], ['Valor central', x => x.r.vazio ? '—' : '<b>' + fmtRS(x.r.F) + '</b>'],
     ['Faixa provável', x => x.r.vazio ? '—' : fmtRS(x.r.p10) + ' a ' + fmtRS(x.r.p90)], ['Confiança', x => x.r.vazio ? '—' : chipConf(x.r)], ['Método', x => nomeModo(x.r.modoCalc)],
@@ -8585,7 +8585,7 @@ function exportarExcel(ids) {
 async function apagarDados() {
   const nE = S.empresas.length, nL = S.listas.length, b = S.ultimoBackup, pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b);
   const itens = [nE ? plural(nE, 'empresa', 'empresas') : '', nL ? plural(nL, 'lista', 'listas') : ''].filter(Boolean).join(' e ');
-  const resp = await perguntar(`<h2>Apagar os dados deste navegador?</h2><p>Saem ${itens || 'as análises'}, os parâmetros e os dados do Personalizado. Não dá para desfazer.</p><p>${pend ? 'Há alterações sem backup. Exporte um backup antes para guardar uma cópia.' : 'O último backup tem tudo o que está aqui.'}</p>`,
+  const resp = await perguntar(`<h2>Apagar os dados deste navegador?</h2><p>Saem ${itens || 'as análises'}, os parâmetros e os dados do Personalizado. A ação não pode ser desfeita.</p><p>${pend ? 'Há alterações sem backup. O backup guarda uma cópia antes de apagar.' : 'O último backup tem tudo o que está aqui.'}</p>`,
     [['Cancelar', null], ['Exportar backup', 'backup'], ['Apagar dados', 'apagar', 'danger']]);
   if (resp === 'backup') return exportarBackup();
   if (resp !== 'apagar') return;
@@ -8602,7 +8602,7 @@ function abrirMenuExportar(btn) {
 }
 async function importarArquivoJSON(f) {
   let o; try { o = JSON.parse(await f.text()); } catch (err) { return avisar('Arquivo inválido', 'O arquivo não é um JSON válido desta ferramenta.'); }
-  if (!Array.isArray(o.empresas)) return avisar('Arquivo sem empresas', 'Escolha um backup exportado pelo Vezen.');
+  if (!Array.isArray(o.empresas)) return avisar('Arquivo sem empresas', 'O arquivo precisa ser um backup exportado pelo Vezen.');
   const m = migrar(o);
   const modo = await perguntar(`<h2>Importar ${plural(m.empresas.length, 'empresa', 'empresas')}${m.listas.length ? ' e ' + plural(m.listas.length, 'lista', 'listas') : ''}</h2><p><b>Juntar</b> mantém o que já está aqui; empresas repetidas (mesmo CNPJ ou nome) ficam com a versão mais recente. <b>Substituir</b> troca tudo, inclusive parâmetros e calibração.</p>`, [['Cancelar', null], ['Substituir', 'sub'], ['Juntar', 'jun', 'primary']]);
   if (!modo) return;
@@ -8627,7 +8627,7 @@ async function importarArquivoJSON(f) {
 }
 async function excluirSelecionadas() {
   const ids = [...UI.sel].filter(id => S.empresas.some(e => e.id === id)), n = ids.length; if (!n) return;
-  const ok = await perguntar(`<h2>Excluir ${plural(n, 'empresa', 'empresas')}?</h2><p>Elas saem da lista e da calibração. Não dá para desfazer. Se quiser guardar, exporte um backup antes.</p>`, [['Cancelar', false], ['Excluir', true, 'danger']]);
+  const ok = await perguntar(`<h2>Excluir ${plural(n, 'empresa', 'empresas')}?</h2><p>Elas saem da lista e da calibração. A exclusão não pode ser desfeita. O backup guarda uma cópia antes.</p>`, [['Cancelar', false], ['Excluir', true, 'danger']]);
   if (!ok) return;
   S.empresas = S.empresas.filter(e => !UI.sel.has(e.id));
   if (UI.atual && UI.sel.has(UI.atual.id)) { UI.atual = null; UI.sujo = false; }
@@ -8733,7 +8733,7 @@ function telaLoteColunas() {
   ${etapasLote('colunas')}
   ${B.erro ? `<div class="alerta critico alert crit">${ico('alerta')}<p>${esc(B.erro)}</p></div>` : `<div class="${B.comEstimativa ? 'info-caixa alert' : 'alerta alert warn'}">${ico(B.comEstimativa ? 'info' : 'alerta')}<p><b>${plural(n, 'empresa', 'empresas')}</b> no arquivo (repetidas, com o mesmo CNPJ ou nome, entram uma vez). <b>${nf(B.comEstimativa, 0)}</b> ${B.comEstimativa === 1 ? 'tem' : 'têm'} dados para estimar; as outras ficam na lista marcadas como sem dados de porte.</p></div>`}
   <section class="painel card" style="margin-top:16px"><div class="painel-cab"><div><h2>${ico('tabela')}O que cada coluna é</h2><p>Sugerido pelos títulos. Confira principalmente a receita, os funcionários e o gasto de TI.</p></div></div>${htmlMapaColunas(B, false)}</section>
-  <section class="painel card"><div class="painel-cab"><div><h2>${ico('param')}Como estimar</h2><p>Dá para mudar depois, na própria lista.</p></div></div>
+  <section class="painel card"><div class="painel-cab"><div><h2>${ico('param')}Como estimar</h2><p>Pode ser trocado depois, na própria lista.</p></div></div>
     <div class="opcoes-lote">
       <div class="campo field"><div class="campo-rot"><label for="lt-nome">Nome da lista</label></div><input class="input" type="text" id="lt-nome" data-lote="nomeLista" value="${esc(B.nomeLista)}"></div>
       <div class="campo field"><div class="campo-rot"><label for="lt-modo">Método</label></div>${seletorModoLista(B.modo, 'lt-modo')}</div>
@@ -8753,9 +8753,9 @@ function criarLista() {
 
 /* ---------- listas salvas ---------- */
 function telaListas() {
-  const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Listas</h1><p class="sub page-description">Planilhas de empresas estimadas de uma vez. Cada empresa pode virar uma análise completa.</p></div>${S.listas.length ? `<div class="acoes"><a class="btn primary" href="#/listas/nova">${ico('subir')}Analisar uma lista</a></div>` : ''}</div>`;
-  if (!S.listas.length) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('tabela')}</span><h2>Nenhuma lista ainda</h2><p>Use uma planilha do CRM, do Excel ou um CSV com várias empresas. A ferramenta estima todas de uma vez, com a faixa provável e a confiança de cada uma.</p>
-    <ol class="passos-vazio"><li><b>1. Escolher o arquivo</b>Uma linha por empresa, com nome e algum dado de porte.</li><li><b>2. Conferir as colunas</b>A ferramenta sugere o que cada coluna é; você confirma.</li><li><b>3. Ver as estimativas</b>Filtre, ordene, baixe em CSV ou abra uma empresa para detalhar.</li></ol>
+  const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Listas</h1><p class="sub page-description">Planilhas de empresas estimadas de uma vez. Cada empresa pode ser aberta como análise completa.</p></div>${S.listas.length ? `<div class="acoes"><a class="btn primary" href="#/listas/nova">${ico('subir')}Analisar uma lista</a></div>` : ''}</div>`;
+  if (!S.listas.length) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('tabela')}</span><h2>Sem listas importadas</h2><p>Uma lista estima várias empresas de uma vez a partir de uma planilha do CRM, do Excel ou de um CSV, com faixa provável e confiança para cada empresa.</p>
+    <ol class="passos-vazio"><li><b>1. Arquivo</b>Uma linha por empresa, com o nome e pelo menos um dado de porte.</li><li><b>2. Colunas</b>A ferramenta sugere o campo de cada coluna, e a sugestão pode ser corrigida.</li><li><b>3. Estimativas</b>Tabela com filtro, ordenação e exportação em CSV. Cada empresa abre como análise completa.</li></ol>
     <div class="acoes"><a class="btn primary" href="#/listas/nova">${ico('subir')}Analisar uma lista</a><button type="button" class="btn" data-acao="modelo-lista">${ico('baixar')}Baixar planilha modelo</button></div></div>`;
   const linhas = S.listas.map(L => {
     const rs = calcularLista(L), ok = rs.filter(x => !x.r.vazio), soma = ok.reduce((a, x) => a + x.r.F, 0);
@@ -8854,7 +8854,7 @@ function salvarLinhas(L, idx) {
 }
 async function excluirLista(id) {
   const L = listaPorId(id); if (!L) return;
-  const ok = await perguntar(`<h2>Excluir a lista ${esc(L.nome)}?</h2><p>As ${nf(L.linhas.length, 0)} empresas da lista somem daqui. As que você salvou em Empresas continuam lá.</p>`, [['Cancelar', false], ['Excluir lista', true, 'danger']]);
+  const ok = await perguntar(`<h2>Excluir a lista ${esc(L.nome)}?</h2><p>As ${nf(L.linhas.length, 0)} empresas da lista somem daqui. As empresas salvas em Empresas continuam lá.</p>`, [['Cancelar', false], ['Excluir lista', true, 'danger']]);
   if (!ok) return;
   S.listas = S.listas.filter(l => l !== L); salvar();
   if (UI.rota.id === id) navegar('#/listas'); else renderAqui();
@@ -9022,7 +9022,7 @@ function tabelaMinhas(cm) {
   const arqs = {}; for (const x of L) if (x.origem !== 'manual') arqs[x.arquivo || 'planilha'] = (arqs[x.arquivo || 'planilha'] || 0) + 1;
   const pe = [];
   if (L.length > lim) pe.push(`Mostrando as ${nf(lim, 0)} mais recentes de ${nf(L.length, 0)}. <button type="button" class="link-btn link" data-acao="minha-todas">Mostrar todas</button>`);
-  if (corte === 0 && Object.values(lt).some(l => l.foraFaixa)) pe.push('Percentual abaixo de 1/5 ou acima de 5 vezes a mediana das outras empresas costuma ser erro de digitação: a empresa só entra no percentual se você marcar “Valor certo”.');
+  if (corte === 0 && Object.values(lt).some(l => l.foraFaixa)) pe.push('Percentual abaixo de 1/5 ou acima de 5 vezes a mediana das outras empresas costuma ser erro de digitação: a empresa só entra no percentual depois de marcado como “Valor certo”.');
   h += pe.length ? `<p class="text-secondary">${pe.join(' ')}</p>` : '';
   h += `<div class="cal-arqs">${Object.entries(arqs).map(([a, n]) => `<span>${esc(a)}: ${nf(n, 0)} ${n === 1 ? 'empresa' : 'empresas'} <button type="button" class="link-btn link" data-minha-arq="${esc(a)}">remover</button></span>`).join('')}<button type="button" class="link-btn link link danger" data-acao="minha-limpar">Remover todas as empresas da lista</button></div>`;
   return h;
@@ -9035,7 +9035,7 @@ function tabelaSalvas(cm) {
   for (const l of ls) {
     if (l.semReceita) { h += `<tr class="${l.excluida ? 'fora' : ''}"><td>${chkUsar(l)}</td><td>${esc(l.emp.dados.nome)}</td><td colspan="7" class="text-secondary">Sem receita informada do ano do gasto: não entra no percentual.</td></tr>`; continue; }
     const susp = !corte && l.foraFaixa;
-    const obs = l.excluida ? 'Fora da calibração (desmarcada por você)'
+    const obs = l.excluida ? 'Fora da calibração (desmarcada)'
       : susp ? `<label class="checkbox"><input type="checkbox" data-confirma="${l.emp.id}" ${l.emp.calibConfirmado ? 'checked' : ''}> Possível erro de digitação; confirmar valor</label>` : l.suspeita ? 'Muito fora do padrão: fica de fora' : '';
     h += `<tr class="${l.excluida ? 'fora' : ''}"><td>${chkUsar(l)}</td><td>${esc(l.emp.dados.nome)}</td><td>${esc(nomeLinha(l.linhaId))}</td><td class="n numeric">${l.ano}</td><td class="n numeric">${fmtRS(l.R)}</td><td class="n numeric">${fmtRS(l.rec)}</td><td class="n numeric">${fmtPct(l.r, 2)}</td>
     <td>${l.excluida || l.suspeita ? '—' : (l.dentroPct ? 'sim' : 'não')}</td><td>${obs}</td></tr>`;
@@ -9178,7 +9178,7 @@ const ENTRADA = new Set(['pers-dados']); // a única seção em que a pessoa inf
 function telaMetodos() {
   if (UI.baseNova) return secaoBaseNova();
   const Pm = P();
-  return `<div class="cab page-title-row"><div class="cab-txt"><h1>Métodos</h1><p class="sub page-description">Fórmulas e parâmetros de cada método. Vezen, CR e FGV são fixos; o Personalizado usa os seus dados.</p></div>
+  return `<div class="cab page-title-row"><div class="cab-txt"><h1>Métodos</h1><p class="sub page-description">Fórmulas e parâmetros de cada método. Vezen, CR e FGV são fixos; o Personalizado usa os dados cadastrados.</p></div>
     <div class="acoes"><a class="btn" href="#/testes">${ico('testes')}Testes de aceitação</a></div></div>
   <div class="doc-grade met-corpo"><nav class="doc-ind" aria-label="Seções"><label class="busca search met-busca"><span class="sr sr-only">Buscar nos métodos</span>${ico('busca')}<input class="input" type="search" id="met-busca" data-met-busca value="${esc(UI.metQ || '')}" placeholder="Buscar nos métodos" autocomplete="off"></label><p class="text-secondary met-conta" id="met-conta" role="status"></p>${SECOES_METODOS.map(([g, ss]) => `<p class="ind-grupo" data-grupo="${esc(g)}">${g}</p>${ss.map(([id, , t]) => `<button type="button" data-acao="rolar" data-alvo="${id}"${ENTRADA.has(id) ? ' class="ind-entrada"' : ''}>${t}</button>`).join('')}`).join('')}</nav>
   <div class="doc-corpo">${SECOES_METODOS.map(([g, ss]) => `<h2 class="met-grupo" data-sem-termos data-grupo="${esc(g)}">${g}</h2>` + ss.map(([id, i, t]) => `<section class="painel card doc-sec met-sec${ENTRADA.has(id) ? ' met-entrada' : ''}" id="${id}" aria-labelledby="${id}-t"><h2 id="${id}-t">${ico(i)}${t}${ENTRADA.has(id) ? '<span class="selo entrada badge brand">entrada de dados</span>' : ''}</h2>${CORPO_METODOS[id](Pm)}</section>`).join('')).join('')}</div></div>`;
@@ -9283,8 +9283,8 @@ function metInicio() {
     ['Mede', 'Gasto total de TI, ou só investimento (CAPEX)', 'Só investimento (CAPEX)', 'Gasto total de TI', 'Gasto total de TI', 'Gasto total de TI'],
     ['Dados da empresa', 'Receita, funcionários, usuários, equipe de TI, adições, gasto real; órgão público: despesa de TI e equipe', 'Receita, funcionários, segmento do estudo, estado; órgão público: despesa empenhada', 'Receita, funcionários, setor da pesquisa; não vale para órgão público', 'Receita, funcionários, segmento, estado, cidade, gasto real', 'Os mesmos do Vezen, sem enquadramento'],
     ['Investimento em TI', 'Até 7 caminhos, média ponderada', fxIn(`${vv('R')} · ${vv('p', 'seg,UF')}`), fxIn(`${vv('R')} · ${vv('G', 'setor')}`), fxIn(`${vv('R')} · ${vv('p')} · ${vv('f', 'l')}`), 'Até 7 caminhos, média ponderada'],
-    ['Receita que falta', 'Pelas pesquisas', 'Pelas pesquisas, como no Vezen', 'Pelas pesquisas, como no Vezen', 'Pelas suas empresas', 'Pela estatística oficial de cada país'],
-    ['Quem altera', 'Nova versão da ferramenta', 'Administrador, nova versão', 'Nova versão da ferramenta, quando a pesquisa mudar', 'Você, em Seus dados', 'Nova versão da ferramenta']], { larg: ['10rem', '', '', '', '', ''] })}`;
+    ['Receita que falta', 'Pelas pesquisas', 'Pelas pesquisas, como no Vezen', 'Pelas pesquisas, como no Vezen', 'Pelas empresas cadastradas', 'Pela estatística oficial de cada país'],
+    ['Quem altera', 'Nova versão da ferramenta', 'Administrador, nova versão', 'Nova versão da ferramenta, quando a pesquisa mudar', 'Em Seus dados, na tela Métodos', 'Nova versão da ferramenta']], { larg: ['10rem', '', '', '', '', ''] })}`;
 
 }
 
@@ -9681,7 +9681,7 @@ function mxFontes() {
     + bloco('Limites', notas(['Identificação: o RFC não tem consulta pública. A ferramenta confere o formato e a data do RFC; nome, estado, segmento e funcionários são digitados. O DENUE do INEGI mostra a atividade e a faixa de pessoas de cada estabelecimento.',
       'Porte legal: o porte de uma empresa mexicana não é público, então não há campo para ele.',
       'Receita oficial pela busca: a bolsa (BMV, BIVA) e o supervisor dos bancos (CNBV) não têm arquivo aberto que a ferramenta possa ler. A receita é digitada, com a origem.',
-      'CR1 e FGV: são estudos do Brasil. O Personalizado vale também no México, com percentuais tirados das suas empresas mexicanas ou digitados por você.']));
+      'CR1 e FGV: são estudos do Brasil. O Personalizado vale também no México, com percentuais tirados das empresas mexicanas cadastradas ou digitados.']));
 }
 
 /* ---------- Vezen de cada país depois do México (AR, CL, CO, PE, US) ---------- */
@@ -9787,7 +9787,7 @@ function paisFontes() {
     + tabM(['Parâmetro', 'Fonte'], Object.entries(F).map(([k, f]) => [esc(NOMES_FONTE[k] || k), esc(f.fonte) + (f.aprox ? ' <span class="selo aprox badge warn">aproximado</span>' : '')]), { larg: ['38%', ''] })
     + (tx.length ? bloco('Câmbio', tabM(['Ano', [PAIS.termos.taxa.replace(/^(o|a) /, '').replace(/^./, x => x.toUpperCase()), `${PAIS.termos.moedaPlural} por dólar`], 'Data'], tx, { num: [false, true, false] }) + notas([D.cambio])) : '')
     + bloco('Orçamento público', tabM(['Etapa', 'O que é'], D.etapas, { num: [false, false] }))
-    + bloco('Limites', notas([...D.limites, `CR1 e FGV: são estudos do Brasil. O Personalizado vale também ${PAIS.noPais}, com percentuais tirados das suas empresas ou digitados por você.`]));
+    + bloco('Limites', notas([...D.limites, `CR1 e FGV: são estudos do Brasil. O Personalizado vale também ${PAIS.noPais}, com percentuais tirados das empresas cadastradas ou digitados.`]));
 }
 // seções de Métodos de cada país: <cod>-visao, <cod>-receita...
 const SECOES_PAIS = [['visao', 'metodo', 'Fórmula completa', paisVisao], ['receita', 'moeda', 'Receita', paisReceita], ['caminhos', 'lista', 'Caminhos de cálculo', paisCaminhos], ['ajustes', 'ajuste', 'Fatores de ajuste', paisAjustes],
@@ -9822,15 +9822,15 @@ function fgvParametros() {
 /* ---------- Personalizado ---------- */
 function persMetodo(Pm) {
   const C = Pm.calibracao, minG = nf(C.minGrupo ?? 5, 0);
-  return `<p class="d-lead">A fórmula do CR, com percentuais que vêm dos seus dados. Vale em todos os países da ferramenta: os percentuais são proporções (gasto de TI ÷ receita), sem moeda. A análise escolhe o país, que define a moeda e a lista de estados e cidades. Use empresas de um país só.</p>
+  return `<p class="d-lead">A fórmula do CR, com percentuais que vêm dos dados cadastrados. Vale em todos os países da ferramenta: os percentuais são proporções (gasto de TI ÷ receita), sem moeda. A análise escolhe o país, que define a moeda e a lista de estados e cidades. Use empresas de um país só.</p>
   ${eqs([vv('F'), `${vv('R')} · ${vv('p')} · ${vv('f', 'l')}`])}
   ${tabM(['Fonte dos dados', 'O que informar', ['Mínimo', 'empresas']], [
     ['Planilha', 'Excel, CSV ou Parquet com empresa, setor, UF, cidade, receita líquida, funcionários e gasto de TI real', nf(C.minEmpresas, 0)],
     ['Empresas digitadas', 'Os mesmos dados, uma empresa por vez', nf(C.minEmpresas, 0)],
     ['Análises salvas', 'Marcadas em “Usar esta empresa no Personalizado”', 'somam'],
     ['Percentuais diretos', '% geral e, se quiser, por setor', '—']], { num: [false, false, true], larg: ['11rem', '', '6.5rem'] })}
-  ${notas([`Com empresas, valem as regras do CR: mínimo de ${minG} por grupo, lugares só com ${minG} empresas.`, 'Percentual abaixo de 1/5 ou acima de 5 vezes a mediana fica de fora até você confirmar o valor.',
-    `Percentuais diretos: incerteza fixa de ${nf(0.5, 2)}, sem dispersão medida.`, 'Receita que falta: pela receita por funcionário das suas empresas; sem empresas suficientes, pela do Vezen BR.'])}`;
+  ${notas([`Com empresas, valem as regras do CR: mínimo de ${minG} por grupo, lugares só com ${minG} empresas.`, 'Percentual abaixo de 1/5 ou acima de 5 vezes a mediana fica de fora até o valor ser confirmado.',
+    `Percentuais diretos: incerteza fixa de ${nf(0.5, 2)}, sem dispersão medida.`, 'Receita que falta: pela receita por funcionário das empresas cadastradas; sem empresas suficientes, pela do Vezen BR.'])}`;
 }
 function persDados() {
   const L = S.calibracao.minhas, cm = calMinha(), c = contagemMinha(), C = P().calibracao, D = S.calibracao.direta, direta = !!(D && D.ativa);
@@ -9843,8 +9843,8 @@ function persDados() {
   if (UI.formMinha) h += formMinha();
   if (UI.formDireta) h += formDireta();
   const todasSalvas = cm.ti ? cm.ti.nExtrasTodas || 0 : 0;
-  if (!c.total && !direta) return h + (UI.formMinha || UI.formDireta ? '' : `<div class="vazio-cal"><h3>Nenhum dado ainda</h3><p>Com receita líquida e funcionários de ${Math.ceil(C.minEmpresas / 2)} empresas ou mais, a receita passa a ser estimada pelas suas empresas. Com receita e gasto de TI real de ${nf(C.minEmpresas, 0)} ou mais, o gasto de TI passa a usar os seus percentuais. Ou informe os percentuais direto.</p></div>`);
-  h += `<p class="cal-uso">${ico(usavel(cm) ? 'check' : 'alerta')}<span>${usavel(cm) ? 'Em uso' : 'Ainda sem efeito'}: ${direta ? 'percentuais informados por você' + (c.total ? ` e ${plural(c.total, 'empresa', 'empresas')} (${descMinha()}) para a receita` : '') : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})${ufsTexto(cm)}`}.</span></p>`;
+  if (!c.total && !direta) return h + (UI.formMinha || UI.formDireta ? '' : `<div class="vazio-cal"><h3>Nenhum dado ainda</h3><p>Com receita líquida e funcionários de ${Math.ceil(C.minEmpresas / 2)} empresas ou mais, a receita passa a ser estimada pelas empresas cadastradas. Com receita e gasto de TI real de ${nf(C.minEmpresas, 0)} ou mais, o gasto de TI passa a usar os seus percentuais. Ou informe os percentuais direto.</p></div>`);
+  h += `<p class="cal-uso">${ico(usavel(cm) ? 'check' : 'alerta')}<span>${usavel(cm) ? 'Em uso' : 'Ainda sem efeito'}: ${direta ? 'percentuais informados' + (c.total ? ` e ${plural(c.total, 'empresa', 'empresas')} (${descMinha()}) para a receita` : '') : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})${ufsTexto(cm)}`}.</span></p>`;
   h += tabelasCalibracao(cm, true);
   if (L.length) h += tabelaMinhas(cm);
   if (todasSalvas) h += tabelaSalvas(cm);
@@ -9948,8 +9948,8 @@ function tabelasCalibracao(cal, minha) {
     <div class="table-wrap"><table class="table compact"><thead><tr><th>Setor</th><th>Estado</th><th class="n numeric">% da receita</th></tr></thead><tbody>${linhasDireta(T).map(x => `<tr><td>${esc(x.l ? nomeLinha(x.l) : 'Todos os setores')}</td><td>${esc(x.uf || 'Todos')}</td><td class="n numeric"><b>${fmtPct(x.p, 2)}</b></td></tr>`).join('')}</tbody></table></div>
     <ul class="cal-nums"><li>Incerteza do caminho: <b>${nf(T.s, 2)}</b> (fixa, sem dispersão medida).</li></ul>`;
   } else if (T && T.suficiente) {
-    const susp = T.suspeitas ? `; ${T.suspeitas} muito fora do padrão ${T.suspeitas === 1 ? 'ficou' : 'ficaram'} de fora${T.corte ? '' : ' até você confirmar o valor'}` : '';
-    h += `<p class="text-secondary">${T.direta ? 'Percentuais informados por você.' : cal.modelo ? 'Dados modelo, fictícios.' : `${plural(T.N, 'empresa', 'empresas')} com gasto de TI real e receita do mesmo ano${susp}.`} Percentual geral: <b>${fmtPct(T.pg, 2)}</b>${T.direta ? '' : `; setores com menos de ${minG} empresas usam o geral`}.</p>
+    const susp = T.suspeitas ? `; ${T.suspeitas} muito fora do padrão ${T.suspeitas === 1 ? 'ficou' : 'ficaram'} de fora${T.corte ? '' : ' até o valor ser confirmado'}` : '';
+    h += `<p class="text-secondary">${T.direta ? 'Percentuais informados.' : cal.modelo ? 'Dados modelo, fictícios.' : `${plural(T.N, 'empresa', 'empresas')} com gasto de TI real e receita do mesmo ano${susp}.`} Percentual geral: <b>${fmtPct(T.pg, 2)}</b>${T.direta ? '' : `; setores com menos de ${minG} empresas usam o geral`}.</p>
     <div class="table-wrap"><table class="table compact"><thead><tr><th>Setor</th>${T.direta ? '' : '<th class="n numeric">Empresas</th>'}<th class="n numeric">% da receita</th></tr></thead><tbody>${setoresTI.map(l => { const n = (T.nS && T.nS[l]) || 0, p = (T.ps && T.ps[l]) ?? (T.psOutros === false ? null : T.pg), proprio = T.direta ? T.ps && T.ps[l] != null : n >= minG;
       return `<tr><td>${esc(nomeLinha(l))}</td>${T.direta ? '' : `<td class="n numeric">${n || '—'}</td>`}<td class="n numeric">${p == null ? '<span class="text-secondary">sem percentual</span>' : proprio ? `<b>${fmtPct(p, 2)}</b>` : `${fmtPct(p, 2)} <small class="text-secondary">geral</small>`}</td></tr>`; }).join('')}</tbody></table></div>
     <ul class="cal-nums"><li>Incerteza do caminho: <b>${nf(T.s, 2)}</b>${T.direta ? ' (fixa, sem dispersão medida)' : ` (dispersão dos percentuais depois do setor e do lugar${(T.sObs || 0) < (C.sMin ?? 0.25) ? ', no piso' : ''})`}.</li>
@@ -10502,7 +10502,7 @@ const GLOSSARIO = [
     d: 'Método que multiplica a receita líquida pelo percentual de investimento em TI (CAPEX) do segmento no estado, do estudo de Carol Rocha. Versões: CR0 (dados modelo), CR1 (primeira oficial, 2026), CR1.1, CR2.',
     u: 'Serve para empresas parecidas com as da base e com receita conhecida.' },
   { id: 'personalizado', t: 'Personalizado', c: 'calc', m: 'pers-metodo',
-    d: 'A mesma conta do CR, mas com percentuais tirados das empresas que você informa, ou digitados por você.',
+    d: 'A mesma conta do CR, mas com percentuais tirados das empresas cadastradas ou digitados.',
     u: 'É o único método em que a pessoa muda os parâmetros.' },
   { id: 'ep', t: 'EP', n: 'Pela receita e o percentual da base', c: 'calc', m: 'cr1-metodo',
     d: 'Caminho dos métodos CR e Personalizado: receita líquida vezes o percentual de TI. No CR, o do segmento no estado; no Personalizado, o do setor, ajustado pelo estado e pela cidade.' },
