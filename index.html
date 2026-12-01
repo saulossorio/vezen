@@ -3766,7 +3766,11 @@ tr.fora td { opacity: .55; }
 .doc-grade { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
 @media (max-width: 1000px) { .doc-grade { grid-template-columns: minmax(0, 1fr); } .doc-ind { position: static !important; flex-direction: row !important; flex-wrap: wrap; gap: 6px !important; } .doc-ind button { border: 1px solid var(--border) !important; border-radius: var(--radius-pill) !important; padding: 3px 10px !important; } }
 .doc-ind { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 1px; font-size: var(--text-sm); max-height: calc(100vh - 48px); overflow: auto; }
-.doc-ind input { margin-bottom: 10px; font-size: var(--text-sm); }
+.doc-ind input { font-size: var(--text-sm); }
+.doc-ind .met-busca { margin-bottom: 4px; }
+.doc-ind .met-conta:empty { display: none; }
+.doc-ind .met-conta { margin: 0 0 8px; font-size: var(--text-xs); }
+.doc-ind [hidden] { display: none !important; }
 .doc-ind button { text-align: left; background: none; border: 0; border-left: 2px solid var(--border); padding: 6px 12px; color: var(--muted-foreground); cursor: pointer; font: inherit; transition: color var(--dur-fast), border-color var(--dur) var(--ease); }
 .doc-ind button:hover { color: var(--foreground); border-left-color: var(--border-strong); }
 .doc-corpo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -4003,7 +4007,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.26.0';
+const VERSAO_APP = '4.27.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -9136,7 +9140,7 @@ function mudarMapaDe(B, t) {
 // O que a pessoa informa sobre uma empresa fica na análise, nunca aqui. Seções com id "met-" são do Vezen BR; "cr1-", do CR; "pers-", do Personalizado.
 // Regras do texto: título é o nome do que a seção contém; fórmula só em bloco (eqs), nunca dentro de frase; cada letra tem uma linha na legenda (LETRAS), com o valor em uso.
 const SECOES_METODOS = [
-  ['Visão geral', [['met-inicio', 'detalhe', 'Os métodos']]],
+  ['Visão geral', [['met-inicio', 'detalhe', 'Os métodos'], ['met-manutencao', 'calendario', 'Atualização dos dados']]],
   ['Vezen BR', [['met-visao', 'metodo', 'Fórmula completa'], ['met-receita', 'moeda', 'Receita líquida'], ['met-caminhos', 'lista', 'Caminhos de cálculo'], ['met-ajustes', 'ajuste', 'Fatores de ajuste'],
     ['met-incerteza', 'terceiros', 'Incerteza'], ['met-juncao', 'peso', 'Média ponderada'], ['met-faixa', 'faixa', 'Faixa provável e confiança'], ['met-estimativas', 'desce', 'Estimativas do resumo'],
     ['met-projecao', 'projecao', 'Projeção'], ['met-categorias', 'pizza', 'Divisão por categoria'], ['met-pmd', 'lampada', 'Como aumentar a confiança'], ['met-pequenas', 'porte', 'Pequenas empresas'],
@@ -9147,7 +9151,7 @@ const SECOES_METODOS = [
   ['Vezen MX', [['mx-visao', 'metodo', 'Fórmula completa'], ['mx-receita', 'moeda', 'Receita'], ['mx-caminhos', 'lista', 'Caminhos de cálculo'], ['mx-ajustes', 'ajuste', 'Fatores de ajuste'],
     ['mx-incerteza', 'faixa', 'Incerteza, faixa e confiança'], ['mx-setores', 'setor', 'Parâmetros por setor'], ['mx-fontes', 'doc', 'Fontes, câmbio e limites']]]
 ];
-const CORPO_METODOS = { 'met-inicio': metInicio, 'met-visao': metVisao, 'met-receita': metReceita, 'met-caminhos': metCaminhos, 'met-ajustes': metAjustes, 'met-incerteza': metIncerteza, 'met-juncao': metJuncao, 'met-faixa': metFaixa,
+const CORPO_METODOS = { 'met-inicio': metInicio, 'met-manutencao': metManutencao, 'met-visao': metVisao, 'met-receita': metReceita, 'met-caminhos': metCaminhos, 'met-ajustes': metAjustes, 'met-incerteza': metIncerteza, 'met-juncao': metJuncao, 'met-faixa': metFaixa,
   'met-estimativas': metEstimativas, 'met-projecao': metProjecao, 'met-categorias': metCategorias, 'met-pmd': metPmd, 'met-pequenas': metPequenas, 'met-setores': metSetores, 'met-fontes': metFontes, 'met-testes': metTestes,
   'cr1-metodo': cr1Metodo, 'cr1-parametros': cr1Parametros, 'cr1-versoes': cr1Versoes, 'fgv-metodo': fgvMetodo, 'fgv-parametros': fgvParametros, 'pers-metodo': persMetodo, 'pers-dados': persDados,
   'mx-visao': () => comPais('MX', mxVisao), 'mx-receita': () => comPais('MX', mxReceita), 'mx-caminhos': () => comPais('MX', mxCaminhos), 'mx-ajustes': () => comPais('MX', mxAjustes),
@@ -9158,8 +9162,8 @@ function telaMetodos() {
   const Pm = P();
   return `<div class="cab page-title-row"><div class="cab-txt"><h1>Métodos</h1><p class="sub page-description">Fórmulas e parâmetros de cada método. Vezen, CR e FGV são fixos; o Personalizado usa os seus dados.</p></div>
     <div class="acoes"><a class="btn" href="#/testes">${ico('testes')}Testes de aceitação</a></div></div>
-  <div class="doc-grade met-corpo"><nav class="doc-ind" aria-label="Seções">${SECOES_METODOS.map(([g, ss]) => `<p class="ind-grupo">${g}</p>${ss.map(([id, , t]) => `<button type="button" data-acao="rolar" data-alvo="${id}"${ENTRADA.has(id) ? ' class="ind-entrada"' : ''}>${t}</button>`).join('')}`).join('')}</nav>
-  <div class="doc-corpo">${SECOES_METODOS.map(([g, ss]) => `<h2 class="met-grupo" data-sem-termos>${g}</h2>` + ss.map(([id, i, t]) => `<section class="painel card doc-sec met-sec${ENTRADA.has(id) ? ' met-entrada' : ''}" id="${id}" aria-labelledby="${id}-t"><h2 id="${id}-t">${ico(i)}${t}${ENTRADA.has(id) ? '<span class="selo entrada badge brand">entrada de dados</span>' : ''}</h2>${CORPO_METODOS[id](Pm)}</section>`).join('')).join('')}</div></div>`;
+  <div class="doc-grade met-corpo"><nav class="doc-ind" aria-label="Seções"><label class="busca search met-busca"><span class="sr sr-only">Buscar nos métodos</span>${ico('busca')}<input class="input" type="search" id="met-busca" data-met-busca value="${esc(UI.metQ || '')}" placeholder="Buscar nos métodos" autocomplete="off"></label><p class="text-secondary met-conta" id="met-conta" role="status"></p>${SECOES_METODOS.map(([g, ss]) => `<p class="ind-grupo" data-grupo="${esc(g)}">${g}</p>${ss.map(([id, , t]) => `<button type="button" data-acao="rolar" data-alvo="${id}"${ENTRADA.has(id) ? ' class="ind-entrada"' : ''}>${t}</button>`).join('')}`).join('')}</nav>
+  <div class="doc-corpo">${SECOES_METODOS.map(([g, ss]) => `<h2 class="met-grupo" data-sem-termos data-grupo="${esc(g)}">${g}</h2>` + ss.map(([id, i, t]) => `<section class="painel card doc-sec met-sec${ENTRADA.has(id) ? ' met-entrada' : ''}" id="${id}" aria-labelledby="${id}-t"><h2 id="${id}-t">${ico(i)}${t}${ENTRADA.has(id) ? '<span class="selo entrada badge brand">entrada de dados</span>' : ''}</h2>${CORPO_METODOS[id](Pm)}</section>`).join('')).join('')}</div></div>`;
 }
 
 /* ---------- peças da documentação ---------- */
@@ -9446,6 +9450,46 @@ const NOMES_FONTE = {
   'receita.g': 'Crescimento da receita, sem histórico', 'receita.sFunc': 'Incerteza da receita pelos funcionários', 'receita.sGlobal': 'Incerteza da participação pelos funcionários', 'receita.prodBR': 'Produtividade do Brasil na participação',
   'receita.sDed': 'Incerteza das deduções', 'receita.sMeses': 'Incerteza por mês que falta', 'estimativas.conservadora': 'Percentil da Conservadora'
 };
+/* ---------- atualização dos dados: o que envelhece, de que ano é e quando revisar ----------
+   tipo: auto (uma tarefa automática busca), anual (revisão manual com data marcada), lei (muda quando a regra muda), fixo (não depende do ano).
+   Ao trocar uma fonte, atualize aqui o ano dos dados e a data da próxima revisão (regra do AGENTS.md). */
+const MANUTENCAO = [
+  { tipo: 'auto', o: 'Receita líquida das companhias abertas (CVM, demonstrações financeiras dos três últimos anos)', onde: 'Busca pelo CNPJ, receita da empresa', ano: 'Sempre o último publicado', quando: 'Toda segunda-feira, tarefa automática' },
+  { tipo: 'auto', o: 'Receita dos bancos (Banco Central, IF.data)', onde: 'Busca pelo CNPJ, receita da empresa', ano: 'Sempre o último publicado', quando: 'Toda segunda-feira, na mesma tarefa' },
+  { tipo: 'auto', o: 'Empresas do Chile (SII, nómina de empresas)', onde: 'Busca pelo RUT', ano: 'Sempre a última nómina', quando: 'Todo dia 5, tarefa automática' },
+  { tipo: 'auto', o: 'Cadastro da empresa (BrasilAPI) e câmbio do dia', onde: 'Busca pelo CNPJ e receita em outra moeda', ano: 'Na hora da consulta', quando: 'A cada consulta' },
+  { tipo: 'anual', o: 'Câmbio de fim de ano (PTAX, FIX, BCRA, Banco Central do Chile, TRM, SBS)', onde: 'Receita em moeda estrangeira e valores em dólar', ano: 'Até 2025', rev: '2027-01-15', quando: 'Todo janeiro, acrescentar o ano que fechou' },
+  { tipo: 'anual', o: 'Método FGV: Índice G por setor (36ª Pesquisa Anual do Uso de TI da FGVcia)', onde: 'Método FGV e, no Vezen BR, parte de pessoal, de investimento, faixas de porte e gasto por usuário', ano: '2025 (lido em 19/11/2026)', rev: '2027-06-01', quando: 'A cada nova edição da pesquisa' },
+  { tipo: 'anual', o: 'CR1: percentual de investimento em TI por segmento e estado (Carol Rocha)', onde: 'Método CR1', ano: '2026', rev: '2027-11-19', quando: 'A cada novo estudo; uma versão nova vira CR2' },
+  { tipo: 'anual', o: 'Pesquisa de Tecnologia Bancária (FEBRABAN)', onde: 'Vezen BR: investimento dos bancos e crescimento do gasto', ano: '2026, com dados de 2025', rev: '2027-07-01', quando: 'A cada nova edição' },
+  { tipo: 'anual', o: 'Salário médio de TI por UF e média nacional (Brasscom)', onde: 'Vezen BR: caminho pela equipe e ajuste por lugar', ano: 'Dezembro de 2025', rev: '2027-03-01', quando: 'Todo ano, com os dados de dezembro' },
+  { tipo: 'anual', o: 'Nível do gasto por setor (Gartner e Avasant, ABES, IBGE, balanços de bancos)', onde: 'Vezen BR: % da receita e gasto por usuário de cada setor', ano: 'Gartner e Avasant 2025; ABES 2026', rev: '2027-06-01', quando: 'Todo ano, conferindo o teste do nível' },
+  { tipo: 'anual', o: 'Crescimento nominal da economia (IBGE e bancos centrais de cada país)', onde: 'Receita de um ano levada a outro', ano: 'Brasil 2024; demais países 2024 a 2026', rev: '2027-03-15', quando: 'Todo ano' },
+  { tipo: 'anual', o: 'Proporções de PMEs (Techaisle)', onde: 'Pequenas empresas: equipe interna e divisão por categoria', ano: '2026', rev: '2027-06-01', quando: 'A cada nova edição' },
+  { tipo: 'anual', o: 'Salários de TI do México, da Argentina, do Chile, da Colômbia e do Peru', onde: 'Caminho pela equipe de cada país', ano: 'México, Chile e Colômbia 2026; Argentina 2024 levado a 2025; Peru 2023', rev: '2027-03-01', quando: 'Todo ano; a Argentina, por causa da inflação, a cada seis meses' },
+  { tipo: 'anual', o: 'Estados Unidos: salários (BLS, OEWS), custos do empregador (BLS) e gasto de TI (Avasant)', onde: 'Vezen US', ano: 'OEWS maio de 2025; Avasant 2025', rev: '2027-05-01', quando: 'A cada nova edição' },
+  { tipo: 'anual', o: 'Lista de municípios (IBGE)', onde: 'Campo Município e ajustes por cidade', ano: '2026', rev: '2027-12-01', quando: 'Todo ano' },
+  { tipo: 'lei', o: 'Limites de porte (LC 123/2006 e PLP 186/2026) e encargos sobre o salário de cada país', onde: 'Enquadramento, pequenas empresas e custo da equipe', ano: 'Leis em vigor em novembro de 2026', quando: 'Quando a lei mudar' },
+  { tipo: 'lei', o: 'Censos econômicos (INEGI 2024, Census SUSB 2022, INEI 2023)', onde: 'Receita estimada pelos funcionários fora do Brasil', ano: '2022 a 2024', quando: 'A cada novo censo (o do México é a cada cinco anos)' },
+  { tipo: 'fixo', o: 'Fórmulas: caminhos, média ponderada, faixa provável, confiança e projeção', onde: 'Todos os métodos', ano: 'Não depende do ano', quando: 'Só numa versão nova da ferramenta' },
+  { tipo: 'fixo', o: 'Incertezas, pisos e pesos marcados como suposição inicial', onde: 'Faixa provável e confiança', ano: 'Não depende do ano', quando: 'Quando houver empresas reais suficientes para medir' },
+];
+function situacaoManut(m, hoje = new Date()) {
+  if (m.tipo === 'auto') return '<span class="badge ok">Automática</span>';
+  if (m.tipo === 'fixo') return '<span class="badge">Não envelhece</span>';
+  if (!m.rev) return '<span class="badge info">Quando mudar</span>';
+  return hoje >= new Date(m.rev + 'T00:00:00') ? '<span class="badge warn">Revisar agora</span>' : '<span class="badge">Em dia</span>';
+}
+function metManutencao() {
+  const grupo = (tipo, t, txt) => { const ms = MANUTENCAO.filter(m => m.tipo === tipo); return bloco(t, (txt ? `<p>${txt}</p>` : '') + tabM(['Dado', 'Onde é usado', 'Dados de', 'Atualização', 'Situação'], ms.map(m => [esc(m.o), esc(m.onde), esc(m.ano), esc(m.quando) + (m.rev ? `<br><small class="text-secondary">Próxima revisão: ${dataBR(m.rev + 'T12:00:00')}</small>` : ''), situacaoManut(m)]), { larg: ['26%', '24%', '16%', '20%', '14%'] })); };
+  const atrasados = MANUTENCAO.filter(m => m.rev && new Date() >= new Date(m.rev + 'T00:00:00')).length;
+  return `<p class="d-lead">O Vezen usa três tipos de dado: os que uma tarefa automática busca, os que vêm de pesquisas com ano e precisam de revisão manual, e as fórmulas, que não dependem do ano.${atrasados ? ` Há ${plural(atrasados, 'dado', 'dados')} com a revisão vencida.` : ''}</p>`
+    + grupo('auto', 'Atualizados sozinhos', 'Tarefas automáticas do repositório e consultas feitas na hora. Não pedem revisão.')
+    + grupo('anual', 'Revisão anual', 'Vêm de pesquisas e estudos com ano. Entre uma revisão e outra, os valores em moeda (salários, gasto por usuário) ficam no ano da fonte e não são corrigidos pela inflação; os percentuais sobre a receita mudam mais devagar.')
+    + grupo('lei', 'Mudam quando a regra ou o censo muda')
+    + grupo('fixo', 'Não envelhecem')
+    + notas(['Ao atualizar uma fonte, a versão do Vezen sobe e o registro de mudanças anota o ano novo dos dados.', 'Os parâmetros de cada método e as fontes de cada número estão nas seções de cada método.']);
+}
 function metFontes(Pm) {
   const F = PAIS.fontes || {}, R = Pm.regional;
   return `<p class="d-lead">Os parâmetros do Vezen BR são fixos: mudam só numa nova versão da ferramenta, com fonte ou evidência.</p>`
@@ -9933,12 +9977,28 @@ function telaTestes() {
 
 /* ---------- registro das telas e das ações ---------- */
 // #/metodos/<seção> abre já na seção (as ajudas dos campos e o glossário apontam para cá); as rotas antigas (metodologia, calibracao, parametros) caem aqui
+// busca na documentação: mostra só as seções (e os itens do índice) que têm todas as palavras digitadas, sem acento nem maiúscula
+function metFiltrar() {
+  const ps = norm(UI.metQ || '').split(/\s+/).filter(Boolean), secs = [...document.querySelectorAll('.met-corpo .met-sec')];
+  let n = 0;
+  for (const sec of secs) {
+    if (!sec._txt) sec._txt = norm(sec.textContent);
+    const ok = ps.every(p => sec._txt.includes(p)); sec.hidden = !ok; if (ok) n++;
+    const b = document.querySelector(`.doc-ind [data-alvo="${sec.id}"]`); if (b) b.hidden = !ok;
+  }
+  document.querySelectorAll('.met-corpo [data-grupo]').forEach(g => {
+    const nome = g.dataset.grupo, grupo = SECOES_METODOS.find(([x]) => x === nome);
+    g.hidden = !!grupo && grupo[1].every(([id]) => { const el = document.getElementById(id); return !el || el.hidden; });
+  });
+  const c = $('#met-conta'); if (c) c.textContent = ps.length ? (n ? plural(n, 'seção encontrada', 'seções encontradas') : 'Nenhuma seção encontrada.') : '';
+}
 TELAS.metodos = {
   titulo: () => UI.baseNova ? 'Importar para o Personalizado' : 'Métodos',
   render: () => telaMetodos(),
-  depois: r => { if (r.id && !UI.baseNova) setTimeout(() => { if (document.getElementById(r.id)) ACOES.rolar({ dataset: { alvo: r.id } }); }, 80); },
+  depois: r => { if (!UI.baseNova) metFiltrar(); if (r.id && !UI.baseNova) setTimeout(() => { if (document.getElementById(r.id)) ACOES.rolar({ dataset: { alvo: r.id } }); }, 80); },
   input(e) {
     const t = e.target;
+    if (t.hasAttribute('data-met-busca')) { UI.metQ = t.value; metFiltrar(); return; }
     if (UI.formMinha && t.dataset.fm) { UI.formMinha.v[t.dataset.fm] = t.value; if (t.dataset.fm === 'uf') { const dl = $('#dl-fm-cidade'); if (dl) dl.innerHTML = opcoesMunicipios(t.value); } }
   },
   change(e) {

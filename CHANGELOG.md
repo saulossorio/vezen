@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.27.0] - 2026-12-01
+
+### Adicionado
+- **Atualização dos dados, na tela Métodos.** Uma seção nova diz, para cada dado, onde é usado, de que ano é, como se atualiza e quando é a próxima revisão. Quatro grupos: atualizados sozinhos (CVM, IF.data, SII do Chile, BrasilAPI), revisão anual (câmbio de fim de ano, FGV, CR1, FEBRABAN, salários de TI, nível por setor, crescimento da economia, Techaisle, salários dos outros países, Estados Unidos, municípios), os que mudam quando a lei ou o censo muda, e os que não envelhecem (fórmulas e suposições iniciais). Passada a data de revisão, o dado aparece como "Revisar agora".
+- **Busca na tela Métodos.** Campo no topo do índice: mostra só as seções com todas as palavras digitadas, sem acento nem maiúscula, e esconde do índice as que não aparecem.
+
 ## [4.26.0] - 2026-12-01
 
 ### Alterado

@@ -24,7 +24,19 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   // 1. a tela Métodos: um item só no menu, documentação por método e a área de entrada do Personalizado
   check('menu: Métodos no lugar de Calibração, Parâmetros e Metodologia', /Métodos/.test(await txt(p, '#lat-pe')) && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')) && await p.locator('#lat-pe a[href="#/metodos"]').count() === 1);
   await ir(p, '#/metodos');
-  check('65 seções em 11 grupos, com uma só de entrada de dados', await p.locator('section.met-sec').count() === 65 && (await p.$$eval('.doc-ind .ind-grupo', g => g.map(x => x.textContent).join('|'))) === 'Visão geral|Vezen BR|CR1|FGV|Personalizado|Vezen MX|Vezen AR|Vezen CL|Vezen CO|Vezen PE|Vezen US' && await p.locator('section.met-entrada').count() === 1 && (await txt(p, '#pers-dados-t')).includes('entrada de dados'));
+  check('66 seções em 11 grupos, com uma só de entrada de dados', await p.locator('section.met-sec').count() === 66 && (await p.$$eval('.doc-ind .ind-grupo', g => g.map(x => x.textContent).join('|'))) === 'Visão geral|Vezen BR|CR1|FGV|Personalizado|Vezen MX|Vezen AR|Vezen CL|Vezen CO|Vezen PE|Vezen US' && await p.locator('section.met-entrada').count() === 1 && (await txt(p, '#pers-dados-t')).includes('entrada de dados'));
+  check('Atualização dos dados: automáticos, revisão anual, por lei e fixos', (await p.locator('#met-manutencao .d-bloco h3').allTextContents()).join('|') === 'Atualizados sozinhos|Revisão anual|Mudam quando a regra ou o censo muda|Não envelhecem');
+  await p.fill('#met-busca', 'febraban');
+  await p.waitForTimeout(150);
+  const visiveis = await p.$$eval('section.met-sec', ss => ss.filter(s => !s.hidden).map(s => s.id));
+  check('busca nos métodos mostra só as seções com a palavra', visiveis.includes('met-manutencao') && !visiveis.includes('cr1-metodo') && visiveis.length < 66, visiveis.join(','));
+  check('busca esconde no índice as seções que não aparecem', await p.locator('.doc-ind [data-alvo="cr1-metodo"]').isHidden() && await p.locator('.doc-ind [data-alvo="met-manutencao"]').isVisible());
+  await p.fill('#met-busca', 'xyzsemresultado');
+  await p.waitForTimeout(150);
+  check('busca sem resultado avisa', (await p.textContent('#met-conta')).includes('Nenhuma seção'));
+  await p.fill('#met-busca', '');
+  await p.waitForTimeout(150);
+  check('busca vazia mostra tudo de novo', await p.locator('section.met-sec:visible').count() === 66);
   check('cartões dos quatro métodos', /Disponível|análise/.test(await cartao(p, 'Vezen BR')) && /Disponível/.test(await cartao(p, 'CR1')) && /Disponível/.test(await cartao(p, 'FGV')) && /Sem dados ainda/.test(await cartao(p, 'Personalizado')), await cartao(p, 'Personalizado'));
   const cr1 = await txt(p, '#cr1-parametros');
   check('CR1: versão, data, segmentos e a tabela por estado', /Versão CR1, de \d\d\/\d\d\/\d{4}: 14 segmentos, % de investimento em TI \(CAPEX\)/.test(cr1) && await p.locator('#cr1-parametros table.tab-cr1 tbody tr').count() === 14 && await p.locator('#cr1-parametros th:text-is("CE")').count() === 1, cr1.slice(0, 160));
