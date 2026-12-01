@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.0, copiado de https://github.com/saulossorio/grin/releases/tag/v3.0 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.1, copiado de https://github.com/saulossorio/grin/releases/tag/v3.1 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.0 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.1 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1373,16 +1373,23 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 
 /* Filter panel: a floating panel opened by the "Filtros" button of the table bar (popover.js places it under the button).
    Groups of options, each with how many rows it matches; the active ones also show as chips in the bar.
-   Markup: <div class="popover filter-panel" id="…"><div class="popover-title">Filtros <button class="btn icon ghost">…</button></div>
+   Markup: <div class="popover filter-panel" id="…" data-draggable><div class="popover-title">Filtros <button class="btn icon ghost">…</button></div>
    <fieldset class="filter-group"><legend>Saúde</legend><label class="filter-option"><input type="checkbox"><span>Crítico</span><span class="filter-count">9</span></label>…</fieldset>
    <div class="popover-footer"><button class="btn ghost">Limpar filtros</button></div></div> */
 .filter-panel { width: 300px; max-height: min(560px, calc(100vh - 96px)); overflow: auto; gap: 16px; padding: 16px; }
 .filter-group { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; border: 0; min-width: 0; }
-.filter-group legend { padding: 0; margin-bottom: 4px; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--muted-foreground); }
+.filter-group legend { display: flex; align-items: center; gap: 6px; padding: 0; margin-bottom: 4px; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--muted-foreground); }
+/* A group for a problem level carries the level icon and tone, so the group does not depend on the title text alone */
+.filter-group legend svg { width: 14px; height: 14px; flex-shrink: 0; }
+.filter-group legend.crit { color: var(--crit-fg); } .filter-group legend.warn { color: var(--warn-fg); } .filter-group legend.info { color: var(--info-fg); }
 .filter-option { display: flex; align-items: center; gap: 10px; min-height: 30px; color: var(--foreground); cursor: pointer; }
 .filter-option > span:first-of-type { flex: 1 1 auto; min-width: 0; }
 .filter-count { color: var(--muted-foreground); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
 .filter-panel .popover-footer { margin-top: 0; }
+/* Movable panel (data-draggable): the title is the handle */
+.popover[data-draggable] .popover-title { cursor: grab; user-select: none; touch-action: none; }
+.popover[data-draggable].dragging, .popover[data-draggable].dragging .popover-title { cursor: grabbing; }
+.popover[data-draggable].dragging { box-shadow: var(--shadow-lg); }
 
 /* ---------- components/tabs/tabs.css ---------- */
 /* Grin tabs: switch between views of the same object. A white piece slides to the chosen tab on a soft track
@@ -2036,11 +2043,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.0 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.1 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.0';
+Grin.version = '3.1';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2409,6 +2416,7 @@ document.addEventListener('click', (e) => {
     close();
     if (same || !panel) return;
     panel.classList.add('open'); button.setAttribute('aria-expanded', 'true');
+    delete panel.dataset.moved;
     place(panel, button);
     open = { panel, button };
     hideTip();
@@ -2418,8 +2426,31 @@ document.addEventListener('click', (e) => {
   if (open && (!open.panel.contains(e.target) || e.target.closest('.menu-item'))) close();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { hideTip(); close(true); } });
-addEventListener('scroll', () => { if (open) place(open.panel, open.button); }, true);
-addEventListener('resize', () => { if (open) place(open.panel, open.button); });
+addEventListener('scroll', () => { if (open && !('moved' in open.panel.dataset)) place(open.panel, open.button); }, true);
+addEventListener('resize', () => { if (open && !('moved' in open.panel.dataset)) place(open.panel, open.button); });
+
+/* Movable panel: a .popover with data-draggable moves by its title (.popover-title), so the person can see what is
+   under it without closing it. The panel stays inside the window. After a move it gets data-moved (popover.js stops
+   placing it next to its button) and fires "grin:moved" with { x, y }, so a tool that redraws the panel can keep the
+   position. Buttons inside the title still work as buttons. */
+document.addEventListener('pointerdown', (e) => {
+  const handle = e.target.closest?.('.popover[data-draggable] .popover-title');
+  if (!handle || e.button !== 0 || e.target.closest('button, a, input, select')) return;
+  const panel = handle.closest('.popover'), r = panel.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+  e.preventDefault();
+  panel.classList.add('dragging');
+  const move = (ev) => {
+    const x = Math.round(Math.min(Math.max(8, ev.clientX - dx), innerWidth - r.width - 8));
+    const y = Math.round(Math.min(Math.max(8, ev.clientY - dy), innerHeight - 48));
+    panel.style.left = x + 'px'; panel.style.top = y + 'px'; panel.dataset.moved = '';
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    panel.classList.remove('dragging');
+    if ('moved' in panel.dataset) panel.dispatchEvent(new CustomEvent('grin:moved', { bubbles: true, detail: { x: parseInt(panel.style.left, 10), y: parseInt(panel.style.top, 10) } }));
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
 Object.assign(Grin, { hideTip });
 }
 
@@ -3391,7 +3422,7 @@ textarea.prompt { min-height: 260px; font-size: var(--text-sm); }
 .ws-tit { display: contents; }
 .ws-tit h1 { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* nome longo: uma linha com reticências */
 .ws-cab > .acoes { grid-column: 2; grid-row: 1; justify-content: flex-end; }
-.ws-cab .ws-meta { grid-column: 1 / -1; grid-row: 2; }
+.ws-cab .ws-meta { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; }
 @media (max-width: 640px) { .ws-cab { grid-template-columns: minmax(0, 1fr); row-gap: 12px; } .ws-cab > .acoes { grid-column: 1; grid-row: 3; justify-content: flex-start; } }
 .ws-tit h1 { font-size: var(--text-2xl); line-height: var(--size-control-compact); }
 .ws-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
@@ -4007,7 +4038,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.28.1';
+const VERSAO_APP = '4.29.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6410,7 +6441,7 @@ function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y
 function renderNav() {
   const nav = $('#nav'); if (!nav) return;
   const t = UI.rota.tela, cur = x => x ? ' aria-current="page"' : '';
-  const a = UI.atual, nomeA = a ? (a.dados.nome.trim() || 'Nova análise') : '';
+  const a = UI.atual && empresaSalva() ? UI.atual : null, nomeA = a ? tituloAnalise() : ''; // análise sem salvar não aparece na barra
   // recolhida, o sidebar.js do Grin mostra só os ícones e põe o nome de cada item no tooltip
   // só redesenha o que mudou: redesenhar à toa repetiria a entrada dos nomes (grin-fade) a cada troca de tela
   const poe = (el, h) => { if (el._ult !== h) { el.innerHTML = h; el._ult = h; } };
@@ -6830,6 +6861,8 @@ function migrarGastoDeclarado(d) {
   }
   if (d.semDado && d.semDado.gastoDeclarado) { if (!d.semDado.gastosReais) d.semDado.gastosReais = d.semDado.gastoDeclarado; delete d.semDado.gastoDeclarado; }
 }
+// o título não acompanha a digitação: mostra o nome salvo, e "Nova análise" até a primeira gravação
+function tituloAnalise() { const s = empresaSalva(); return s && s.dados.nome.trim() ? s.dados.nome.trim() : 'Nova análise'; }
 function marcarAlterado() { UI.sujo = true; atualizarCabecalho(); }
 function estadoAtual() {
   const s = empresaSalva();
@@ -6855,10 +6888,10 @@ function acoesAnalise() {
 function atualizarCabecalho() {
   if (UI.rota.tela !== 'analise' || !UI.atual) return renderNav();
   const d = UI.atual.dados, t = $('#tit-emp'), m = $('#ws-meta'), a = $('#ws-acoes');
-  if (t) t.textContent = d.nome.trim() || 'Nova análise';
+  if (t) t.textContent = tituloAnalise();
   if (m) { const h = metaEmpresa(d); if (m._ult !== h) { const tinha = !!m.querySelector('.chip-falta'); m.innerHTML = h; m._ult = h; const c = m.querySelector('.chip-falta'); if (c && !tinha) surgir(c); } }
   if (a) { const h = acoesAnalise(); if (a._ult !== h) { a.innerHTML = h; a._ult = h; } }
-  document.title = (d.nome.trim() || 'Nova análise') + ' | Vezen';
+  document.title = tituloAnalise() + ' | Vezen';
   renderNav();
 }
 function salvarEmpresa() {
@@ -7427,7 +7460,7 @@ function formAnalise() {
     + (porte ? secao('sec-porte', 'porte', ehOrgaoPublico(d) ? 'Execução orçamentária' : 'Porte', '', porte) : '')
     + (ti ? secao('sec-ti', 'sinal', 'Equipe de TI', '', ti) : '')
     + secao('sec-gasto', 'historico', 'Gasto de TI conhecido', 'Dados reais da empresa pesam mais que as médias de mercado e estreitam a faixa.', gasto)
-    + `<details class="secao-form card" id="sec-mais"${(d.extras && Object.values(d.extras).some(v => v !== '' && v != null)) ? ' open' : ''}><summary><div class="sf-cab"><h2>${ico('chip')}Mais sobre a empresa</h2><span class="sf-prog">só registro ${ico('chev', 'chev')}</span></div></summary><p class="sf-desc">Ficam salvos com a análise, mas não mudam o valor.</p><div class="grade-campos">${mais}</div></details>`;
+    // "Mais sobre a empresa" saiu da tela (4.29.0): os campos eram só registro e não mudavam o valor; o que já foi salvo continua nos dados
   return notaModelo(d) + campoPais + pers + (pedePers && !persOk ? `<fieldset class="bloqueado" disabled>${resto}</fieldset>` : resto)
     + `<div class="rodape-form"><button type="button" class="btn primary" data-acao="salvar">${ico('salvar')}Salvar</button></div>`;
 }
@@ -7791,9 +7824,10 @@ const aplicarReceitaCVM = e => aplicarReceitaOficial(Object.fromEntries(Object.e
 const aplicarReceitaIF = e => aplicarReceitaOficial(e.r, true, () => ({ f: 'ifdata', ...(e.c ? { c: 1 } : {}) }));
 function aplicarCNPJ(j) {
   const d = UI.atual.dados, via = d.viaCNPJ = d.viaCNPJ || {};
-  const nome = j.nome_fantasia || j.razao_social;
+  const fant = String(j.nome_fantasia || '').trim(), generico = /^(dire[cç][aã]o geral|matriz|sede|sede (social|administrativa)|administra[cç][aã]o|escrit[oó]rio( central)?|filial|unidade)$/i.test(norm(fant));
+  const nome = (!generico && fant) || j.razao_social;
   const feitos = [];
-  if (nome) { d.nome = String(nome); via.nome = true; feitos.push('nome'); }
+  if (nome && !d.nome.trim()) { d.nome = String(nome); via.nome = true; feitos.push('nome'); } // um nome já escrito fica como está
   if (j.uf && PAIS.ufs.includes(String(j.uf).toUpperCase())) { d.uf = String(j.uf).toUpperCase(); via.uf = true; feitos.push('estado'); }
   if (j.municipio) { d.municipio = municipioOficial(d.uf, j.municipio) || String(j.municipio); via.municipio = true; feitos.push('município'); }
   // enquadramento
@@ -7820,7 +7854,7 @@ function aplicarCNPJ(j) {
   aplicarNatSetor(sug, via, feitos);
   // grupo econômico: o primeiro sócio que é empresa, se o campo está vazio
   d.extras = d.extras || {};
-  if (sociosPJ.length && !String(d.extras.grupo || '').trim()) { d.extras.grupo = sociosPJ[0]; via.grupo = true; feitos.push('grupo econômico'); }
+  if (sociosPJ.length && !String(d.extras.grupo || '').trim()) { d.extras.grupo = sociosPJ[0]; via.grupo = true; }
   return feitos;
 }
 
@@ -7963,7 +7997,7 @@ async function consultaNIT(nit) {
 
 /* ---------- tela ---------- */
 TELAS.analise = {
-  titulo: () => UI.atual ? (UI.atual.dados.nome.trim() || 'Nova análise') : 'Análise',
+  titulo: () => UI.atual ? tituloAnalise() : 'Análise',
   async entrar(r) {
     if (UI.atual && UI.atual.id === r.id) return true;
     const emp = S.empresas.find(x => x.id === r.id);
@@ -7975,7 +8009,7 @@ TELAS.analise = {
     const emp = UI.atual, d = emp.dados, res = r.aba === 'resultado', id = encodeURIComponent(emp.id);
     if (d.modo === '') return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div><div class="acoes"><a class="btn" href="#/empresas">${ico('voltar')}Voltar</a></div></header>
     <div class="escolha-metodo">${escolhaMetodo('')}</div>`;
-    return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(d.nome.trim() || 'Nova análise')}</h1><div class="ws-meta page-meta" id="ws-meta">${metaEmpresa(d)}</div></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>
+    return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(tituloAnalise())}</h1><div class="ws-meta page-meta" id="ws-meta">${metaEmpresa(d)}</div></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>
     <nav class="abas tabs" aria-label="Partes da análise"><a class="tab" href="#/analise/${id}"${res ? '' : ' aria-current="page"'}>${ico('analise')}Dados</a><a class="tab" href="#/analise/${id}/resultado"${res ? ' aria-current="page"' : ''}>${ico('detalhe')}Resultado</a></nav>
     ${res ? corpoResultado(emp) : `<div class="ws-corpo"><div class="grade-ws"><form class="form-ws" id="form" autocomplete="off" onsubmit="return false" novalidate>${formAnalise()}</form><aside class="resumo-lado" aria-label="Estimativa"><div class="cartao-res" id="painel"></div><p class="sr sr-only" id="anuncio" aria-live="polite"></p></aside></div></div>`}`;
   },
@@ -10897,7 +10931,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.0</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.1</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 

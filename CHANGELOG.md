@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.29.0] - 2026-12-01
+
+### Alterado
+- **Grin 3.1, a mesma versão do Laika.**
+- **Sai "Mais sobre a empresa".** Os campos da seção (vagas de TI, grupo econômico e os extras por natureza e setor) eram só registro e não mudavam o valor. O que já estava salvo continua nos dados.
+- **Título da análise parado.** O título mostra o nome da empresa salva; antes de salvar fica "Nova análise" e não acompanha a digitação do nome.
+- **Análise sem salvar fora da barra lateral.** A análise aberta só aparece embaixo de Empresas depois de salva.
+- **Mais espaço no cabeçalho da análise** entre os botões e a linha de dados da empresa.
+
+### Corrigido
+- **Nome trocado pela busca do CNPJ.** Atualizar o CNPJ não troca mais um nome já escrito. Sem nome, a busca usa a razão social quando o nome fantasia é genérico, como "Direção geral", "Matriz" ou "Sede" (o Banco do Brasil vinha como "DIRECAO GERAL").
+
 ## [4.28.1] - 2026-12-01
 
 ### Corrigido

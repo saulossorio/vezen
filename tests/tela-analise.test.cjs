@@ -212,7 +212,18 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('#dlg button:has-text("Fechar")');
 
   // 6. salvar, métodos, testes, CSV
+  ok('Antes de salvar: título fica Nova análise e a análise não aparece na barra', (await txt('#tit-emp')) === 'Nova análise' && !(await txt('#nav')).includes('Subsidiária Teste'));
+  ok('Sem a seção Mais sobre a empresa', await p.locator('#sec-mais').count() === 0);
+  ok('CNPJ: atualizar não troca um nome já escrito, e a fantasia genérica cede à razão social', await p.evaluate(() => {
+    const orig = UI.atual; UI.atual = copiar(orig);
+    try {
+      const j = { nome_fantasia: 'DIRECAO GERAL', razao_social: 'BANCO DO BRASIL SA', uf: 'DF', municipio: 'BRASILIA' };
+      UI.atual.dados.nome = 'Banco do Brasil'; aplicarCNPJ(j); const manteve = UI.atual.dados.nome === 'Banco do Brasil';
+      UI.atual.dados.nome = ''; aplicarCNPJ(j); return manteve && UI.atual.dados.nome === 'BANCO DO BRASIL SA';
+    } finally { UI.atual = orig; }
+  }));
   await salvarOk(150);
+  ok('Depois de salvar: título com o nome salvo', (await txt('#tit-emp')) === 'Subsidiária Teste');
   ok('Salvar: cabeçalho mostra salva', (await txt('#ws-meta')).includes('Salva em') && await p.locator('#ws-acoes [data-acao=salvar]').isDisabled());
   ok('Salvar: empresa na barra lateral', (await txt('#nav')).includes('Subsidiária Teste'));
   await ir('#/metodos');
