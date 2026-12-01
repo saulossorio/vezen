@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.4, copiado de https://github.com/saulossorio/grin/releases/tag/v3.4 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.6, copiado de https://github.com/saulossorio/grin/releases/tag/v3.6 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.4 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.6 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -158,7 +158,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --size-control-xs: 32px;
   --size-row-compact: 36px;
   --size-row-comfortable: 48px;
-  --size-nav-item: 36px;
+  --size-nav-item: 40px;
   --size-topbar: 64px;
   --size-sidebar: 248px;
   --size-sidebar-collapsed: 72px;
@@ -1883,7 +1883,7 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 /* Grin app shell: sidebar, top bar and content. The sidebar collapses to icons only;
    on narrow screens it becomes a strip at the top. (Folder kept as "sidebar" for history.) */
 .app { display: flex; min-height: 100vh; }
-.sidebar { position: sticky; top: 0; flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; width: var(--size-sidebar); height: 100vh; overflow-x: hidden; overflow-y: auto; padding: 20px 12px; transition: width var(--dur-slow) var(--ease), padding var(--dur-slow) var(--ease); background: var(--sidebar); border-right: 1px solid var(--border); }
+.sidebar { position: sticky; top: 0; flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; width: var(--size-sidebar); height: 100vh; overflow-x: hidden; overflow-y: auto; padding: 28px 12px; transition: width var(--dur-slow) var(--ease), padding var(--dur-slow) var(--ease); background: var(--sidebar); border-right: 1px solid var(--border); }
 
 /* In a short window the items keep their height and the sidebar scrolls */
 .sidebar > * { flex-shrink: 0; }
@@ -1954,12 +1954,13 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .breadcrumb a:hover { color: var(--foreground); }
 .breadcrumb svg { width: 16px; height: 16px; color: var(--border-strong); }
 .breadcrumb [aria-current="page"] { color: var(--foreground); }
-.page-header { display: flex; flex-direction: column; gap: 16px; padding: 24px 32px 0; }
+/* Margens da página: 48 px em cima e 56 px dos lados, iguais em todas as telas, para o título não mudar de lugar */
+.page-header { display: flex; flex-direction: column; gap: 16px; padding: 48px 56px 0; }
 /* Actions line up with the top of the title, so they stay in the same place whatever the description length */
 .page-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; }
 .page-title-row > :first-child { flex: 1 1 320px; min-width: 0; }
 .page-title { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.page-title h1 { font-size: var(--text-2xl); }
+.page-title h1 { font-size: var(--text-3xl); }
 .page-description { margin-top: 6px; color: var(--muted-foreground); font-size: var(--text-lg); }
 /* Page meta: one line of facts under the title (file name, row count, problems, save state), separated by a middle dot.
    It has a fixed height, so the title and the actions do not move when the facts change. */
@@ -1968,9 +1969,9 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .page-meta .text-crit { color: var(--crit-fg); } .page-meta .text-warn { color: var(--warn-fg); }
 .page-meta b { color: var(--foreground); font-weight: var(--weight-medium); }
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.page-content { display: flex; flex-direction: column; gap: 24px; min-width: 0; padding: 24px 32px 48px; }
+.page-content { display: flex; flex-direction: column; gap: 24px; min-width: 0; padding: 32px 56px 64px; }
 /* Wider than the reference screen (1200 px): content grows up to --size-content, then stays centered */
-.page-header, .page-content { width: 100%; max-width: calc(var(--size-content) + 64px); margin-inline: auto; }
+.page-header, .page-content { width: 100%; max-width: calc(var(--size-content) + 112px); margin-inline: auto; }
 
 /* Top bar parts: a search for the whole app and the account button (avatar, name, role) */
 .topbar .search { width: min(480px, 100%); }
@@ -2042,14 +2043,22 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
    Markup: <div class="page-header">…h1, p.page-description…</div>
            <main class="page-content start-screen"><div class="start-screen-body">…</div></main> */
 .start-screen-body { display: flex; flex-direction: column; gap: var(--space-4); }
+/* Cards de início: as formas de começar, lado a lado, com ícone, título e uma linha. Ficam logo abaixo do cabeçalho,
+   no lugar do estado vazio, quando a ferramenta não tem dados.
+   Markup: <div class="action-cards start-actions"><button class="action-card">svg, b, span</button>…</div> */
+.start-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
+.start-actions .action-card { gap: 12px; padding: 28px; }
+.start-actions .action-card > svg { width: 24px; height: 24px; margin-bottom: 4px; }
+.start-actions .action-card b { font-size: var(--text-lg); }
+.start-actions .action-card span { font-size: var(--text-sm); }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.4 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.6 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.4';
+Grin.version = '3.6';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3230,7 +3239,7 @@ li { margin: 3px 0; }
 .sidebar.collapsed .lat-dados { display: none; }
 .lat-item .ponto { margin-left: auto; }
 .sidebar.collapsed .ponto { position: absolute; top: 6px; right: 8px; margin: 0; }
-#app { max-width: calc(var(--size-content) + 64px); margin: 0 auto; padding: 32px 32px 64px; outline: none; }
+#app { max-width: calc(var(--size-content) + 112px); margin: 0 auto; padding: 48px 56px 64px; outline: none; } /* margens do Grin 3.5: 48 em cima, 56 dos lados */
 .aviso-armaz { padding-inline: 32px; }
 .app-main { min-height: 100vh; overflow-x: clip; } /* a entrada da direita (#app.entra) não abre rolagem lateral */
 .app-main > #app { width: 100%; flex: 1 0 auto; } /* em coluna flex, margin auto encolheria o conteúdo */
@@ -3324,7 +3333,7 @@ li { margin: 3px 0; }
 /* ===================== CABEÇALHOS E BLOCOS: page-title-row, card, empty-state, action-card e stat do Grin ===================== */
 .cab { margin-bottom: 24px; }
 .cab-txt { min-width: 0; max-width: 760px; }
-.cab h1 { font-size: var(--text-2xl); }
+.cab h1 { font-size: var(--text-3xl); }
 .painel { padding: 20px 24px 24px; }
 .painel + .painel { margin-top: 16px; }
 .painel-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -3421,7 +3430,7 @@ textarea.prompt { min-height: 260px; font-size: var(--text-sm); }
 .ws-cab > .acoes { grid-column: 2; grid-row: 1; justify-content: flex-end; }
 .ws-cab .ws-meta { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; }
 @media (max-width: 640px) { .ws-cab { grid-template-columns: minmax(0, 1fr); row-gap: 12px; } .ws-cab > .acoes { grid-column: 1; grid-row: 3; justify-content: flex-start; } }
-.ws-tit h1 { font-size: var(--text-2xl); line-height: var(--size-control-compact); }
+.ws-tit h1 { font-size: var(--text-3xl); line-height: var(--size-control-compact); }
 .ws-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
 .ws-meta > span { flex: 0 0 auto; }
 .ws-meta > .meta-seg { flex: 0 1 auto; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; }
@@ -4036,7 +4045,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.33.0';
+const VERSAO_APP = '4.34.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -8516,11 +8525,13 @@ function lembreteBackup() {
 }
 function telaEmpresas() {
   const n = S.empresas.length;
-  const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : ''}</div>
+  const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : `<p class="sub page-description">Receita líquida e investimento em TI estimados por empresa, com faixa provável e confiança.</p>`}</div>
     <div class="acoes">${n ? `<button type="button" class="btn" data-acao="exp-xlsx">${ico('baixar')}Baixar Excel</button>` : ''}${n ? `<a class="btn" href="#/listas/nova">${ico('tabela')}Analisar uma lista</a><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button>` : ''}${btnIco('mais-v', 'Mais opções', 'data-acao="menu-empresas" aria-haspopup="menu" aria-expanded="false"')}</div></div>`;
   // sem empresas: estado vazio, como em Listas; a escolha do país e do método fica em Nova análise
-  if (!n) return cab + avisoManutencao() + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Sem empresas analisadas</h2><p>Cada análise estima a receita líquida e o investimento em TI de uma empresa.</p>
-    <div class="acoes"><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button><button type="button" class="btn" data-acao="modelo" data-p="BR">${ico('lampada')}Ver empresa modelo</button></div></div>`;
+  if (!n) return cab + avisoManutencao() + `<div class="action-cards start-actions">
+    <button type="button" class="action-card" data-acao="nova">${ico('empresas')}<b>Nova análise</b><span>Uma empresa, pela identificação fiscal, setor e porte.</span></button>
+    <a class="action-card" href="#/listas/nova">${ico('tabela')}<b>Analisar uma lista</b><span>Várias empresas de uma planilha do CRM, do Excel ou de um CSV.</span></a>
+    <button type="button" class="action-card" data-acao="modelo" data-p="BR">${ico('lampada')}<b>Ver empresa modelo</b><span>Uma análise pronta, com todos os campos preenchidos.</span></button></div>`;
   const f = UI.filtro, setores = [...new Set(S.empresas.map(e => e.dados.setor).filter(Boolean))];
   return cab + avisoManutencao() + lembreteBackup() + `<div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-filtro="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>
@@ -10967,7 +10978,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.4</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.6</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 

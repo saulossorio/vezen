@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.34.0] - 2026-12-01
+
+### Alterado
+- **Grin 3.6, a mesma versão do Laika.** Mais espaço em todas as telas: margens de 48 px em cima e 56 px dos lados, título em 32 px, barra lateral com mais respiro em cima.
+- **Tela inicial com cards de início.** Sem empresas, Empresas mostra a descrição da ferramenta e três cards: Nova análise, Analisar uma lista e Ver empresa modelo, no lugar do estado vazio.
+
 ## [4.33.0] - 2026-12-01
 
 ### Alterado
