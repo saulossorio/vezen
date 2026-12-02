@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.35.0] - 2026-12-01
+
+### Corrigido
+- **Grin 3.8, a mesma versão do Laika.** Janelas Aparência e Ajuda, menus e etiquetas saem animados (antes sumiam de uma vez). Nas tabelas, a célula com avatar e duas linhas cabe na linha: avatar menor, linha com respiro e segunda linha em cinza.
+
+### Alterado
+- **Empresas sem empresas volta a ser um estado vazio igual ao de Listas** (ícone, uma frase, Nova análise e Ver empresa modelo), como pedido, no lugar dos cards de início da 4.34.0. A escolha do país e do método fica só em Nova análise.
+
 ## [4.34.0] - 2026-12-01
 
 ### Alterado

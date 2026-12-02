@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.6, copiado de https://github.com/saulossorio/grin/releases/tag/v3.6 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.8, copiado de https://github.com/saulossorio/grin/releases/tag/v3.8 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.6 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.8 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -861,6 +861,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 @keyframes grin-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes grin-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes grin-scale-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+/* exit with its own name: the same name played in reverse does not restart, and the panel vanished at once */
+@keyframes grin-scale-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96); } }
 @keyframes grin-pop { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes grin-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes grin-spin { to { transform: rotate(360deg); } }
@@ -1294,13 +1296,21 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 /* A status (.badge) inside a cell shows only icon and text, without the pill: in a column of statuses the pills repeat on every row */
 .table td .badge { height: auto; padding: 0; border-color: transparent; background: transparent; }
 /* Text that may be long (job title, notes) can wrap instead of widening the table */
-.table td.wrap { white-space: normal; min-width: 120px; }
+.table td.wrap { white-space: normal; min-width: 120px; padding-top: 8px; padding-bottom: 8px; line-height: var(--leading-tight); }
 
 /* Main cell: a <div class="cell-main"> inside the first column, with avatar + name + second line (e-mail, city) */
-.cell-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.cell-main b { display: block; color: var(--foreground); font-weight: var(--weight-medium); }
-.cell-main small { display: block; color: var(--muted-foreground); font-size: var(--text-sm); }
-.cell-main small.text-crit { color: var(--crit-fg); } .cell-main small.text-warn { color: var(--warn-fg); }
+/* The avatar follows the density (28 px compact, 36 px comfortable) and the row grows with 8 px above and below, so the two
+   lines never touch the row edges. The second line stays gray and small: the status column carries the color of the problem. */
+.cell-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cell-main .avatar { width: 28px; height: 28px; font-size: var(--text-xs); }
+:root[data-density="comfortable"] .cell-main .avatar, [data-density="comfortable"] .cell-main .avatar { width: 36px; height: 36px; font-size: var(--text-sm); }
+:root .table.compact .cell-main .avatar { width: 28px; height: 28px; font-size: var(--text-xs); }
+.cell-main b { display: block; color: var(--foreground); font-weight: var(--weight-medium); line-height: var(--leading-tight); }
+.cell-main small { display: block; margin-top: 2px; color: var(--muted-foreground); font-size: var(--text-xs); line-height: var(--leading-tight); }
+:root[data-density="comfortable"] .cell-main small, [data-density="comfortable"] .cell-main small { font-size: var(--text-sm); }
+.table.compact .cell-main small { font-size: var(--text-xs); }
+.cell-main small.text-crit, .cell-main small.text-warn { color: var(--muted-foreground); }
+.table td:has(> .cell-main) { padding-top: 8px; padding-bottom: 8px; }
 
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 16px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .table-wrap > .pagination { border-top: 1px solid var(--border-soft); }
@@ -1415,7 +1425,7 @@ a.tab { text-decoration: none; }
    Opens with a short scale from its corner. */
 .menu { z-index: 90; display: flex; flex-direction: column; gap: 2px; min-width: 220px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover); box-shadow: var(--shadow-md); transform-origin: top left; animation: grin-scale-in var(--dur) var(--ease); }
 /* Exit: add .closing, remove the menu when the animation ends (closeMenu() in animations.js does it) */
-.menu.closing { animation: grin-scale-in var(--dur-fast) var(--ease) reverse forwards; pointer-events: none; }
+.menu.closing { animation: grin-scale-out var(--dur-fast) var(--ease) forwards; pointer-events: none; }
 .menu-header { padding: 8px 10px 4px; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--muted-foreground); }
 .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--foreground); font-size: var(--control-text); font-weight: var(--weight-medium); text-align: left; text-decoration: none; transition: background-color var(--dur-fast); }
 .menu-item svg { width: 18px; height: 18px; color: var(--muted-foreground); }
@@ -1557,7 +1567,7 @@ a.tab { text-decoration: none; }
 .popover { position: fixed; z-index: 95; display: flex; flex-direction: column; gap: 8px; width: max-content; max-width: min(360px, calc(100vw - 24px)); margin: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover); color: var(--foreground); box-shadow: var(--shadow-md); font-size: var(--text-sm); line-height: var(--leading-body); }
 .popover:not(.open) { display: none; }
 .popover.open { animation: grin-scale-in var(--dur) var(--ease); }
-.popover.closing { display: flex; animation: grin-scale-in var(--dur-fast) var(--ease) reverse forwards; pointer-events: none; }
+.popover.closing { display: flex; animation: grin-scale-out var(--dur-fast) var(--ease) forwards; pointer-events: none; }
 .popover-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; font-size: var(--text-base); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
 .popover-title small { display: block; margin-top: 2px; font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--muted-foreground); }
 .popover p { margin: 0; color: var(--muted-foreground); }
@@ -1757,7 +1767,7 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .combobox-tag { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: var(--radius-pill); background: var(--brand-bg); border: 1px solid var(--brand-border); color: var(--brand-fg); font-size: var(--text-sm); font-weight: var(--weight-medium); animation: grin-scale-in var(--dur) var(--ease-spring); }
 .combobox-tag button { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: inherit; }
 .combobox-tag button:hover { background: var(--hover); }
-.combobox-tag.leaving { animation: grin-scale-in var(--dur-fast) var(--ease) reverse forwards; }
+.combobox-tag.leaving { animation: grin-scale-out var(--dur-fast) var(--ease) forwards; }
 /* Select: the same list without typing; the field shows the choice and the whole control opens it */
 .combobox.listbox .combobox-input { cursor: pointer; caret-color: transparent; }
 .combobox.listbox .combobox-control { cursor: pointer; }
@@ -2054,11 +2064,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.6 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.8 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.6';
+Grin.version = '3.8';
 
 // ---------- scripts/utils.js ----------
 {
@@ -4045,7 +4055,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.34.0';
+const VERSAO_APP = '4.35.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -8525,13 +8535,11 @@ function lembreteBackup() {
 }
 function telaEmpresas() {
   const n = S.empresas.length;
-  const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : `<p class="sub page-description">Receita líquida e investimento em TI estimados por empresa, com faixa provável e confiança.</p>`}</div>
+  const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Empresas</h1>${n ? `<p class="sub page-description">${plural(n, 'empresa analisada', 'empresas analisadas')}.</p>` : `<p class="sub page-description">Empresas analisadas uma a uma. Cada análise fica salva neste navegador.</p>`}</div>
     <div class="acoes">${n ? `<button type="button" class="btn" data-acao="exp-xlsx">${ico('baixar')}Baixar Excel</button>` : ''}${n ? `<a class="btn" href="#/listas/nova">${ico('tabela')}Analisar uma lista</a><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button>` : ''}${btnIco('mais-v', 'Mais opções', 'data-acao="menu-empresas" aria-haspopup="menu" aria-expanded="false"')}</div></div>`;
-  // sem empresas: estado vazio, como em Listas; a escolha do país e do método fica em Nova análise
-  if (!n) return cab + avisoManutencao() + `<div class="action-cards start-actions">
-    <button type="button" class="action-card" data-acao="nova">${ico('empresas')}<b>Nova análise</b><span>Uma empresa, pela identificação fiscal, setor e porte.</span></button>
-    <a class="action-card" href="#/listas/nova">${ico('tabela')}<b>Analisar uma lista</b><span>Várias empresas de uma planilha do CRM, do Excel ou de um CSV.</span></a>
-    <button type="button" class="action-card" data-acao="modelo" data-p="BR">${ico('lampada')}<b>Ver empresa modelo</b><span>Uma análise pronta, com todos os campos preenchidos.</span></button></div>`;
+  // sem empresas: estado vazio, igual ao de Listas; a escolha do país e do método fica em Nova análise
+  if (!n) return cab + avisoManutencao() + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('empresas')}</span><h2>Sem empresas analisadas</h2><p>Cada análise estima a receita líquida e o investimento em TI de uma empresa, com faixa provável e confiança.</p>
+    <div class="acoes"><button type="button" class="btn primary" data-acao="nova">${ico('mais')}Nova análise</button><button type="button" class="btn" data-acao="modelo" data-p="BR">${ico('lampada')}Ver empresa modelo</button></div></div>`;
   const f = UI.filtro, setores = [...new Set(S.empresas.map(e => e.dados.setor).filter(Boolean))];
   return cab + avisoManutencao() + lembreteBackup() + `<div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-filtro="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>
@@ -10978,7 +10986,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.6</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.8</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
