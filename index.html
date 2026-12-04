@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.8, copiado de https://github.com/saulossorio/grin/releases/tag/v3.8 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.14, copiado de https://github.com/saulossorio/grin/releases/tag/v3.14 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.8 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.14 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1400,6 +1400,13 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 .popover[data-draggable] .popover-title { cursor: grab; user-select: none; touch-action: none; }
 .popover[data-draggable].dragging, .popover[data-draggable].dragging .popover-title { cursor: grabbing; }
 .popover[data-draggable].dragging { box-shadow: var(--shadow-lg); }
+/* Sort by more than one column (Shift+click): the position of each key next to its arrow */
+.sort-order { display: inline-grid; place-items: center; min-width: 16px; height: 16px; margin-left: 2px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--muted); color: var(--foreground); font-size: var(--text-xs); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.col-resize:focus-visible { outline: none; border-right-color: var(--ring); }
+/* Loading rows: tr.skeleton keeps the row height while data loads; each cell shows a bar (.skeleton) in place of the text */
+.skeleton { display: block; width: 70%; max-width: 240px; height: 0.75em; border-radius: var(--radius-sm); background: var(--muted); }
+.table tr.skeleton td { pointer-events: none; }
+/* Search match inside a cell: <mark> (global style) */
 
 /* ---------- components/tabs/tabs.css ---------- */
 /* Grin tabs: switch between views of the same object. A white piece slides to the chosen tab on a soft track
@@ -1792,6 +1799,9 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .combobox-option.active, .combobox-option:hover { background: var(--accent); }
 .combobox-option mark { padding: 0; }
 .combobox-empty { padding: 12px 10px; color: var(--muted-foreground); font-size: var(--text-sm); }
+/* Create option: the last option when the typed text matches nothing (data-create); it adds a new record */
+.combobox-create { color: var(--link); font-weight: var(--weight-semibold); }
+.combobox-option + .combobox-create { margin-top: 4px; border-top: 1px solid var(--border-soft); border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
 
 /* ---------- components/dropzone/dropzone.css ---------- */
 /* Grin dropzone (also: file upload, drag and drop, arrastar arquivo). An area that accepts a dropped file and also opens
@@ -2062,13 +2072,72 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .start-actions .action-card b { font-size: var(--text-lg); }
 .start-actions .action-card span { font-size: var(--text-sm); }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
+
+/* ---------- components/datefield/datefield.css ---------- */
+/* Grin date field: typed as dd/mm/aaaa, with a calendar under the field. Uses datefield.js. */
+.date-field { position: relative; display: flex; align-items: center; width: 100%; max-width: calc(10ch + 72px); }
+.date-field .input { padding-right: calc(var(--size-control-sm) + 12px); font-variant-numeric: tabular-nums; }
+.date-field > .btn { position: absolute; right: 4px; }
+.calendar { position: absolute; z-index: 80; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 8px; width: 288px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--popover); color: var(--foreground); box-shadow: var(--shadow-lg); animation: grin-scale-in var(--dur) var(--ease); transform-origin: top left; }
+.calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.calendar-head b { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.calendar-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.calendar-grid th { height: 28px; font-size: var(--text-xs); font-weight: var(--weight-medium); color: var(--muted-foreground); text-align: center; }
+.calendar-grid td { padding: 1px; text-align: center; }
+.calendar-day { width: 100%; height: 34px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--foreground); font-size: var(--text-sm); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--dur-fast); }
+.calendar-day:hover { background: var(--accent); }
+.calendar-day:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.calendar-day.outside { color: var(--muted-foreground); }
+.calendar-day[aria-current="date"] { box-shadow: inset 0 0 0 1px var(--border-strong); font-weight: var(--weight-semibold); }
+.calendar-day[aria-selected="true"] { background: var(--primary); color: var(--primary-foreground); font-weight: var(--weight-semibold); }
+.calendar-day:disabled { color: var(--muted-foreground); opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- components/mask/mask.css ---------- */
+/* Grin masked fields: phone with the country beside the number, and identification with its mask. Uses mask.js. */
+.phone-field { display: flex; gap: 8px; width: 100%; min-width: 0; }
+.phone-field > .select { flex: 0 0 auto; width: 9.5rem; }
+.phone-field > .input { flex: 1 1 auto; min-width: 0; font-variant-numeric: tabular-nums; }
+.input[data-mask], .input[data-mask-from] { font-variant-numeric: tabular-nums; }
+
+/* ---------- components/health/health.css ---------- */
+/* Grin health indicator: the level of a record's worst problem (Crítico, Atenção, Info), with icon and text.
+   The button opens a popover (popover.js) with the list of problems; each problem has its action. No problem: nothing is shown. */
+.health { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: var(--radius-sm); background: transparent; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; transition: background-color var(--dur-fast); }
+.health:hover, .health[aria-expanded="true"] { background: var(--hover); }
+.health svg { width: 16px; height: 16px; flex-shrink: 0; }
+.health.crit { color: var(--crit-fg); } .health.warn { color: var(--warn-fg); } .health.info { color: var(--info-fg); }
+.health-list { width: min(360px, calc(100vw - 24px)); padding: 8px; gap: 0; }
+.health-list > ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.health-item { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 2px 10px; padding: 10px; border-radius: var(--radius-sm); }
+.health-item + .health-item { border-top: 1px solid var(--border-soft); border-radius: 0; }
+.health-item > svg { width: 16px; height: 16px; margin-top: 2px; }
+.health-item.crit > svg { color: var(--crit-fg); } .health-item.warn > svg { color: var(--warn-fg); } .health-item.info > svg { color: var(--info-fg); }
+.health-item b { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--foreground); }
+.health-item small { grid-column: 2; font-size: var(--text-sm); color: var(--muted-foreground); }
+.health-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* ---------- components/filter/filter.css ---------- */
+/* Grin field filter: chips with one filter each and a panel to choose field, operator and value. Uses filter.js. */
+.field-filter { position: relative; }
+.field-filter-panel { position: absolute; top: calc(100% + 6px); left: 0; width: 320px; max-width: calc(100vw - 24px); gap: 12px; padding: 12px; }
+.field-filter-fields { display: flex; flex-direction: column; gap: 2px; max-height: 280px; overflow: auto; }
+.field-filter-fields .menu-item { justify-content: space-between; }
+.field-filter-type { font-size: var(--text-xs); color: var(--muted-foreground); white-space: nowrap; }
+.field-filter-head { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.field-filter-head b { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.field-filter-options { display: flex; flex-direction: column; max-height: 240px; overflow: auto; }
+.field-filter-row { display: flex; gap: 8px; }
+.field-filter-row > * { flex: 1 1 0; min-width: 0; }
+.field-filter-panel .date-field { max-width: none; }
+.field-filter-panel .popover-footer { display: flex; justify-content: flex-end; gap: 8px; }
+.field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.8 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.14 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.8';
+Grin.version = '3.14';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2080,6 +2149,7 @@ const ICONS = {
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-up': '<path d="m18 15-6-6-6 6"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
   'layout-grid': '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
@@ -2823,6 +2893,8 @@ Object.assign(Grin, { mountAppearance });
 // Typing filters and highlights; arrows move; Enter picks; Esc closes. In .multiple each pick becomes a tag, and
 // Backspace on an empty field removes the last tag. A hidden input[name] (optional) receives the value(s), comma-separated.
 // Select (no typing): add readonly to the input. The list opens on click, Enter or the arrows, and the field shows the choice.
+// Create: with data-create on .combobox, a typed text that matches no option adds a last option "Criar “texto”"
+// (the attribute value replaces "Criar"). Picking it fires grin:create with detail.text and selects nothing; the page creates the record.
 // Motion: the list scales in and fades out; tags spring in and shrink out. All of it is off with reduced motion.
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2844,7 +2916,8 @@ function setup(box) {
   input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
   list.setAttribute('role', 'listbox'); if (multiple) list.setAttribute('aria-multiselectable', 'true');
   let active = -1;
-  const visible = () => options.filter((o) => !o.hidden);
+  const createLabel = box.dataset.create === '' ? 'Criar' : box.dataset.create; let createEl = null;
+  const visible = () => [...options.filter((o) => !o.hidden), ...(createEl ? [createEl] : [])];
   const chosen = () => options.filter((o) => o.getAttribute('aria-selected') === 'true');
   const sync = () => {
     if (hidden) hidden.value = chosen().map((o) => o.dataset.value).join(',');
@@ -2889,6 +2962,11 @@ function setup(box) {
       o.querySelector('.combobox-label').innerHTML = q && i >= 0 ? `${esc(label.slice(0, i))}<mark>${esc(label.slice(i, i + q.length))}</mark>${esc(label.slice(i + q.length))}` : esc(label);
     });
     list.querySelectorAll('.combobox-group').forEach((g) => { let n = g.nextElementSibling, any = false; while (n && !n.classList.contains('combobox-group')) { any ||= !n.hidden; n = n.nextElementSibling; } g.hidden = !any; });
+    const typed = input.value.trim();
+    if (createLabel != null && typed && !options.some((o) => fold(o.dataset.label) === fold(typed))) {
+      if (!createEl) { createEl = document.createElement('li'); createEl.className = 'combobox-option combobox-create'; createEl.id = `${list.id}-create`; createEl.setAttribute('role', 'option'); list.append(createEl); }
+      createEl.textContent = `${createLabel} “${typed}”`; createEl.dataset.text = typed;
+    } else { createEl?.remove(); createEl = null; }
     let empty = list.querySelector('.combobox-empty');
     if (!visible().length) { if (!empty) list.insertAdjacentHTML('beforeend', '<li class="combobox-empty">Nenhuma opção encontrada.</li>'); } else empty?.remove();
     move(visible().length ? 0 : -1, true);
@@ -2896,10 +2974,11 @@ function setup(box) {
   const move = (i, absolute) => {
     const v = visible(); if (!v.length) return;
     active = absolute ? i : Math.max(0, Math.min(v.length - 1, active + i));
-    options.forEach((o) => o.classList.toggle('active', o === v[active]));
+    [...options, ...(createEl ? [createEl] : [])].forEach((o) => o.classList.toggle('active', o === v[active]));
     if (v[active]) { input.setAttribute('aria-activedescendant', v[active].id); v[active].scrollIntoView({ block: 'nearest' }); }
   };
   const pick = (o) => {
+    if (o === createEl) { const text = o.dataset.text; open(false); box.dispatchEvent(new CustomEvent('grin:create', { bubbles: true, detail: { text } })); return; }
     if (multiple) o.setAttribute('aria-selected', String(o.getAttribute('aria-selected') !== 'true'));
     else { options.forEach((x) => x.setAttribute('aria-selected', String(x === o))); input.value = o.dataset.label; open(false); }
     if (multiple) { input.value = ''; filter(); }
@@ -3212,6 +3291,412 @@ function startTour(steps, { onEnd } = {}) {
   return { end, go: (i) => show(i), target: () => T.el };
 }
 Object.assign(Grin, { startTour });
+}
+
+// ---------- components/table/table.js ----------
+{
+// Grin table: sorting and column width, only in tables that ask for it. Markup: table.table[data-sortable] and/or [data-resizable]
+// > thead th[data-key] > button (sort) and span.col-resize (width). Tables without these attributes are left to the page.
+// Sort: a click sorts by that column and toggles the direction; Shift+click adds the column as the next sort key, toggles it,
+// or removes it on the third click. Each sorted th gets aria-sort; with two or more keys, span.sort-order shows the position.
+// The table fires grin:sort with detail = [{ key, dir }] in order; the page sorts the rows. With data-sort="local" on the
+// table, the script sorts the tbody rows itself by the cell text (numbers in .numeric cells).
+// Width: drag span.col-resize, or focus it and press ← or → (16 px; Shift for 64 px). Double-click restores the width.
+// The table fires grin:resize with detail = { key, width }. Minimum width: 64 px.
+const keyOf = (th) => th.dataset.key || th.textContent.trim();
+
+function readSort(table) {
+  return [...table.querySelectorAll('thead th[aria-sort]')]
+    .map((th) => ({ th, key: keyOf(th), dir: th.getAttribute('aria-sort') === 'descending' ? 'desc' : 'asc', n: Number(th.dataset.sortOrder || 1) }))
+    .sort((a, b) => a.n - b.n);
+}
+
+function writeSort(table, list) {
+  table.querySelectorAll('thead th').forEach((th) => { th.removeAttribute('aria-sort'); delete th.dataset.sortOrder; th.querySelector('.sort-order')?.remove(); });
+  list.forEach((s, i) => {
+    s.th.setAttribute('aria-sort', s.dir === 'desc' ? 'descending' : 'ascending'); s.th.dataset.sortOrder = String(i + 1);
+    if (list.length > 1) s.th.querySelector('button')?.insertAdjacentHTML('beforeend', `<span class="sort-order" aria-label="ordem ${i + 1}">${i + 1}</span>`);
+  });
+  if (table.dataset.sort === 'local') sortRows(table, list);
+  table.dispatchEvent(new CustomEvent('grin:sort', { bubbles: true, detail: list.map(({ key, dir }) => ({ key, dir })) }));
+}
+
+function sortRows(table, list) {
+  const heads = [...table.querySelectorAll('thead th')], body = table.tBodies[0]; if (!body) return;
+  const col = list.map((s) => ({ i: heads.indexOf(s.th), dir: s.dir === 'desc' ? -1 : 1, num: s.th.classList.contains('numeric') }));
+  const val = (tr, c) => { const t = tr.cells[c.i]?.textContent.trim() ?? ''; return c.num ? Number(t.replace(/\./g, '').replace(',', '.')) || 0 : t; };
+  const rows = [...body.rows].filter((r) => !r.classList.contains('skeleton')).sort((a, b) => { for (const c of col) { const x = val(a, c), y = val(b, c); const r = c.num ? x - y : String(x).localeCompare(String(y), 'pt-BR', { sensitivity: 'base', numeric: true }); if (r) return r * c.dir; } return 0; });
+  body.append(...rows, ...body.querySelectorAll('tr.skeleton'));
+}
+
+function setupSort(table) {
+  table.querySelectorAll('thead th > button').forEach((btn) => btn.addEventListener('click', (e) => {
+    const th = btn.closest('th'); let list = readSort(table); const cur = list.find((s) => s.th === th);
+    if (e.shiftKey) {
+      if (!cur) list.push({ th, key: keyOf(th), dir: 'asc' });
+      else if (cur.dir === 'asc') cur.dir = 'desc';
+      else list = list.filter((s) => s !== cur);
+    } else list = [{ th, key: keyOf(th), dir: cur && list.length === 1 && cur.dir === 'asc' ? 'desc' : 'asc' }];
+    writeSort(table, list);
+  }));
+}
+
+function setupResize(table) {
+  table.querySelectorAll('thead .col-resize').forEach((h) => {
+    const th = h.closest('th'); const start = th.style.width;
+    h.setAttribute('role', 'separator'); h.setAttribute('aria-orientation', 'vertical'); h.tabIndex = 0;
+    if (!h.hasAttribute('aria-label')) h.setAttribute('aria-label', `Largura da coluna ${keyOf(th)}`);
+    const set = (w) => { th.style.width = `${Math.max(64, Math.round(w))}px`; table.dispatchEvent(new CustomEvent('grin:resize', { bubbles: true, detail: { key: keyOf(th), width: th.offsetWidth } })); };
+    h.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); h.setPointerCapture(e.pointerId); const x0 = e.clientX, w0 = th.offsetWidth;
+      const move = (ev) => set(w0 + ev.clientX - x0);
+      const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); };
+      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up);
+    });
+    h.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); set(th.offsetWidth + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 64 : 16)); } });
+    h.addEventListener('dblclick', () => { th.style.width = start; table.dispatchEvent(new CustomEvent('grin:resize', { bubbles: true, detail: { key: keyOf(th), width: th.offsetWidth } })); });
+  });
+}
+
+// setupTables() also prepares tables added later by the page
+function setupTables(root = document) { root.querySelectorAll('table.table[data-sortable], table.table[data-resizable]').forEach((t) => { if (t.dataset.grinTable) return; t.dataset.grinTable = '1'; if (t.hasAttribute('data-sortable')) setupSort(t); if (t.hasAttribute('data-resizable')) setupResize(t); }); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setupTables(), { once: true }); else setupTables();
+Object.assign(Grin, { setupTables });
+}
+
+// ---------- components/datefield/datefield.js ----------
+{
+// Grin date field. Markup: .date-field > input.input[inputmode=numeric] + button (calendar). Typing keeps only digits
+// and writes dd/mm/aaaa; a complete date that does not exist sets aria-invalid. The button opens a calendar below the field.
+// Calendar keys: arrows move one day or one week, PageUp/PageDown one month, Home/End the start or end of the week,
+// Enter or Space choose, Esc closes and returns focus to the button. Choosing writes the date and fires input and change.
+// data-min and data-max (aaaa-mm-dd) on .date-field limit the dates.
+const { icon } = Grin;
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const DAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'], DAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fmt = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+function parseDate(text) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text || ''); if (!m) return null;
+  const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return d.getDate() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 ? d : null;
+}
+const maskDate = (v) => { const x = v.replace(/\D/g, '').slice(0, 8); return x.length > 4 ? `${x.slice(0, 2)}/${x.slice(2, 4)}/${x.slice(4)}` : x.length > 2 ? `${x.slice(0, 2)}/${x.slice(2)}` : x; };
+
+function setup(box) {
+  const input = box.querySelector('input'), btn = box.querySelector('button');
+  const min = box.dataset.min || '', max = box.dataset.max || '';
+  const allowed = (d) => (!min || iso(d) >= min) && (!max || iso(d) <= max);
+  let cal = null, focus = null;
+  const check = () => { const done = input.value.length === 10, d = parseDate(input.value); input.setAttribute('aria-invalid', String(done && (!d || !allowed(d)))); };
+  input.addEventListener('input', () => { const pos = input.selectionStart === input.value.length; input.value = maskDate(input.value); if (pos) input.setSelectionRange(input.value.length, input.value.length); check(); });
+  input.addEventListener('blur', check);
+  const close = (back) => { if (!cal) return; cal.remove(); cal = null; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
+  const choose = (d) => { input.value = fmt(d); check(); input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('change', { bubbles: true })); close(true); };
+  const render = () => {
+    const y = focus.getFullYear(), m = focus.getMonth(), first = new Date(y, m, 1), today = iso(new Date()), sel = parseDate(input.value);
+    const startDay = new Date(y, m, 1 - first.getDay());
+    let rows = '';
+    for (let w = 0; w < 6; w++) {
+      rows += '<tr>';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() + w * 7 + i), out = d.getMonth() !== m, k = iso(d);
+        rows += `<td><button type="button" class="calendar-day${out ? ' outside' : ''}" data-date="${k}" tabindex="${k === iso(focus) ? 0 : -1}"${k === today ? ' aria-current="date"' : ''}${sel && k === iso(sel) ? ' aria-selected="true"' : ''}${allowed(d) ? '' : ' disabled'} aria-label="${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}, ${DAY_NAMES[d.getDay()]}">${d.getDate()}</button></td>`;
+      }
+      rows += '</tr>';
+    }
+    cal.innerHTML = `<div class="calendar-head"><button type="button" class="btn ghost icon sm" data-step="-1" aria-label="Mês anterior">${icon('chevron-left')}</button><b aria-live="polite">${MONTHS[m]} de ${y}</b><button type="button" class="btn ghost icon sm" data-step="1" aria-label="Próximo mês">${icon('chevron-right')}</button></div>
+      <table class="calendar-grid" role="grid"><thead><tr>${DAYS.map((d, i) => `<th scope="col" abbr="${DAY_NAMES[i]}">${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+  };
+  const moveTo = (d, keepFocus) => { focus = d; render(); if (keepFocus !== false) cal.querySelector(`[data-date="${iso(d)}"]`)?.focus(); };
+  const open = () => {
+    if (cal) { close(true); return; }
+    focus = parseDate(input.value) || new Date();
+    cal = document.createElement('div'); cal.className = 'calendar'; cal.setAttribute('role', 'dialog'); cal.setAttribute('aria-label', 'Calendário');
+    box.append(cal); btn.setAttribute('aria-expanded', 'true'); moveTo(focus);
+    cal.addEventListener('click', (e) => {
+      const step = e.target.closest('[data-step]'); if (step) { const n = Number(step.dataset.step); moveTo(new Date(focus.getFullYear(), focus.getMonth() + n, Math.min(focus.getDate(), 28)), false); return; }
+      const day = e.target.closest('.calendar-day'); if (day && !day.disabled) choose(new Date(`${day.dataset.date}T00:00`));
+    });
+    cal.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (!e.target.classList.contains('calendar-day')) return;
+      const f = focus, k = e.key; let d = null;
+      if (k === 'ArrowLeft') d = new Date(f.getFullYear(), f.getMonth(), f.getDate() - 1);
+      else if (k === 'ArrowRight') d = new Date(f.getFullYear(), f.getMonth(), f.getDate() + 1);
+      else if (k === 'ArrowUp') d = new Date(f.getFullYear(), f.getMonth(), f.getDate() - 7);
+      else if (k === 'ArrowDown') d = new Date(f.getFullYear(), f.getMonth(), f.getDate() + 7);
+      else if (k === 'PageUp') d = new Date(f.getFullYear(), f.getMonth() - 1, Math.min(f.getDate(), 28));
+      else if (k === 'PageDown') d = new Date(f.getFullYear(), f.getMonth() + 1, Math.min(f.getDate(), 28));
+      else if (k === 'Home') d = new Date(f.getFullYear(), f.getMonth(), f.getDate() - f.getDay());
+      else if (k === 'End') d = new Date(f.getFullYear(), f.getMonth(), f.getDate() + 6 - f.getDay());
+      if (d) { e.preventDefault(); moveTo(d); }
+    });
+  };
+  btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+  btn.addEventListener('click', open);
+  document.addEventListener('pointerdown', (e) => { if (cal && !box.contains(e.target)) close(false); });
+}
+// setupDateFields() also prepares fields added later by the page
+function setupDateFields(root = document) { root.querySelectorAll('.date-field').forEach((b) => { if (b.dataset.grinDate) return; b.dataset.grinDate = '1'; setup(b); }); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setupDateFields(), { once: true }); else setupDateFields();
+Object.assign(Grin, { parseDate, maskDate, setupDateFields });
+}
+
+// ---------- components/mask/mask.js ----------
+{
+// Grin masked fields: phone by country and company identification (CNPJ, NIT, RUT, CUIT, RFC, EIN).
+// Phone: .phone-field > select.select (countries, value = country code such as BR) + input.input[type=tel]. The number is
+// written in the national format; pasting "+55 11 99000-0123" or "0055…" sets the country. A number with the wrong
+// length sets aria-invalid. The input keeps the full number in data-e164 (+5511990000123).
+// Identification: input.input[data-mask="cnpj|nit|rut|cuit|rfc|ein"], or data-mask-from="#select-id" to follow a select
+// with the type. Typing keeps letters and digits and writes the mask; a value with a wrong check digit sets aria-invalid.
+// Both fire grin:validate with detail { value, valid, error } on blur. The functions below also serve pages that draw
+// their own fields: formatIdent, validateIdent, parsePhone, formatPhone, validatePhone.
+const PHONE_COUNTRIES = {
+  BR: { name: 'Brasil', code: '55', len: [10, 11] }, AR: { name: 'Argentina', code: '54', len: [10, 11] },
+  CL: { name: 'Chile', code: '56', len: [9, 9] }, CO: { name: 'Colômbia', code: '57', len: [10, 10] },
+  US: { name: 'Estados Unidos', code: '1', len: [10, 10] }, MX: { name: 'México', code: '52', len: [10, 10] },
+  PE: { name: 'Peru', code: '51', len: [8, 9] },
+};
+const byCodeLength = Object.entries(PHONE_COUNTRIES).sort((a, b) => b[1].code.length - a[1].code.length);
+
+function parsePhone(raw, country = 'BR') {
+  const s = (raw || '').trim(); let d = s.replace(/\D/g, '');
+  if (s.startsWith('+') || s.startsWith('00')) {
+    if (s.startsWith('00')) d = d.slice(2);
+    const hit = byCodeLength.find(([, c]) => d.startsWith(c.code));
+    if (hit) return { country: hit[0], number: d.slice(hit[1].code.length) };
+  }
+  return { country, number: d };
+}
+function formatPhone(country, n) {
+  if (!n) return '';
+  const L = n.length;
+  if (country === 'BR' && L >= 10) { const r = n.slice(2); return `${n.slice(0, 2)} ${r.length === 9 ? `${r.slice(0, 5)}-${r.slice(5)}` : `${r.slice(0, 4)}-${r.slice(4)}`}`; }
+  if (country === 'US' && L === 10) return `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6)}`;
+  if (country === 'CO' && L === 10) return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
+  if (country === 'CL' && L === 9) return `${n.slice(0, 1)} ${n.slice(1, 5)} ${n.slice(5)}`;
+  if (country === 'MX' && L === 10) return `${n.slice(0, 2)} ${n.slice(2, 6)} ${n.slice(6)}`;
+  if (country === 'AR' && L >= 10) return `${n.slice(0, 2)} ${n.slice(2, L - 4)}-${n.slice(-4)}`;
+  if (country === 'PE' && L === 9) return `${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`;
+  return n;
+}
+function validatePhone(country, n) {
+  if (!n) return { value: '', valid: true };
+  const c = PHONE_COUNTRIES[country], [a, b] = c ? c.len : [6, 15];
+  if (n.length < a || n.length > b) return { value: n, valid: false, error: `Telefone com ${n.length} dígitos; o esperado é ${a === b ? a : `${a} a ${b}`}, sem o código do país.` };
+  return { value: `+${c ? c.code : ''}${n}`, valid: true };
+}
+
+const cleanIdent = (s) => (s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const cnpjDV = (s) => {
+  const v = [...s.slice(0, 12)].map((c) => c.charCodeAt(0) - 48);
+  const w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], w2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  const a = v.reduce((t, x, i) => t + x * w1[i], 0) % 11, d1 = a < 2 ? 0 : 11 - a;
+  const b = [...v, d1].reduce((t, x, i) => t + x * w2[i], 0) % 11, d2 = b < 2 ? 0 : 11 - b;
+  return `${d1}${d2}`;
+};
+const nitDV = (n) => { const w = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71]; const s = [...n].reverse().reduce((t, x, i) => t + Number(x) * w[i], 0) % 11; return String(s > 1 ? 11 - s : s); };
+const rutDV = (n) => { let s = 0, m = 2; for (const c of [...n].reverse()) { s += Number(c) * m; m = m === 7 ? 2 : m + 1; } const r = 11 - (s % 11); return r === 11 ? '0' : r === 10 ? 'K' : String(r); };
+const cuitDV = (n) => { const w = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; const r = 11 - ([...n].reduce((t, x, i) => t + Number(x) * w[i], 0) % 11); return r === 11 ? '0' : r === 10 ? '9' : String(r); };
+const dots = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+// Mask while typing: the value as far as it goes
+function formatIdent(type, raw) {
+  const v = cleanIdent(raw), t = (type || '').toUpperCase();
+  if (t === 'CNPJ') { const x = v.slice(0, 14); return [x.slice(0, 2), x.slice(2, 5), x.slice(5, 8)].filter(Boolean).join('.') + (x.length > 8 ? `/${x.slice(8, 12)}` : '') + (x.length > 12 ? `-${x.slice(12)}` : ''); }
+  if ((t === 'NIT' || t === 'RUT') && v.length > 1) return `${dots(v.slice(0, -1))}-${v.slice(-1)}`;
+  if (t === 'CUIT') { const x = v.replace(/\D/g, '').slice(0, 11); return x.length > 10 ? `${x.slice(0, 2)}-${x.slice(2, 10)}-${x.slice(10)}` : x.length > 2 ? `${x.slice(0, 2)}-${x.slice(2)}` : x; }
+  if (t === 'EIN') { const x = v.replace(/\D/g, '').slice(0, 9); return x.length > 2 ? `${x.slice(0, 2)}-${x.slice(2)}` : x; }
+  return v;
+}
+function validateIdent(type, raw) {
+  const c = cleanIdent(raw), t = (type || '').toUpperCase();
+  if (!c) return { value: '', valid: true };
+  const bad = (error) => ({ value: c, valid: false, error });
+  if (t === 'CNPJ') {
+    if (c.length !== 14 || !/^[0-9A-Z]{12}\d{2}$/.test(c)) return bad('CNPJ com 14 caracteres, como 48.291.735/0001-48.');
+    if (/^(\d)\1{13}$/.test(c) || c.slice(12) !== cnpjDV(c)) return bad('Dígito verificador do CNPJ não confere.');
+  } else if (t === 'NIT') { if (!/^\d{9,10}\d$/.test(c) || nitDV(c.slice(0, -1)) !== c.slice(-1)) return bad('Dígito verificador do NIT não confere.'); }
+  else if (t === 'RUT') { if (!/^\d{7,8}[0-9K]$/.test(c) || rutDV(c.slice(0, -1)) !== c.slice(-1)) return bad('Dígito verificador do RUT não confere.'); }
+  else if (t === 'CUIT') { if (!/^\d{11}$/.test(c) || cuitDV(c.slice(0, 10)) !== c.slice(-1)) return bad('Dígito verificador do CUIT não confere.'); }
+  else if (t === 'RFC') { if (!/^[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}$/.test(c)) return bad('RFC com 12 ou 13 caracteres, como ABC010203XY1.'); }
+  else if (t === 'EIN') { if (!/^\d{9}$/.test(c)) return bad('EIN com 9 dígitos, como 12-3456789.'); }
+  return { value: c, valid: true };
+}
+
+const report = (input, r) => { input.setAttribute('aria-invalid', String(!r.valid)); input.dispatchEvent(new CustomEvent('grin:validate', { bubbles: true, detail: r })); };
+
+function setupPhone(box) {
+  const sel = box.querySelector('select'), input = box.querySelector('input');
+  const apply = (raw) => { const p = parsePhone(raw, sel.value); sel.value = p.country; input.value = formatPhone(p.country, p.number); return p; };
+  const done = () => { const p = apply(input.value); const r = validatePhone(p.country, p.number); if (r.valid && r.value) input.dataset.e164 = r.value; else delete input.dataset.e164; report(input, r); };
+  input.addEventListener('paste', (e) => { const t = e.clipboardData?.getData('text'); if (!t) return; e.preventDefault(); apply(t); input.dispatchEvent(new Event('input', { bubbles: true })); });
+  input.addEventListener('blur', done); sel.addEventListener('change', () => { if (input.value) done(); });
+  if (input.value) apply(input.value);
+}
+function setupIdent(input) {
+  const from = input.dataset.maskFrom ? document.querySelector(input.dataset.maskFrom) : null;
+  const type = () => (from ? from.value : input.dataset.mask);
+  input.addEventListener('input', () => { const end = input.selectionStart === input.value.length; input.value = formatIdent(type(), input.value); if (end) input.setSelectionRange(input.value.length, input.value.length); });
+  input.addEventListener('blur', () => report(input, validateIdent(type(), input.value)));
+  from?.addEventListener('change', () => { input.value = formatIdent(type(), input.value); if (input.value) report(input, validateIdent(type(), input.value)); });
+  if (input.value) input.value = formatIdent(type(), input.value);
+}
+// setupMasks() also prepares fields added later by the page
+function setupMasks(root = document) {
+  root.querySelectorAll('.phone-field').forEach((b) => { if (b.dataset.grinMask) return; b.dataset.grinMask = '1'; setupPhone(b); });
+  root.querySelectorAll('input[data-mask], input[data-mask-from]').forEach((i) => { if (i.dataset.grinMask) return; i.dataset.grinMask = '1'; setupIdent(i); });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setupMasks(), { once: true }); else setupMasks();
+Object.assign(Grin, { PHONE_COUNTRIES, parsePhone, formatPhone, validatePhone, cleanIdent, formatIdent, validateIdent, setupMasks });
+}
+
+// ---------- components/filter/filter.js ----------
+{
+// Grin field filter: filters chosen field by field, with operators that depend on the field type.
+// Markup: .field-filter[data-fields] > .chip-group > button.field-filter-add. data-fields is JSON:
+// [{ "key": "cidade", "label": "Cidade", "type": "text|list|date|number", "options": ["…"] (list only) }].
+// The button opens a panel in two steps: the field (with search), then the operator and the value. Each filter becomes a
+// chip ("Cidade: é qualquer de “Recife”, “Natal”"); the chip label reopens the filter and the × removes it.
+// Operators. Text: contém, é, é qualquer de (values separated by comma, semicolon or line break), não é, está vazio,
+// não está vazio. List: é qualquer de, não é, está vazio, não está vazio. Date: antes de, depois de, entre, últimos N dias,
+// meses ou anos, está vazio. Number: igual, maior que, menor que, entre, está vazio.
+// Every change fires grin:filter with detail = the list of filters { key, op, value, value2, values, n, unit }.
+// matchFilter(value, filter, type) and filterSummary(filter, field) serve pages that filter their own rows.
+const { icon } = Grin;
+const { parseDate, maskDate, setupDateFields } = Grin;
+const FILTER_OPS = {
+  text: [['contains', 'contém'], ['is', 'é'], ['anyOf', 'é qualquer de'], ['isNot', 'não é'], ['empty', 'está vazio'], ['notEmpty', 'não está vazio']],
+  list: [['any', 'é qualquer de'], ['not', 'não é'], ['empty', 'está vazio'], ['notEmpty', 'não está vazio']],
+  date: [['before', 'antes de'], ['after', 'depois de'], ['between', 'entre'], ['last', 'últimos'], ['empty', 'está vazio']],
+  number: [['eq', 'igual'], ['gt', 'maior que'], ['lt', 'menor que'], ['between', 'entre'], ['empty', 'está vazio']],
+};
+const TYPE_NAMES = { text: 'Texto', list: 'Lista', date: 'Data', number: 'Número' };
+const fold = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const splitValues = (v) => String(v || '').split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const shift = (iso, n, unit) => { const d = new Date(`${iso}T00:00`); if (unit === 'dias') d.setDate(d.getDate() + n); else if (unit === 'meses') d.setMonth(d.getMonth() + n); else d.setFullYear(d.getFullYear() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const brDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
+const toNum = (v) => Number(String(v).replace(/\./g, '').replace(',', '.'));
+const empty = (v) => v == null || v === '' || (Array.isArray(v) && !v.length);
+
+function matchFilter(val, f, type) {
+  const op = f.op;
+  if (op === 'empty') return empty(val);
+  if (op === 'notEmpty') return !empty(val);
+  if (type === 'text') { const s = fold(val), q = fold(f.value); if (op === 'contains') return s.includes(q); if (op === 'is') return s === q; if (op === 'isNot') return s !== q; if (op === 'anyOf') return splitValues(f.value).some((x) => fold(x) === s); }
+  if (type === 'list') { const arr = Array.isArray(val) ? val : empty(val) ? [] : [val], sel = f.values || []; if (op === 'any') return arr.some((x) => sel.includes(x)); if (op === 'not') return !arr.some((x) => sel.includes(x)); }
+  if (type === 'date') { if (empty(val)) return false; const d = String(val).slice(0, 10); if (op === 'before') return d < f.value; if (op === 'after') return d > f.value; if (op === 'between') return d >= f.value && d <= f.value2; if (op === 'last') return d >= shift(isoToday(), -Number(f.n || 0), f.unit || 'dias') && d <= isoToday(); }
+  if (type === 'number') { if (empty(val)) return false; const n = Number(val), a = toNum(f.value), b = toNum(f.value2); if (op === 'eq') return n === a; if (op === 'gt') return n > a; if (op === 'lt') return n < a; if (op === 'between') return n >= a && n <= b; }
+  return true;
+}
+function filterSummary(f, field) {
+  const t = field.type, op = f.op, label = (k) => (FILTER_OPS[t].find((o) => o[0] === k) || [, k])[1];
+  if (op === 'empty' || op === 'notEmpty') return label(op);
+  if (t === 'list') return (op === 'not' ? 'não é ' : '') + (f.values || []).join(', ');
+  if (t === 'text') return op === 'anyOf' ? `é qualquer de ${splitValues(f.value).map((x) => `“${x}”`).join(', ')}` : `${label(op)} “${f.value || ''}”`;
+  if (t === 'date') { if (op === 'last') return `últimos ${f.n} ${Number(f.n) === 1 ? { dias: 'dia', meses: 'mês', anos: 'ano' }[f.unit] : f.unit}`; if (op === 'between') return `entre ${brDate(f.value)} e ${brDate(f.value2)}`; return `${label(op)} ${brDate(f.value)}`; }
+  if (t === 'number') return op === 'between' ? `entre ${f.value} e ${f.value2}` : `${label(op)} ${f.value}`;
+  return '';
+}
+
+function setup(box) {
+  const fields = JSON.parse(box.dataset.fields || '[]'), group = box.querySelector('.chip-group'), add = box.querySelector('.field-filter-add');
+  let filters = [], panel = null, st = null;
+  const fieldOf = (k) => fields.find((x) => x.key === k);
+  const emit = () => box.dispatchEvent(new CustomEvent('grin:filter', { bubbles: true, detail: filters.map((f) => ({ ...f })) }));
+  const chips = () => {
+    group.querySelectorAll('.chip').forEach((c) => c.remove());
+    filters.forEach((f, i) => {
+      const d = fieldOf(f.key), text = `${d.label}: ${filterSummary(f, d)}`;
+      add.insertAdjacentHTML('beforebegin', `<span class="chip"><button type="button" class="chip-label" data-edit="${i}" title="${esc(text)}">${esc(text)}</button><button type="button" class="chip-remove" data-remove="${i}" aria-label="Remover filtro ${esc(d.label)}">${icon('x', 14)}</button></span>`);
+    });
+  };
+  const close = (back) => { if (!panel) return; panel.remove(); panel = null; add.setAttribute('aria-expanded', 'false'); if (back) (back.isConnected ? back : add).focus(); };
+  const valid = () => {
+    const d = fieldOf(st.key), t = d.type; if (['empty', 'notEmpty'].includes(st.op)) return true;
+    if (t === 'list') return st.values.length > 0; if (t === 'text') return !!st.value.trim();
+    if (t === 'date') return st.op === 'last' ? Number(st.n) > 0 : st.op === 'between' ? !!(st.value && st.value2) : !!st.value;
+    return st.op === 'between' ? st.value !== '' && st.value2 !== '' : st.value !== '';
+  };
+  const apply = () => {
+    if (!valid()) return; const d = fieldOf(st.key), f = { key: st.key, op: st.op };
+    if (!['empty', 'notEmpty'].includes(st.op)) { if (d.type === 'list') f.values = st.values; else if (d.type === 'date' && st.op === 'last') { f.n = st.n; f.unit = st.unit; } else { f.value = st.value; if (st.op === 'between') f.value2 = st.value2; } }
+    if (st.idx != null) filters[st.idx] = f; else filters.push(f);
+    chips(); emit(); close(add);
+  };
+  const dateInput = (k, label) => `<div class="date-field"><input class="input" data-date="${k}" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" aria-label="${label}" value="${brDate(st[k])}"><button type="button" class="btn ghost icon sm" aria-label="Abrir calendário de ${label}">${icon('calendar')}</button></div>`;
+  const render = () => {
+    if (st.step === 'field') {
+      const q = fold(st.q), used = new Set(filters.map((f) => f.key));
+      const items = fields.filter((d) => !q || fold(d.label).includes(q));
+      panel.innerHTML = `<input class="input sm" type="search" data-q placeholder="Buscar campo" aria-label="Buscar campo" value="${esc(st.q)}" autocomplete="off">
+        <div class="field-filter-fields" role="list">${items.map((d) => `<button type="button" class="menu-item" data-field="${esc(d.key)}"><span>${esc(d.label)}</span><small class="field-filter-type">${used.has(d.key) ? 'em uso · ' : ''}${TYPE_NAMES[d.type]}</small></button>`).join('') || '<p class="field-hint">Nenhum campo encontrado.</p>'}</div>`;
+      return;
+    }
+    const d = fieldOf(st.key), t = d.type, need = !['empty', 'notEmpty'].includes(st.op);
+    let val = '';
+    if (need && t === 'list') {
+      const opts = (d.options || []).filter((o) => !st.q2 || fold(o).includes(fold(st.q2)));
+      val = `${(d.options || []).length > 8 ? `<input class="input sm" type="search" data-q2 placeholder="Buscar valor" aria-label="Buscar valor" value="${esc(st.q2 || '')}" autocomplete="off">` : ''}<div class="field-filter-options">${opts.map((o) => `<label class="filter-option"><input type="checkbox" data-opt="${esc(o)}"${st.values.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+    } else if (need && t === 'text') val = `<input class="input" data-v="value" aria-label="Valor" value="${esc(st.value)}" autocomplete="off">${st.op === 'anyOf' ? '<div class="field-hint">Valores separados por vírgula ou ponto e vírgula.</div>' : ''}`;
+    else if (need && t === 'date' && st.op === 'last') val = `<div class="field-filter-row"><input class="input" data-v="n" inputmode="numeric" aria-label="Quantidade" value="${esc(st.n)}"><select class="select" data-v="unit" aria-label="Unidade">${['dias', 'meses', 'anos'].map((u) => `<option${u === st.unit ? ' selected' : ''}>${u}</option>`).join('')}</select></div>`;
+    else if (need && t === 'date') val = st.op === 'between' ? `<div class="field-filter-row">${dateInput('value', 'Data inicial')}${dateInput('value2', 'Data final')}</div>` : dateInput('value', 'Data');
+    else if (need && t === 'number') val = st.op === 'between' ? `<div class="field-filter-row"><input class="input" data-v="value" inputmode="decimal" aria-label="De" value="${esc(st.value)}"><input class="input" data-v="value2" inputmode="decimal" aria-label="Até" value="${esc(st.value2)}"></div>` : `<input class="input" data-v="value" inputmode="decimal" aria-label="Valor" value="${esc(st.value)}">`;
+    panel.innerHTML = `<div class="field-filter-head">${st.idx == null ? `<button type="button" class="btn ghost icon sm" data-back aria-label="Voltar aos campos">${icon('chevron-left')}</button>` : ''}<b>${esc(d.label)}</b></div>
+      <select class="select sm" data-op aria-label="Operador">${FILTER_OPS[t].map(([v, l]) => `<option value="${v}"${v === st.op ? ' selected' : ''}>${l}</option>`).join('')}</select>${val}
+      <div class="popover-footer">${st.idx != null ? '<button type="button" class="btn sm ghost" data-del>Remover</button>' : ''}<button type="button" class="btn sm primary" data-apply${valid() ? '' : ' disabled'}>${st.idx != null ? 'Atualizar filtro' : 'Aplicar filtro'}</button></div>`;
+    if (setupDateFields) setupDateFields(panel);
+  };
+  const refreshApply = () => { const b = panel.querySelector('[data-apply]'); if (b) b.disabled = !valid(); };
+  const openPanel = (state) => {
+    close(); st = state; panel = document.createElement('div'); panel.className = 'popover field-filter-panel open'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Filtro');
+    box.append(panel); add.setAttribute('aria-expanded', 'true'); render();
+    (panel.querySelector('[data-q]') || panel.querySelector('[data-op]'))?.focus();
+    panel.addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.matches('[data-q]')) { st.q = el.value; render(); const i = panel.querySelector('[data-q]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); return; }
+      if (el.matches('[data-q2]')) { st.q2 = el.value; render(); const i = panel.querySelector('[data-q2]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); return; }
+      if (el.matches('[data-v]')) st[el.dataset.v] = el.dataset.v === 'n' ? el.value.replace(/\D/g, '').slice(0, 4) : el.value;
+      if (el.matches('[data-date]')) { const d = parseDate(maskDate(el.value)); const k = el.dataset.date; st[k] = d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
+      refreshApply();
+    });
+    panel.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.matches('[data-op]')) { st.op = el.value; render(); panel.querySelector('[data-op]').focus(); return; }
+      if (el.matches('[data-opt]')) { const o = el.dataset.opt; st.values = el.checked ? [...st.values, o] : st.values.filter((x) => x !== o); refreshApply(); }
+      if (el.matches('[data-v="unit"]')) st.unit = el.value;
+      if (el.matches('[data-date]')) el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    panel.addEventListener('click', (e) => {
+      const fb = e.target.closest('[data-field]');
+      if (fb) { const d = fieldOf(fb.dataset.field); Object.assign(st, { step: 'value', key: d.key, op: FILTER_OPS[d.type][0][0], values: [], value: '', value2: '', n: '2', unit: 'anos', q2: '' }); if (d.type === 'date') st.op = 'last'; render(); panel.querySelector('[data-op]').focus(); return; }
+      if (e.target.closest('[data-back]')) { st.step = 'field'; render(); panel.querySelector('[data-q]').focus(); return; }
+      if (e.target.closest('[data-apply]')) { apply(); return; }
+      if (e.target.closest('[data-del]')) { filters.splice(st.idx, 1); chips(); emit(); close(add); }
+    });
+    panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !e.target.closest('.calendar')) { e.preventDefault(); close(add); }
+      else if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox]):not([data-q]):not([data-q2])')) { e.preventDefault(); apply(); }
+    });
+  };
+  add.setAttribute('aria-haspopup', 'dialog'); add.setAttribute('aria-expanded', 'false');
+  add.addEventListener('click', () => (panel && st.idx == null ? close(add) : openPanel({ step: 'field', q: '' })));
+  group.addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-edit]'), rm = e.target.closest('[data-remove]');
+    if (rm) { filters.splice(Number(rm.dataset.remove), 1); chips(); emit(); add.focus(); return; }
+    if (ed) { const i = Number(ed.dataset.edit), f = filters[i]; openPanel({ step: 'value', idx: i, key: f.key, op: f.op, values: [...(f.values || [])], value: f.value || '', value2: f.value2 || '', n: f.n || '2', unit: f.unit || 'anos', q2: '' }); }
+  });
+  document.addEventListener('pointerdown', (e) => { if (panel && !box.contains(e.target)) close(); });
+}
+// setupFilters() also prepares filters added later by the page
+function setupFilters(root = document) { root.querySelectorAll('.field-filter').forEach((b) => { if (b.dataset.grinFilter) return; b.dataset.grinFilter = '1'; setup(b); }); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setupFilters(), { once: true }); else setupFilters();
+Object.assign(Grin, { FILTER_OPS, splitValues, matchFilter, filterSummary, setupFilters });
 }
 
 // Ícones: troca <i data-icon> pelos desenhos quando a página termina de carregar
@@ -4055,7 +4540,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.35.0';
+const VERSAO_APP = '4.35.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -10986,7 +11471,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.8</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.14</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
