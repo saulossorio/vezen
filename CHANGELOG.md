@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.35.2] - 2026-12-05
+
+### Alterado
+- **Grin 3.15, a mesma versão do Laika e do Canis.** As regras novas do Grin (Colunas só com ícone, sem escopo fixo de status, bloqueio sempre em vermelho, sem códigos internos na tela) já valem no Vezen. A tela não muda.
+
 ## [4.35.1] - 2026-12-04
 
 ### Alterado
