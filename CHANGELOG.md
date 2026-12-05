@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.35.3] - 2026-12-05
+
+### Alterado
+- **Grin 3.16, a mesma versão do Laika e do Canis.** Nível de saúde Obs e indicadores da linha à esquerda do nome. A tela do Vezen não muda.
+
 ## [4.35.2] - 2026-12-05
 
 ### Alterado
