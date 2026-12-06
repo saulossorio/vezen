@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.21, copiado de https://github.com/saulossorio/grin/releases/tag/v3.21 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.22, copiado de https://github.com/saulossorio/grin/releases/tag/v3.22 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.21 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.22 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -2155,11 +2155,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.21 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.22 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.21';
+Grin.version = '3.22';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2841,9 +2841,12 @@ Object.assign(Grin, { toast });
 // Grin: Limpar cache. O GitHub Pages deixa o navegador guardar a página por alguns minutos, e o Safari às vezes segura mais.
 // clearCache() apaga o que a página pode apagar (Cache Storage e service workers) e recarrega com um endereço novo (?r=...),
 // que o navegador não tem guardado. Não toca nos dados salvos da ferramenta (localStorage e IndexedDB).
+// Antes de recarregar, avisa a ferramenta com o evento 'grin:clear-cache' no document: quem tem dados de exemplo
+// apaga ali o que foi feito com eles, e o exemplo volta como era. Os dados próprios da pessoa ficam.
 // Markup: um .menu-item com [data-clear-cache] dentro do .help-menu. Depois de recarregar, o ?r= sai do endereço e um toast confirma.
 const { toast } = Grin;
 function clearCache() { return (async () => {
+  try { document.dispatchEvent(new CustomEvent('grin:clear-cache')); } catch (e) { /* ouvinte da ferramenta falhou: recarrega mesmo assim */ }
   try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem Cache Storage */ }
   try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* sem service worker */ }
   const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36));
@@ -11531,7 +11534,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.21</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.22</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
