@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.35.6] - 2026-12-05
+
+### Adicionado
+- **Ajuda > Limpar cache (Grin 3.19).** Apaga a cópia da página guardada pelo navegador e recarrega; as análises salvas ficam.
+
 ## [4.35.5] - 2026-12-05
 
 ### Alterado
