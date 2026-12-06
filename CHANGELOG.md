@@ -6,6 +6,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 ### Alterado
 - Grin 3.19 → 3.20: barras de rolagem finas, em cinza de baixo contraste e sem trilho. O cartão do resultado deixa de pedir a barra própria (`scrollbar-width: thin`) e usa a do Grin.
 
+## [4.36.0] - 2026-12-06
+
+### Alterado
+- **Barra lateral reorganizada.** O logo do Vezen abre uma análise nova (sai o botão Nova análise da barra). Acima de Empresas, o título Salvo; Listas fica dentro de Empresas, junto da análise aberta. Métodos e Glossário passam para o menu Ajuda. Saem da barra o aviso "Sem backup exportado" e o botão Apagar dados (Ajuda > Limpar cache cuida da cópia da página; os dados salvos continuam no Exportar).
+
 ## [4.35.6] - 2026-12-05
 
 ### Adicionado

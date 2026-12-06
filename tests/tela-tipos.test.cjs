@@ -22,7 +22,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   const cartao = (pg, m) => txt(pg, `.tipo:has(h3:text-is("${m}"))`);
 
   // 1. a tela Métodos: um item só no menu, documentação por método e a área de entrada do Personalizado
-  check('menu: Métodos no lugar de Calibração, Parâmetros e Metodologia', /Métodos/.test(await txt(p, '#lat-pe')) && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')) && await p.locator('#lat-pe a[href="#/metodos"]').count() === 1);
+  check('Ajuda: Métodos no lugar de Calibração, Parâmetros e Metodologia', await p.locator('#painel-ajuda a[href="#/metodos"]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
   await ir(p, '#/metodos');
   check('66 seções em 11 grupos, com uma só de entrada de dados', await p.locator('section.met-sec').count() === 66 && (await p.$$eval('.doc-ind .ind-grupo', g => g.map(x => x.textContent).join('|'))) === 'Visão geral|Vezen BR|CR1|FGV|Personalizado|Vezen MX|Vezen AR|Vezen CL|Vezen CO|Vezen PE|Vezen US' && await p.locator('section.met-entrada').count() === 1 && (await txt(p, '#pers-dados-t')).includes('entrada de dados'));
   check('Atualização dos dados: automáticos, revisão anual, por lei e fixos', (await p.locator('#met-manutencao .d-bloco h3').allTextContents()).join('|') === 'Atualizados sozinhos|Revisão anual|Mudam quando a regra ou o censo muda|Não envelhecem');
@@ -48,7 +48,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   check('testes 131 de 131', /131 de 131/.test(await txt(p, '#met-testes')), (await txt(p, '#met-testes')).match(/\d+ de \d+/)[0]);
 
   // 2. análise nova: começa no Vezen BR; o Personalizado fica desabilitado sem dados
-  await ir(p, '#/empresas'); await p.click('#nav .lat-nova >> nth=0'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
+  await ir(p, '#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
   check('nova análise no Vezen BR', await p.evaluate(() => document.querySelector('#painel input[data-modo]:checked').value) === 'base');
   const dis = await p.evaluate(() => [...document.querySelectorAll('#painel input[data-modo]')].map(i => i.value + ':' + i.disabled).join(','));
   check('Personalizado pode ser escolhido sem dados (pede os dados primeiro)', dis === 'base:false,padrao:false,fgv:false,propria:false', dis);

@@ -130,7 +130,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 4. menu: Métodos no lugar das três telas antigas, e as rotas antigas caem lá
   await ir('#/metodos');
-  check('menu com Métodos e sem Calibração, Parâmetros ou Metodologia', await p.locator('#lat-pe a[href="#/metodos"][aria-current=page]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
+  check('Ajuda com Métodos e sem Calibração, Parâmetros ou Metodologia', await p.locator('#painel-ajuda a[href="#/metodos"]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
   await ir('#/parametros');
   check('rota antiga de parâmetros cai em Métodos', (await p.evaluate(() => UI.rota.tela + '/' + UI.rota.id)) === 'metodos/met-fontes');
 
@@ -150,19 +150,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('celular: navegar fecha o menu', !(await p.evaluate(() => document.getElementById('lateral').classList.contains('open'))) && (await p.evaluate(() => location.hash)) === '#/listas');
   for (const h of ['#/listas', '#/empresas', '#/empresas/comparar']) { await ir(h); check('celular sem rolagem lateral: ' + h, await p.evaluate(() => document.documentElement.scrollWidth) <= 375, String(await p.evaluate(() => document.documentElement.scrollWidth))); }
 
-  // 7. apagar dados: pede confirmação; Cancelar não apaga, Apagar dados limpa empresas e listas e guarda o tema
+  // 7. sem Apagar dados na barra lateral (Ajuda > Limpar cache cuida da cópia da página)
   await p.setViewportSize({ width: 1280, height: 800 }); await ir('#/empresas');
-  const nAntes = await p.evaluate(() => S.empresas.length + S.listas.length);
-  await p.click('#lat-pe [data-acao=apagar-dados]'); await p.waitForTimeout(250);
-  check('apagar dados abre confirmação', await p.locator('#dlg[open]').count() === 1 && /Apagar os dados/.test(await txt(p, '#dlg')));
-  await p.click('#dlg-acoes button:has-text("Cancelar")'); await p.waitForTimeout(250);
-  check('cancelar não apaga', (await p.evaluate(() => S.empresas.length + S.listas.length)) === nAntes && nAntes > 0);
-  await p.click('#lat-pe [data-acao=apagar-dados]'); await p.waitForTimeout(250);
-  await p.click('#dlg-acoes button:has-text("Apagar dados")'); await p.waitForTimeout(400);
-  check('apagar dados limpa empresas e listas', (await p.evaluate(() => S.empresas.length + S.listas.length)) === 0 && (await p.evaluate(() => JSON.parse(localStorage.getItem(CHAVE)).empresas.length)) === 0);
-  check('sem dados, o item Apagar dados some', await p.locator('#lat-pe [data-acao=apagar-dados]').count() === 0);
-  await p.reload(); await p.waitForTimeout(300);
-  check('apagado continua apagado depois de recarregar', (await p.evaluate(() => S.empresas.length)) === 0);
+  check('barra lateral sem Apagar dados nem aviso de backup', await p.locator('#lat-pe [data-acao=apagar-dados]').count() === 0 && !/Sem backup exportado/.test(await txt(p, '#lateral')));
 
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));
   console.log('FALHAS (' + falhas.length + '):\n  ' + falhas.join('\n  '));

@@ -70,7 +70,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     check(`${nomeTela}: depois de visto, não abre sozinho`, await p.locator('.tour').count() === 0);
     if (nomeTela === 'celular') { await p.click('.sidebar-menu-button'); await p.waitForTimeout(500); }
     await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300);
-    check(`${nomeTela}: Ajuda mostra só o tour e a versão`, await p.locator('#painel-ajuda.open [data-acao="tour"]').isVisible() && await p.locator('#painel-ajuda .menu-item').count() === 1 && /Vezen \d+\.\d+\.\d+/.test(await p.locator('#painel-ajuda .help-about').innerText()));
+    check(`${nomeTela}: Ajuda mostra tour, Métodos, Glossário, Limpar cache e a versão`, await p.locator('#painel-ajuda.open [data-acao="tour"]').isVisible() && await p.locator('#painel-ajuda .menu-item').count() === 4 && /Vezen \d+\.\d+\.\d+/.test(await p.locator('#painel-ajuda .help-about').innerText()));
     await p.click('#painel-ajuda [data-acao="tour"]'); await p.waitForTimeout(400);
     check(`${nomeTela}: Ajuda reabre o tour e fecha o painel`, await p.locator('.tour.show').count() === 1 && await esperaTit(titulos[0]) && !(await p.locator('#painel-ajuda.open').count()));
     await p.click('[data-tour="next"]'); await esperaTit(titulos[1]); await p.waitForTimeout(400);

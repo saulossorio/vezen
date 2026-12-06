@@ -4556,7 +4556,7 @@ details[open]::details-content { block-size: auto; }
 </defs></svg>
 <div class="app">
   <aside class="sidebar" id="lateral" aria-label="Navegação">
-    <div class="app-logo"><svg class="app-logo-mark" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-marca"/></svg><span>Vezen</span><span class="tag" id="lat-ver"></span></div>
+    <a class="app-logo" role="button" tabindex="0" data-acao="nova" aria-label="Vezen, nova análise"><svg class="app-logo-mark" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-marca"/></svg><span>Vezen</span><span class="tag" id="lat-ver"></span></a>
     <nav class="lat-nav" id="nav" aria-label="Telas"></nav>
     <div class="lat-pe sidebar-footer" id="lat-pe"></div>
   </aside>
@@ -7007,18 +7007,13 @@ function renderNav() {
   // só redesenha o que mudou: redesenhar à toa repetiria a entrada dos nomes (grin-fade) a cada troca de tela
   const poe = (el, h) => { if (el._ult !== h) { el.innerHTML = h; el._ult = h; } };
   poe(nav, `
-    <button type="button" class="lat-nova btn primary sidebar-action" data-acao="nova">${ico('mais')}<span class="rot label">Nova análise</span></button>
+    <span class="nav-heading">Salvo</span>
     <a class="lat-item nav-item" href="#/empresas"${cur(t === 'empresas')}>${ico('empresas')}<span class="rot label">Empresas</span><span class="lat-n nav-count">${S.empresas.length || ''}</span></a>
-    ${a ? `<div class="nav-sub"><a class="lat-sub nav-item" href="#/analise/${encodeURIComponent(a.id)}"${cur(t === 'analise')} title="${esc(nomeA)}">${ico('analise')}<span class="rot label">${esc(nomeA)}</span>${UI.sujo ? '<i class="ponto dot warn" aria-label="alterações não salvas"></i>' : ''}</a></div>` : ''}
-    <a class="lat-item nav-item" href="#/listas"${cur(t === 'listas')}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a>
+    <div class="nav-sub">${a ? `<a class="lat-sub nav-item" href="#/analise/${encodeURIComponent(a.id)}"${cur(t === 'analise')} title="${esc(nomeA)}">${ico('analise')}<span class="rot label">${esc(nomeA)}</span>${UI.sujo ? '<i class="ponto dot warn" aria-label="alterações não salvas"></i>' : ''}</a>` : ''}<a class="lat-sub nav-item" href="#/listas"${cur(t === 'listas')}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a></div>
 `);
   const escuro = document.documentElement.dataset.tema === 'escuro', b = S.ultimoBackup, d = diasDesde(b);
   const pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b), atencao = S.empresas.length && (!b || d > 7 || pend);
-  poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<div class="lat-dados${atencao ? ' atencao' : ''}">${b ? 'Último backup ' + haDias(d) + (pend ? ', com alterações depois' : '') : 'Sem backup exportado'}</div>
-    <button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>
-    <button type="button" class="lat-item nav-item small" data-acao="apagar-dados">${ico('lixo')}<span class="rot label">Apagar dados</span></button>` : ''}
-    <a class="lat-item nav-item small" href="#/metodos"${cur(t === 'metodos' || t === 'testes')}>${ico('metodo')}<span class="rot label">Métodos</span></a>
-    <a class="lat-item nav-item small" href="#/glossario"${cur(t === 'glossario')}>${ico('glossario')}<span class="rot label">Glossário</span></a>
+  poe($('#lat-pe'), `${S.empresas.length || S.listas.length ? `<button type="button" class="lat-item nav-item small" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}<span class="rot label">Exportar</span>${atencao ? '<i class="ponto dot warn" aria-hidden="true"></i>' : ''}</button>` : ''}
     <button type="button" class="lat-item nav-item small" data-popover="painel-ajuda" aria-expanded="false">${ico('ajuda')}<span class="rot label">Ajuda</span></button>
     <button type="button" class="lat-item nav-item small" data-theme-toggle>${ico(escuro ? 'sol' : 'lua')}<span class="rot label">${escuro ? 'Tema claro' : 'Tema escuro'}</span></button>
     <button type="button" class="lat-item nav-item small" data-popover="aparencia" aria-expanded="false">${ico('ajustes')}<span class="rot label">Aparência</span></button>`);
@@ -11412,7 +11407,7 @@ const TOUR = [
       'Quer conhecer o básico? O tour leva poucos minutos e usa o Banco do Brasil como exemplo.'] },
   { titulo: 'Empresas', texto: 'Lista das análises salvas.',
     acao: 'Clique em Empresas', alvo: ['#nav a[href="#/empresas"]'], clique: true },
-  { titulo: 'Nova análise', texto: 'Cada empresa é uma análise.', acao: 'Clique em Nova análise', alvo: ['#nav .lat-nova'], clique: true },
+  { titulo: 'Nova análise', texto: 'Cada empresa é uma análise. O logo do Vezen abre uma análise nova.', acao: 'Clique no logo do Vezen', alvo: ['#lateral .app-logo'], clique: true },
   { titulo: 'País', texto: 'Primeiro, o país da empresa, no mapa ou na lista ao lado. O país define os métodos, a moeda, as regiões e a busca pela identificação fiscal.',
     acao: 'Clique no Brasil', alvo: ['#app .mapa-p[data-p="BR"]'], tarefa: () => naAnalise() && (UI.filtroPais === 'BR' || !!UI.atual.dados.modo) },
   { titulo: 'País escolhido', texto: 'O país fica neste cartão; Voltar leva de novo ao mapa. O Brasil tem quatro métodos; os outros países, o Vezen do país e o Personalizado.',
@@ -11443,7 +11438,7 @@ const TOUR = [
   { titulo: 'Como o valor foi calculado', texto: 'A aba Resultado mostra o cálculo em detalhe.', acao: 'Clique em Resultado', alvo: ['#app .abas a[href$="/resultado"]'], clique: true },
   { titulo: 'Resultado detalhado', texto: 'Cada seção explica uma parte do cálculo.', alvo: ['#app .indice-lado', '#app .res-corpo > section'] },
   { titulo: 'Listas', texto: 'Várias empresas de uma vez, a partir de uma planilha.', alvo: ['#nav a[href="#/listas"]'] },
-  { titulo: 'Métodos e glossário', texto: 'Fórmulas, fontes e siglas, no rodapé da barra lateral, junto da Ajuda.', alvo: ['#lat-pe a[href="#/metodos"]'] },
+  { titulo: 'Métodos e glossário', texto: 'Fórmulas, fontes e siglas ficam em Ajuda.', alvo: ['#lat-pe [data-popover="painel-ajuda"]'] },
   { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também mostra a versão.', alvo: ['#lat-pe [data-popover="painel-ajuda"]'] }
 ];
 // a busca pelo CNPJ terminou, com ou sem dados: a mensagem abaixo do campo já não é a de espera
@@ -11515,6 +11510,8 @@ document.addEventListener('change', e => { if (e.target.id === 'fm-uf' && UI.rot
 // dica flutuante dos botões só com ícone e das marcas dos gráficos
 window.addEventListener('scroll', () => { if (popAtual) posicionarPop(popAtual.el, popAtual.ancora); }, { passive: true });
 // recolher ou expandir a barra muda a largura do conteúdo: os gráficos se redesenham como num redimensionamento da janela
+// o logo é um botão (Nova análise): Enter e espaço também abrem
+document.addEventListener('keydown', e => { const l = e.target.closest?.('.app-logo[role="button"]'); if (l && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); l.click(); } });
 document.addEventListener('click', e => { if (e.target.closest?.('.sidebar-toggle')) setTimeout(() => window.dispatchEvent(new Event('resize')), 0); });
 // gráficos são desenhados na largura da tela: redesenha quando ela muda bastante
 let tmResize = 0;
@@ -11530,7 +11527,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.20</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.20</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 

@@ -33,9 +33,9 @@ const PERMITIDAS = new Set([
   check('Glossário: tem instituições com site oficial (FGV, Brasscom, FEBRABAN)', await motor(() => ['fgv', 'brasscom', 'febraban'].every(i => /^https:\/\//.test(GL_POR_ID.get(i).s))));
 
   // 2. menu e tela
-  check('Barra lateral: item Glossário', await p.locator('#lat-pe a[href="#/glossario"]').count() === 1);
-  await p.click('#lat-pe a[href="#/glossario"]'); await p.waitForTimeout(500);
-  check('Glossário: abre pelo menu e marca o item atual', (await p.evaluate(() => location.hash)) === '#/glossario' && (await p.getAttribute('#lat-pe a[href="#/glossario"]', 'aria-current')) === 'page' && (await txt(p, 'h1')) === 'Glossário');
+  check('Ajuda: item Glossário', await p.locator('#painel-ajuda a[href="#/glossario"]').count() === 1);
+  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda a[href="#/glossario"]'); await p.waitForTimeout(500);
+  check('Glossário: abre pelo menu Ajuda', (await p.evaluate(() => location.hash)) === '#/glossario' && (await txt(p, 'h1')) === 'Glossário');
   check('Glossário: um verbete por termo, com o contador', await p.locator('.gl-item').count() === dados.n && (await txt(p, '#gl-conta')) === `${dados.n} termos`);
   const letras = await p.$$eval('.gl-letra', hs => hs.map(h => h.textContent.trim()));
   check('Glossário: em ordem alfabética, por letra', letras.length > 10 && letras.join() === [...letras].sort((a, c) => a.localeCompare(c, 'pt-BR')).join(), letras.join(''));
@@ -120,7 +120,7 @@ const PERMITIDAS = new Set([
 
   // 6. janelinhas de ajuda também ganham os links
   await p.evaluate(() => { location.hash = '#/empresas'; }); await p.waitForTimeout(300);
-  await p.click('#nav .lat-nova >> nth=0'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(300);
+  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(300);
   await p.click('button.ajuda[data-chave=natureza]'); await p.waitForTimeout(250);
   check('Ajuda do campo: empresa listada, subsidiária e terceiro setor viram link', await p.locator('#pop .gl-link').count() >= 3 && await p.locator('#pop .gl-link[data-gl="subsidiaria"]').count() === 1 && await p.locator('#pop .gl-link[data-gl="terceiro-setor"]').count() === 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
