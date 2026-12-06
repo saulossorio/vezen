@@ -2,6 +2,10 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.35.7] - 2026-12-06
+### Alterado
+- Grin 3.19 → 3.20: barras de rolagem finas, em cinza de baixo contraste e sem trilho. O cartão do resultado deixa de pedir a barra própria (`scrollbar-width: thin`) e usa a do Grin.
+
 ## [4.35.6] - 2026-12-05
 
 ### Adicionado
