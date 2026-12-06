@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.37.1] - 2026-12-06
+
+### Alterado
+- **Grin 3.23.** Dados financeiros passa a usar a tela de opções do Grin (a mesma do início do Webb), sem CSS próprio.
+
 ## [4.37.0] - 2026-12-06
 
 ### Adicionado

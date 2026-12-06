@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.22, copiado de https://github.com/saulossorio/grin/releases/tag/v3.22 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.23, copiado de https://github.com/saulossorio/grin/releases/tag/v3.23 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +103,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.22 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.23 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1956,17 +1956,6 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .sidebar-footer .account { margin-top: 10px; }
 
 /* Sub-items: places inside a place (Empresas › Nova análise). A thin rail, the current one marked in brand green. */
-.fin-escolha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100dvh; margin: -48px 0 -64px; padding: 24px; text-align: center; animation: grin-rise var(--dur-slow, 320ms) var(--ease) both; }
-.fin-escolha h1 { font-size: var(--text-3xl); }
-.fin-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 20px; margin-top: 28px; }
-.fin-op { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 36px 20px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); color: var(--foreground); font: inherit; text-decoration: none; cursor: pointer; transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
-.fin-op .ico { box-sizing: content-box; width: 28px; height: 28px; padding: 16px; border-radius: 50%; background: var(--brand-bg); color: var(--brand-fg); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
-.fin-op b { font-size: var(--text-lg); }
-.fin-op span { color: var(--muted-foreground); font-size: var(--text-sm); }
-.fin-op:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
-.fin-op:hover .ico { background: var(--primary); color: var(--primary-foreground); }
-.fin-op:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-@media (max-width: 560px) { .fin-opcoes { grid-template-columns: 1fr; width: 100%; } }
 .nav-sub { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 21px; padding-left: 12px; border-left: 1px solid var(--border); }
 .nav-sub .nav-item { height: 34px; padding: 0 10px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .nav-sub .nav-item[aria-current="page"] { background: transparent; box-shadow: none; color: var(--foreground); font-weight: var(--weight-semibold); }
@@ -2105,6 +2094,27 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .start-actions .action-card b { font-size: var(--text-lg); }
 .start-actions .action-card span { font-size: var(--text-sm); }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
+/* Tela de opções (3.23, escolha do dono do produto em 06/12/2026): uma tela cujo único trabalho é escolher um caminho
+   (o início do Webb, Dados financeiros no Vezen). É a exceção à regra acima: título, descrição e cards ficam no centro
+   da área principal, na vertical e na horizontal, cabendo na altura da janela. Cada card é inteiro clicável, com ícone
+   grande, nome e uma linha curta; nenhum vem destacado, só o que está sob o mouse ou com foco. Opção indisponível
+   leva aria-disabled="true".
+   Markup: <section class="option-screen"><h1>…</h1><p class="page-description">…</p>
+           <div class="option-cards"><a class="option-card" href="…">svg, b, span</a>…</div></section> */
+.option-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100dvh; padding: 24px; text-align: center; animation: grin-rise var(--dur-slow) var(--ease) both; }
+.option-screen h1 { font-size: var(--text-3xl); }
+.option-cards { display: grid; grid-template-columns: repeat(var(--option-cols, 2), minmax(0, 220px)); gap: 20px; margin-top: 28px; }
+.option-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 16px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); color: var(--foreground); font: inherit; text-align: center; text-decoration: none; cursor: pointer; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.option-card > svg { box-sizing: content-box; width: 28px; height: 28px; padding: 16px; border-radius: 50%; background: var(--brand-bg); color: var(--brand-fg); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.option-card b { font-size: var(--text-lg); }
+.option-card span { color: var(--muted-foreground); font-size: var(--text-sm); }
+.option-card:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+.option-card:hover > svg { background: var(--primary); color: var(--primary-foreground); }
+.option-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.option-card[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+@media (max-width: 900px) { .option-cards { grid-template-columns: repeat(2, minmax(0, 220px)); } }
+@media (max-width: 520px) { .option-cards { grid-template-columns: 1fr; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .option-screen { animation: none; } }
 
 /* ---------- components/datefield/datefield.css ---------- */
 /* Grin date field: typed as dd/mm/aaaa, with a calendar under the field. Uses datefield.js. */
@@ -2166,11 +2176,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.22 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.23 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.22';
+Grin.version = '3.23';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3916,6 +3926,7 @@ details > summary { cursor: pointer; }
 .dados-tab, .mais { margin-top: 12px; }
 .dados-tab > summary, .mais > summary { font-size: var(--text-sm); color: var(--link); font-weight: var(--weight-semibold); }
 .dados-tab .table-wrap { margin-top: 10px; }
+#app > .option-screen { margin: -48px 0 -64px; } /* o #app tem respiro em cima e embaixo; a tela de opções ocupa a janela */
 .vazio h2 { font-size: var(--text-lg); }
 .vazio p { margin: 0 auto; }
 .vazio .acoes { justify-content: center; margin-top: 8px; }
@@ -4617,7 +4628,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.37.0';
+const VERSAO_APP = '4.37.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -9479,11 +9490,11 @@ function prepararSoltar() {
   z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('sobre', 'over'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) lerArquivoLista(f); });
 }
 
-/* Dados financeiros: escolhe entre analisar uma empresa (Nova análise, com o mapa) ou uma lista (Analisar uma lista). */
+/* Dados financeiros (tela de opções do Grin 3.23): escolhe entre analisar uma empresa (Nova análise, com o mapa) ou uma lista (Analisar uma lista). */
 function telaFinanceiro() {
-  return `<section class="fin-escolha" aria-labelledby="fin-t"><h1 id="fin-t">Dados financeiros</h1><p class="page-description">Estimativa de receita e de investimento em TI.</p>
-    <div class="fin-opcoes"><button type="button" class="fin-op" data-acao="nova">${ico('empresas')}<b>Empresa</b><span>Análise completa, com o mapa</span></button>
-    <a class="fin-op" href="#/listas/nova">${ico('tabela')}<b>Lista</b><span>Planilha com várias empresas</span></a></div></section>`;
+  return `<section class="option-screen" aria-labelledby="fin-t"><h1 id="fin-t">Dados financeiros</h1><p class="page-description">Estimativa de receita e de investimento em TI.</p>
+    <div class="option-cards"><button type="button" class="option-card" data-acao="nova">${ico('empresas')}<b>Empresa</b><span>Análise com o mapa</span></button>
+    <a class="option-card" href="#/listas/nova">${ico('tabela')}<b>Lista</b><span>Várias empresas de uma vez</span></a></div></section>`;
 }
 TELAS.financeiro = { titulo: 'Dados financeiros', render: () => telaFinanceiro() };
 TELAS.listas = {
@@ -11553,7 +11564,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.22</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.23</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
