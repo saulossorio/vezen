@@ -4628,7 +4628,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.37.1';
+const VERSAO_APP = '4.37.2';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -7529,8 +7529,8 @@ function escolhaMetodo(prefixo, acao = 'escolher-modo') {
   }
   const cartoes = metodosDoPais(f).map(v => { const M = METODOS[v];
     return `<button type="button" class="comeco action-card" data-acao="${acao}" data-v="${v}">${ico(M.ico)}<b>${M.cartao || nomeModo(v)}</b><span>${M.breve}</span></button>`; }).join('');
-  // o país escolhido fica num cartão com o mapa pequeno (o Voltar do cabeçalho volta aos países); o título e os métodos vêm embaixo
-  return `<div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[f].nome}</b></div></div>
+  // o país escolhido fica num cartão com o mapa pequeno e o botão Trocar país, como no Webb; o título e os métodos vêm embaixo
+  return `<div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[f].nome}</b></div><button type="button" class="btn" data-acao="outro-pais">${ico('globo')}Trocar país</button></div>
     <div class="escolha-topo topo-metodo"><h2>${tit('método')}</h2></div>
     <div class="comecos comecos-met action-cards">${cartoes}</div>
     ${EMPRESAS_MODELO[f] ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo" data-p="${f}">Ver empresa modelo: ${esc(EMPRESAS_MODELO[f].dados.nome)}</button></p>` : ''}`;
@@ -8593,7 +8593,7 @@ TELAS.analise = {
   },
   render(r) {
     const emp = UI.atual, d = emp.dados, res = r.aba === 'resultado', id = encodeURIComponent(emp.id);
-    if (d.modo === '') return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div><div class="acoes">${UI.filtroPais ? `<button type="button" class="btn" data-acao="outro-pais">${ico('voltar')}Voltar</button>` : `<a class="btn" href="#/empresas">${ico('voltar')}Voltar</a>`}</div></header>
+    if (d.modo === '') return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div></header>
     <div class="escolha-metodo">${escolhaMetodo('')}</div>`;
     return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(tituloAnalise())}</h1><div class="ws-meta page-meta" id="ws-meta">${metaEmpresa(d)}</div></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>
     <nav class="abas tabs" aria-label="Partes da análise"><a class="tab" href="#/analise/${id}"${res ? '' : ' aria-current="page"'}>${ico('analise')}Dados</a><a class="tab" href="#/analise/${id}/resultado"${res ? ' aria-current="page"' : ''}>${ico('detalhe')}Resultado</a></nav>

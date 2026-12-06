@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.37.2] - 2026-12-06
+
+### Alterado
+- **Nova análise.** Sai o Voltar do cabeçalho. Para mudar o país, o botão Trocar país fica dentro do cartão do país, como no Webb.
+
 ## [4.37.1] - 2026-12-06
 
 ### Alterado
