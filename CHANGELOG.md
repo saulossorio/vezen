@@ -2,6 +2,14 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.37.0] - 2026-12-06
+
+### Adicionado
+- **Dados financeiros.** Novo item no alto da barra lateral. A tela, no centro, oferece dois caminhos: Empresa (abre Nova análise, com o mapa) e Lista (abre Analisar uma lista).
+
+### Alterado
+- **Barra lateral.** Listas volta a ser um item próprio, abaixo de Empresas, no grupo Salvo. Exportar sai da barra lateral: fica nas telas Empresas (Baixar Excel e menu Mais) e Listas (botão Exportar, com Excel e backup).
+
 ## [4.36.2] - 2026-12-06
 
 ### Alterado

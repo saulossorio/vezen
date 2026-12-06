@@ -106,15 +106,13 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('setas andam pelo menu', await p.evaluate(() => document.activeElement && document.activeElement.dataset.acao === 'dup-emp'));
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
   check('Esc fecha o menu e devolve o foco', await p.locator('#pop').count() === 0 && await p.evaluate(() => document.activeElement && document.activeElement.dataset.acao === 'menu-emp'));
-  // exportar as empresas: Excel como formato principal (duas abas), backup JSON no menu da barra lateral
+  // exportar as empresas: Excel como formato principal (duas abas), backup JSON no menu Mais
   const [dex] = await Promise.all([p.waitForEvent('download'), p.click('#app [data-acao=exp-xlsx]')]);
   const zE = lerZip(fs.readFileSync(await dex.path())), abaE = abaXlsx(zE, 1), abaM = abaXlsx(zE, 2);
   check('Excel das empresas: duas abas, Empresas e Dados e motivos', /\.xlsx$/.test(dex.suggestedFilename()) && nomesAbas(zE).join() === 'Empresas,Dados e motivos', nomesAbas(zE).join());
   check('Excel das empresas: uma linha por empresa, com os resultados como número', abaE.length === 3 && abaE[0].includes('Empresa') && abaE.slice(1).every(l => l.some(c => typeof c === 'number' && c > 1e5)), String(abaE.length));
   check('Excel das empresas: a aba de dados traz os dados informados, com origem e motivos', abaM.length > 3 && /Origem|origem/.test(abaM[0].join('|')), abaM[0].join('|'));
-  await p.click('#lat-pe [data-acao=exp-menu]'); await p.waitForTimeout(200);
-  check('Barra lateral: Exportar oferece Excel e backup', await p.locator('#pop [data-acao=exp-xlsx]').count() === 1 && await p.locator('#pop [data-acao=exp-json]').count() === 1 && /Excel/.test(await txt(p, '#pop [data-acao=exp-xlsx]')) && /Backup/.test(await txt(p, '#pop [data-acao=exp-json]')));
-  await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+  check('Barra lateral sem Exportar: exportar fica nas telas Empresas e Listas', await p.locator('#lat-pe [data-acao=exp-menu]').count() === 0 && await p.locator('#app [data-acao=exp-xlsx]').count() === 1);
   // backup: exportar e importar juntando
   await p.click('[data-acao=menu-empresas]');
   const [db] = await Promise.all([p.waitForEvent('download'), p.click('#pop [data-acao=exp-json]')]);
