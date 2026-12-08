@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.38.0] - 2026-12-08
+
+### Adicionado
+- **Segmentos oficiais.** Os 20 segmentos da família, cada um com subsegmentos, trocam os 15 de antes em toda a ferramenta: análise, pedido à IA, listas e Personalizado. O campo Segmento mostra um grupo por segmento e os subsegmentos dentro.
+- **Segmento pelo CNPJ.** A busca escolhe segmento e subsegmento pela atividade (CNAE, ou CIIU na Colômbia) e, no órgão público, pela natureza jurídica (Legislativo, Judiciário, prefeituras) e pelo nome (tribunais de contas, Ministério Público, defensorias).
+- **Personalizado com tela própria.** Item na barra lateral. Uma lista de empresas de um país (segmento, receita líquida, gasto de TI e funcionários obrigatórios; estado, cidade, ano, nome e país opcionais) dá os percentuais por segmento e estado. O envio confere o país (pela coluna País), o tipo do gasto (CAPEX, OPEX ou total), os segmentos fora da lista oficial (com sugestão) e mostra a prévia. A lista em uso mostra os percentuais, as atípicas e o que ficou fora da conta, com Excel e planilha modelo.
+- **Métodos.** O CR1 e o FGV mostram quais segmentos oficiais cada segmento deles cobre.
+
+### Alterado
+- **Personalizado.** Um grupo tem percentual próprio com 3 empresas (antes 5); sem isso, cai para o segmento, o estado e o geral da lista. Valores muito fora do padrão ficam na conta, marcados. A receita que falta sai da receita por funcionário da lista. Saem os percentuais digitados, as empresas uma a uma e a caixa “Usar esta empresa no Personalizado”; os dados nesse formato podem ser baixados em Excel ou descartados.
+- **CR1.** Os textos não citam mais o nome da autora do estudo.
+- As análises salvas passam aos segmentos novos sozinhas, sem mudar o valor das estimativas do Vezen, do CR1 e do FGV. As do Personalizado usam a lista enviada; sem lista do país, ficam com o Vezen do país.
+
 ## [4.37.2] - 2026-12-06
 
 ### Alterado

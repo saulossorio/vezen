@@ -48,7 +48,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('RFC incompleto avisa' + suf, /Formato de RFC/.test(await txt(p, '#v-cnpj')));
     await p.fill('#f-cnpj', 'abc010203xy1'); await p.locator('#f-cnpj').blur(); await p.waitForTimeout(150);
     check('RFC válido em maiúsculas, sem aviso' + suf, await p.inputValue('#f-cnpj') === 'ABC010203XY1' && (await txt(p, '#v-cnpj')) === '');
-    await p.fill('#f-nome', 'Indústria Teste MX'); await p.selectOption('#f-setor', 'industria'); await p.selectOption('#f-uf', 'NL'); await p.waitForTimeout(250);
+    await p.fill('#f-nome', 'Indústria Teste MX'); await p.selectOption('#f-setor', 'leve/'); await p.selectOption('#f-uf', 'NL'); await p.waitForTimeout(250);
     await p.fill('#f-funcionarios', '1000'); await p.locator('#f-funcionarios').blur(); await p.waitForTimeout(400);
     const cartao = await txt(p, '#app');
     check('cartão em MX$' + suf, /MX\$ [\d.,]+ (mi|bi)/.test(cartao) && !/R\$ [\d.,]+ (mi|bi)/.test(cartao));
@@ -60,7 +60,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('ajuda leva à seção do Vezen MX' + suf, await p.getAttribute('#pop a[href^="#/metodos/"]', 'href') === '#/metodos/mx-receita');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     const prompt = await p.evaluate(() => textoPromptIA(UI.atual.dados));
-    check('pedido à IA do México: RFC, estado de resultados, pesos, segmentos da lista' + suf, /RFC/.test(prompt) && /estado de resultados/.test(prompt) && /pesos/.test(prompt) && /Agronegócio/.test(prompt) && !/CNPJ|CVM|DRE|Brasil|reais/.test(prompt), (prompt.match(/CNPJ|CVM|DRE|Brasil|reais/g) || []).join());
+    check('pedido à IA do México: RFC, estado de resultados, pesos, segmentos da lista' + suf, /RFC/.test(prompt) && /estado de resultados/.test(prompt) && /pesos/.test(prompt) && /Agropecuária/.test(prompt) && !/CNPJ|CVM|DRE|Brasil|reais/.test(prompt), (prompt.match(/CNPJ|CVM|DRE|Brasil|reais/g) || []).join());
     await p.evaluate(() => { const d = UI.atual.dados; d.semDado = d.semDado || {}; for (const c of pendentes(d)) d.semDado[c] = CAMPOS_SEM_DADO[c].ops[0]; });
     await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(400);
     // uma empresa brasileira ao lado
@@ -91,7 +91,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
       const avisoRuim = await txt(p, '#v-cnpj');
       await p.fill('#f-cnpj', o.bom); await p.locator('#f-cnpj').blur(); await p.waitForTimeout(150);
       check(`${o.c}: ${o.id} errado avisa, certo não` + suf, avisoRuim.length > 0 && (await txt(p, '#v-cnpj')) === '', avisoRuim);
-      await p.selectOption('#f-natureza', 'privada'); await p.fill('#f-nome', 'Indústria Teste ' + o.c); await p.selectOption('#f-setor', 'industria'); await p.selectOption('#f-uf', o.uf); await p.waitForTimeout(250);
+      await p.selectOption('#f-natureza', 'privada'); await p.fill('#f-nome', 'Indústria Teste ' + o.c); await p.selectOption('#f-setor', 'leve/'); await p.selectOption('#f-uf', o.uf); await p.waitForTimeout(250);
       await p.fill('#f-funcionarios', '1000'); await p.locator('#f-funcionarios').blur(); await p.waitForTimeout(400);
       const r = await p.evaluate(() => calc(UI.atual.dados));
       check(`${o.c}: estima a receita e o gasto de TI na moeda do país` + suf, r.F > 0 && r.ic > 0 && new RegExp(o.sim + ' [\\d.,]+ (mi|bi)').test(await txt(p, '#app')) && !/(?<![A-Z])R\$ [\d.,]+ (mi|bi)/.test(await txt(p, '#app')), String(r.F));
@@ -138,11 +138,11 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Colômbia: NIT conferido acende a busca', await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary')));
     await p.click('[data-acao=buscar-id]'); await p.waitForTimeout(800);
     const r = await p.evaluate(() => { const d = UI.atual.dados; return [d.nome, d.setor, d.uf, d.faturamento.v, d.fatAno, d.receitasAnos.length, Object.keys(d.viaCNPJ).sort().join(), d.viaCVM.f].join('|'); });
-    check('Colômbia: nome, segmento, departamento e receita consolidada entram sozinhos', r === 'EMPRESA TESTE S.A.S.|industria|CO-NSA|3000000|2025|1|nome,setor,uf|supersoc', r);
+    check('Colômbia: nome, segmento, departamento e receita consolidada entram sozinhos', r === 'EMPRESA TESTE S.A.S.|leve|CO-NSA|3000000|2025|1|nome,setor,uf|supersoc', r);
     const selos = await p.$$eval('.selo.cnpj', xs => xs.map(x => x.textContent).join());
     check('Colômbia: selos via NIT e via Supersociedades', selos === 'via NIT,via NIT,via NIT,via Supersociedades', selos);
     check('Colômbia: a mensagem diz de onde veio cada campo', /Preenchido pelo RUES e pela Supersociedades: nome, departamento e segmento/.test(await p.textContent('#v-cnpj')));
-    await p.selectOption('#f-setor', 'servicos'); await p.waitForTimeout(200);
+    await p.selectOption('#f-setor', 'administrativo/'); await p.waitForTimeout(200);
     check('Colômbia: mudar o segmento à mão tira o selo', !(await p.evaluate(() => UI.atual.dados.viaCNPJ.setor)));
     check('Colômbia: sem erros de JavaScript', !erros.length, erros.join(' | '));
     await p.close();
@@ -163,7 +163,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     };
     let [verde, r, msg] = await buscar('97.004.000-5');
     check('Chile: RUT conferido acende a busca', verde);
-    check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||banco|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
+    check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||financas|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
     check('Chile: a mensagem diz a fonte e a faixa de vendas', /Preenchido pela nómina de empresas do SII/.test(msg) && /mais de 1 milhão de UF/.test(msg), msg);
     check('Chile: selos via RUT', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via RUT').length)) >= 5);
     [verde, r] = await buscar('61.704.000-K');

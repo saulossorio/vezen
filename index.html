@@ -3791,6 +3791,25 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 </script>
 <script id="tema">try { var t = localStorage.getItem('vezen.tema'); var r = document.documentElement; r.dataset.tema = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'); r.dataset.theme = r.dataset.tema === 'escuro' ? 'dark' : 'light'; } catch (e) { /* sem armazenamento: tema do sistema */ }</script>
 <style id="estilo">
+/* Personalizado (4.38.0) */
+.pers-duas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); align-items: start; }
+.pers-duas .field { display: flex; flex-direction: column; gap: var(--space-2); }
+section.pers-sec:not(.secao-form) { margin-top: var(--space-6); display: flex; flex-direction: column; gap: var(--space-2); }
+.pers-sec-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.valores-pers .sug, .valores-pers .sem-sug { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-1); color: var(--muted-foreground); }
+.valores-pers .sem-sug { color: var(--warn-fg); }
+.valores-pers .sug svg, .valores-pers .sem-sug svg { width: 14px; height: 14px; }
+details.painel > summary { cursor: pointer; list-style: none; }
+details.painel > summary h2 { display: inline-flex; align-items: center; gap: var(--space-2); }
+.lista-fora { margin: 0; padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-1); }
+@media (max-width: 560px) {
+  .valores-pers thead { display: none; }
+  .valores-pers tr { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; }
+  .valores-pers td { border: 0; }
+  .valores-pers td:nth-child(3) { grid-column: 1 / -1; }
+  .valores-pers td:nth-child(3) .select { width: 100%; }
+}
+
 /* ===================== TOKENS: os do Grin; aqui só o que é do Vezen ===================== */
 :root {
   --topo-fixo: 0px; /* altura de uma barra fixa no topo; o Grin não tem, então fica 0 */
@@ -4596,6 +4615,7 @@ details[open]::details-content { block-size: auto; }
 </div>
 <input type="file" id="arquivo" accept=".json,application/json" hidden>
 <input type="file" id="arq-base" accept=".xls,.xlsx,.csv,.tsv,.txt,.html,.htm,.parquet" hidden>
+<input type="file" id="arq-pers" accept=".xls,.xlsx,.csv,.tsv,.txt,.html,.htm,.parquet" hidden>
 <input type="file" id="arq-lista" accept=".xls,.xlsx,.csv,.tsv,.txt,.html,.htm,.parquet" hidden>
 <dialog id="dlg" class="dialog" aria-labelledby="dlg-tit"><div class="dialog-header" id="dlg-cab"><h2 id="dlg-tit"></h2><button type="button" class="btn icon ghost xs" data-acao="dlg-fechar" aria-label="Fechar"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div><div id="dlg-corpo" class="dialog-body"></div><div id="dlg-acoes" class="dialog-footer"></div></dialog>
 <div class="popover appearance" id="aparencia" data-appearance></div>
@@ -4628,7 +4648,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.37.2';
+const VERSAO_APP = '4.38.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4682,34 +4702,121 @@ const CONFIG = {
         { id: 'terceiro', nome: 'Terceiro setor (ONG, fundação)' },
         { id: 'naosei', nome: 'Sem informação' }
       ],
-      // a lista única de segmentos: a análise, o pedido à IA e as listas usam esta. Cada segmento aponta a linha de parâmetros do Vezen BR (linha),
-      // o segmento do estudo do CR1 (cr) e o setor da pesquisa da FGV (fgv). Os públicos aparecem só para órgão público
+      // os 20 segmentos oficiais da família (desde a 4.38.0), com os subsegmentos. Cada segmento aponta a linha de parâmetros do Vezen (linha),
+      // o segmento do CR1 (cr; crPub para órgão público, que sem ele usa Administração direta) e o setor da FGV (fgv). Um subsegmento pode trocar qualquer um dos três
       filtrosSetor: [
-        { id: 'banco', nome: 'Bancos, financeiras e cooperativas de crédito', linha: 'bancos', cr: 'financas', fgv: 'financeiro' },
-        { id: 'seguradora', nome: 'Seguros e previdência', linha: 'seguros', cr: 'financas', fgv: 'financeiro' },
-        { id: 'operadora', nome: 'Planos de saúde', linha: 'seguros', cr: 'financas', fgv: 'financeiro' },
-        { id: 'saude', nome: 'Hospitais, clínicas e laboratórios', linha: 'saude', cr: 'saude', fgv: 'servicos' },
-        { id: 'educacao', nome: 'Educação e cultura', linha: 'educacao', cr: 'educacao', fgv: 'servicos' },
-        { id: 'varejo', nome: 'Comércio e varejo', linha: 'comercio', cr: 'comercio', fgv: 'comercio' },
-        { id: 'industria', nome: 'Indústria', linha: 'industria', cr: 'industria', fgv: 'industria' },
-        { id: 'agro', nome: 'Agronegócio', linha: 'industria', cr: 'agro', fgv: 'agro' },
-        { id: 'oleo', nome: 'Óleo, gás e mineração', linha: 'industria', cr: 'oleo', fgv: 'industria' },
-        { id: 'utilities', nome: 'Energia, água e saneamento', linha: 'industria', cr: 'utilities', fgv: 'industria' },
-        { id: 'construcao', nome: 'Construção', linha: 'industria', cr: 'industria', fgv: 'industria' },
-        { id: 'logistica', nome: 'Transporte e logística', linha: 'logistica', cr: 'transporte', fgv: 'servicos' },
-        { id: 'tecnologia', nome: 'Tecnologia, telecom e mídia', linha: 'tecnologia', cr: 'ti', fgv: 'servicos' },
-        { id: 'servicos', nome: 'Serviços em geral', linha: 'servicos', cr: 'servicos', fgv: 'servicos' },
+        { id: 'legislativa', nome: 'Atividade Legislativa', linha: 'servicos', cr: 'servicos', crPub: 'adm', fgv: 'servicos', subs: [
+          { id: 'camaras', nome: 'Câmaras Municipais' }, { id: 'assembleias', nome: 'Assembleias Legislativas e Câmara Legislativa do DF' },
+          { id: 'congresso', nome: 'Congresso Nacional' }, { id: 'contas', nome: 'Tribunais de Contas' }, { id: 'gestao', nome: 'Gestão Atividade Legislativa' }] },
+        { id: 'juridico', nome: 'Jurídico / Funções Essenciais à Justiça / Advocacias', linha: 'servicos', cr: 'servicos', crPub: 'justica', fgv: 'servicos', subs: [
+          { id: 'judiciario', nome: 'Poder Judiciário' }, { id: 'mp', nome: 'Ministério Público' }, { id: 'defensorias', nome: 'Defensorias e Advocacia Pública' },
+          { id: 'advocacia', nome: 'Escritórios de Advocacia' }, { id: 'cartorios', nome: 'Cartórios' }, { id: 'gestao', nome: 'Gestão Jurídico' }] },
+        { id: 'agro', nome: 'Agropecuária', linha: 'industria', cr: 'agro', fgv: 'agro', subs: [
+          { id: 'cultivo', nome: 'Cultivo Florestal / Agricultura / Pecuária / Extrativismo Biológico / Atividades de pós-colheita' },
+          { id: 'insumos', nome: 'Insumos Agrícolas' }, { id: 'meteorologia', nome: 'Meteorologia' }, { id: 'gestao', nome: 'Gestão Agropecuária' }] },
+        { id: 'comercio', nome: 'Comércio', linha: 'comercio', cr: 'comercio', fgv: 'comercio', subs: [
+          { id: 'ecommerce', nome: 'Comércio Eletrônico' }, { id: 'atacado', nome: 'Atacado' }, { id: 'varejo', nome: 'Varejo' }, { id: 'gestao', nome: 'Gestão Comércio' }] },
+        { id: 'educacao', nome: 'Educação', linha: 'educacao', cr: 'educacao', fgv: 'servicos', subs: [
+          { id: 'ensino', nome: 'Ensino' }, { id: 'pesquisa', nome: 'Pesquisa' }, { id: 'gestao', nome: 'Gestão Educação' }] },
+        { id: 'cultura', nome: 'Cultura e Artes', linha: 'servicos', cr: 'educacao', fgv: 'servicos', subs: [
+          { id: 'eventos', nome: 'Serviços para Eventos' }, { id: 'produtoras', nome: 'Produtoras de Eventos / Instalação Cultural e Artística' },
+          { id: 'gestao', nome: 'Gestão Cultura e Artes' }] },
+        { id: 'financas', nome: 'Finanças', linha: 'bancos', cr: 'financas', fgv: 'financeiro', subs: [
+          { id: 'tradicionais', nome: 'Bancos Tradicionais' }, { id: 'digitais', nome: 'Bancos Digitais' },
+          { id: 'cartoes', nome: 'Cartões e Benefícios / Câmbio / Cobranças e Informações cadastrais' },
+          { id: 'trading', nome: 'Trading / Aposentadoria', linha: 'seguros' },
+          { id: 'financeiras', nome: 'Financeiras / Investidoras / Financiadoras / Seguradoras / Consórcios', linha: 'seguros' },
+          { id: 'gestao', nome: 'Gestão Finanças' }] },
+        { id: 'leve', nome: 'Indústria Leve', linha: 'industria', cr: 'industria', fgv: 'industria', subs: [
+          { id: 'alimentos', nome: 'Alimentos e Bebidas (processamento)' }, { id: 'textil', nome: 'Têxtil / Calçados / Indústria Papeleira / Brinquedos' },
+          { id: 'farma', nome: 'Indústria Farmacêutica / Laboratórios industriais / Higiene Pessoal / Produtos de limpeza' },
+          { id: 'tabaco', nome: 'Cigarro/Tabaco / Ferramentas / Eletrodomésticos' }, { id: 'moveis', nome: 'Móveis / Cerâmica / Indústria Madeireira / Indústria do Vidro' },
+          { id: 'gestao', nome: 'Gestão Indústria Leve' }] },
+        { id: 'pesada', nome: 'Indústria Pesada', linha: 'industria', cr: 'industria', fgv: 'industria', subs: [
+          { id: 'automotiva', nome: 'Indústria Automotiva / Tratores / Colheitadeiras' }, { id: 'veiculos', nome: 'Aquaviário / Ferroviário / Aeroviários' },
+          { id: 'construcao', nome: 'Construção' }, { id: 'metalurgia', nome: 'Metalurgia e Siderurgia' }, { id: 'quimica', nome: 'Química / Refino de combustíveis' },
+          { id: 'gestao', nome: 'Gestão Indústria Pesada' }] },
+        { id: 'saude', nome: 'Saúde', linha: 'saude', cr: 'saude', fgv: 'servicos', subs: [
+          { id: 'hospitais', nome: 'Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas' },
+          { id: 'animal', nome: 'Saúde animal' }, { id: 'planos', nome: 'Planos de saúde e odontológicos', linha: 'seguros', cr: 'financas', fgv: 'financeiro' },
+          { id: 'gestao', nome: 'Gestão Saúde' }] },
+        { id: 'oleo', nome: 'Óleo, Gás e Mineração', linha: 'industria', cr: 'oleo', fgv: 'industria', subs: [
+          { id: 'extracao', nome: 'Extração de recursos não-renováveis' }, { id: 'gestao', nome: 'Gestão Óleo, Gás, Mineração' }] },
+        { id: 'tecnologia', nome: 'Tecnologia', linha: 'tecnologia', cr: 'ti', fgv: 'servicos', subs: [
+          { id: 'fornecedoras', nome: 'Fornecedoras de Soluções de Tecnologia' }, { id: 'prod', nome: 'PROD', crPub: 'prods' },
+          { id: 'techfins', nome: 'Techfins' }, { id: 'gestao', nome: 'Gestão Tecnologia' }] },
+        { id: 'utility', nome: 'Utility', linha: 'industria', cr: 'utilities', fgv: 'industria', subs: [
+          { id: 'distribuicao', nome: 'Distribuição de Energia' }, { id: 'geracao', nome: 'Geração de energia / Bioenergético / Sucroenergético' },
+          { id: 'saneamento', nome: 'Saneamento / Resíduos / Descontaminação' }, { id: 'gestao', nome: 'Gestão Utility' }] },
+        { id: 'transito', nome: 'Trânsito, Transporte e Logística', linha: 'logistica', cr: 'transporte', fgv: 'servicos', subs: [
+          { id: 'armazenamento', nome: 'Armazenamento' }, { id: 'transporte', nome: 'Transporte de pessoas e cargas' },
+          { id: 'departamentos', nome: 'Departamentos de Trânsito, Despachantes, Clínicas Credenciadas, Centros de Formação de Condutores' },
+          { id: 'gestao', nome: 'Gestão Trânsito, Transporte e Logística' }] },
+        { id: 'infocom', nome: 'Informação e Comunicação', linha: 'tecnologia', cr: 'ti', fgv: 'servicos', subs: [
+          { id: 'callcenter', nome: 'Sistemas de Call Center / Telemarketing' }, { id: 'tvs', nome: 'TVs / Rádio / Streamings / Provedores de Conteúdo' },
+          { id: 'graficas', nome: 'Gráficas, Editoras' }, { id: 'jornais', nome: 'Jornais, Revistas' }, { id: 'telecom', nome: 'Operadoras de Telecomunicações' },
+          { id: 'gestao', nome: 'Gestão Informação e Comunicação' }] },
+        { id: 'administrativo', nome: 'Administrativo', linha: 'servicos', cr: 'servicos', fgv: 'servicos', subs: [
+          { id: 'holdings', nome: 'Holdings' }, { id: 'controladoria', nome: 'Controladoria / Contabilidade / Urbanismo / Imóveis' },
+          { id: 'rh', nome: 'RH / Aluguel de máquinas e equipamentos / envase / limpeza' }, { id: 'funerarios', nome: 'Serviços Funerários / Despachantes Aduaneiros / Loterias' },
+          { id: 'gestao', nome: 'Gestão Administrativo' }] },
+        { id: 'turismo', nome: 'Turismo', linha: 'servicos', cr: 'servicos', fgv: 'servicos', subs: [
+          { id: 'alojamentos', nome: 'Alojamentos Turísticos' }, { id: 'agencias', nome: 'Agências de Turismo' }, { id: 'lazer', nome: 'Lazer e Recreação' },
+          { id: 'gestao', nome: 'Gestão Turismo' }] },
+        { id: 'alimentacao', nome: 'Serviços de Alimentação', linha: 'servicos', cr: 'servicos', fgv: 'servicos', subs: [
+          { id: 'estabelecimentos', nome: 'Estabelecimentos e Serviços de alimentação e bebidas' }, { id: 'gestao', nome: 'Gestão Serviços Alimentação' }] },
+        { id: 'esportes', nome: 'Esportes / Bem-estar', linha: 'servicos', cr: 'servicos', fgv: 'servicos', subs: [
+          { id: 'academias', nome: 'Academias' }, { id: 'jogos', nome: 'Jogos' }, { id: 'clubes', nome: 'Clubes Esportivos / Estádios' },
+          { id: 'esteticas', nome: 'Clínicas Estéticas / Medicina Alternativa' }, { id: 'gestao', nome: 'Gestão Esportes / Bem-Estar' }] },
+        { id: 'seguranca', nome: 'Segurança', linha: 'servicos', cr: 'servicos', crPub: 'justica', fgv: 'servicos', subs: [
+          { id: 'patrimonial', nome: 'Segurança Patrimonial / espaços públicos / Pessoal' }, { id: 'defesa', nome: 'Defesa' }, { id: 'gestao', nome: 'Gestão Segurança' }] },
         { id: 'naosei', nome: 'Sem informação', linha: 'outros', cr: 'servicos', fgv: 'geral' }
       ],
-      setoresPublicos: [
-        { id: 'adm', nome: 'Administração pública', linha: 'publico', cr: 'adm', publico: true },
-        { id: 'justica', nome: 'Justiça e segurança pública', linha: 'publico', cr: 'justica', publico: true },
-        { id: 'prods', nome: 'Processamento de dados do governo (PRODs)', linha: 'publico', cr: 'prods', publico: true }
-      ],
-      // CNAE (2 primeiros dígitos) → filtro de setor; '@x' sugere natureza
-      cnae: [[1, 3, 'agro'], [5, 9, 'oleo'], [10, 33, 'industria'], [35, 39, 'utilities'], [41, 43, 'construcao'], [45, 47, 'varejo'], [49, 53, 'logistica'], [55, 56, 'servicos'], [58, 63, 'tecnologia'],
-        [64, 64, 'banco'], [65, 66, 'seguradora'], [68, 82, 'servicos'], [84, 84, '@publico'], [85, 85, 'educacao'],
-        [86, 87, 'saude'], [88, 88, '@terceiro'], [90, 93, 'servicos'], [94, 94, '@terceiro'], [95, 96, 'servicos'], [97, 99, 'naosei']],
+      // segmentos até a 4.37: id antigo → [segmento, subsegmento]. As análises salvas são convertidas em migrar(); o motor aceita os dois
+      segAntigos: { banco: ['financas', 'tradicionais'], seguradora: ['financas', 'financeiras'], operadora: ['saude', 'planos'], saude: ['saude', 'hospitais'],
+        educacao: ['educacao', ''], varejo: ['comercio', ''], industria: ['leve', ''], agro: ['agro', ''], oleo: ['oleo', ''], utilities: ['utility', ''],
+        construcao: ['pesada', 'construcao'], logistica: ['transito', ''], servicos: ['administrativo', ''], adm: ['administrativo', 'gestao'],
+        justica: ['juridico', ''], prods: ['tecnologia', 'prod'] },
+      // CNAE (do mais longo ao mais curto prefixo que existir) → 'segmento/subsegmento'; '@x' sugere natureza. Serve também para a CIIU, que tem os mesmos 4 primeiros dígitos
+      cnae: {
+        '01': 'agro/cultivo', '02': 'agro/cultivo', '03': 'agro/cultivo', '05': 'oleo/extracao', '06': 'oleo/extracao', '07': 'oleo/extracao', '08': 'oleo/extracao', '09': 'oleo/extracao',
+        '10': 'leve/alimentos', '11': 'leve/alimentos', '12': 'leve/tabaco', '13': 'leve/textil', '14': 'leve/textil', '15': 'leve/textil', '16': 'leve/moveis', '17': 'leve/textil',
+        '18': 'infocom/graficas', '19': 'pesada/quimica', '20': 'pesada/quimica', '2013': 'agro/insumos', '2051': 'agro/insumos', '206': 'leve/farma', '21': 'leve/farma', '22': 'leve/textil',
+        '23': 'leve/moveis', '232': 'pesada/quimica', '24': 'pesada/metalurgia', '25': 'pesada/metalurgia', '2543': 'leve/tabaco', '26': 'leve/tabaco', '27': 'pesada/automotiva',
+        '275': 'leve/tabaco', '28': 'pesada/automotiva', '29': 'pesada/automotiva', '30': 'pesada/veiculos', '31': 'leve/moveis', '32': 'leve/textil', '33': 'pesada/automotiva',
+        '35': 'utility/geracao', '3512': 'utility/distribuicao', '3513': 'utility/distribuicao', '3514': 'utility/distribuicao', '352': 'utility/distribuicao',
+        '36': 'utility/saneamento', '37': 'utility/saneamento', '38': 'utility/saneamento', '39': 'utility/saneamento',
+        '41': 'pesada/construcao', '4110': 'administrativo/controladoria', '42': 'pesada/construcao', '43': 'pesada/construcao',
+        '45': 'comercio/varejo', '46': 'comercio/atacado', '4683': 'agro/insumos', '47': 'comercio/varejo',
+        '49': 'transito/transporte', '50': 'transito/transporte', '51': 'transito/transporte', '52': 'transito/armazenamento', '5250802': 'administrativo/funerarios', '53': 'transito/transporte',
+        '55': 'turismo/alojamentos', '56': 'alimentacao/estabelecimentos',
+        '58': 'infocom/jornais', '5811': 'infocom/graficas', '5821': 'infocom/graficas', '59': 'infocom/tvs', '60': 'infocom/tvs', '61': 'infocom/telecom',
+        '62': 'tecnologia/fornecedoras', '63': 'tecnologia/fornecedoras', '6319': 'infocom/tvs', '6391': 'infocom/jornais',
+        '64': 'financas/tradicionais', '6435': 'financas/financeiras', '6436': 'financas/financeiras', '6437': 'financas/financeiras', '6438': 'financas/cartoes', '644': 'financas/financeiras',
+        '645': 'financas/financeiras', '646': 'administrativo/holdings', '647': 'financas/trading', '649': 'financas/financeiras',
+        '65': 'financas/financeiras', '6511102': 'administrativo/funerarios', '652': 'saude/planos', '654': 'financas/trading', '655': 'saude/planos',
+        '66': 'financas/cartoes', '661': 'financas/trading', '6613': 'financas/cartoes', '6619': 'financas/cartoes', '662': 'financas/financeiras', '663': 'financas/trading',
+        '68': 'administrativo/controladoria', '6911': 'juridico/advocacia', '6912': 'juridico/cartorios', '6920': 'administrativo/controladoria',
+        '70': 'administrativo/controladoria', '7010': 'administrativo/holdings', '71': 'administrativo/controladoria', '72': 'educacao/pesquisa', '73': 'infocom/tvs',
+        '74': 'administrativo/controladoria', '75': 'saude/animal',
+        '77': 'administrativo/rh', '771': 'transito/transporte', '7721': 'turismo/lazer', '7729203': 'saude/hospitais', '7731': 'agro/insumos', '7732': 'pesada/construcao',
+        '7733': 'tecnologia/fornecedoras', '7739001': 'oleo/extracao', '7739002': 'saude/hospitais', '7739003': 'cultura/eventos',
+        '78': 'administrativo/rh', '79': 'turismo/agencias', '80': 'seguranca/patrimonial', '81': 'administrativo/rh',
+        '82': 'administrativo/rh', '8220': 'infocom/callcenter', '8230': 'cultura/eventos', '8291': 'financas/cartoes', '8299706': 'administrativo/funerarios',
+        '84': '@publico', '8411': '@publico administrativo/gestao', '8421': '@publico administrativo/gestao', '8422': '@publico seguranca/defesa', '8423': '@publico juridico/judiciario',
+        '8424': '@publico seguranca/patrimonial', '8425': '@publico seguranca/patrimonial', '8430': '@publico financas/trading',
+        '85': 'educacao/ensino', '86': 'saude/hospitais', '87': 'saude/hospitais', '88': '@terceiro',
+        '90': 'cultura/produtoras', '91': 'cultura/produtoras', '9103': 'turismo/lazer', '92': 'esportes/jogos', '93': 'esportes/clubes', '9313': 'esportes/academias', '932': 'turismo/lazer',
+        '94': '@terceiro', '95': 'administrativo/rh', '951': 'tecnologia/fornecedoras', '96': 'administrativo/rh', '9602': 'esportes/esteticas', '9603': 'administrativo/funerarios',
+        '97': 'administrativo/rh', '99': 'administrativo/gestao'
+      },
+      // natureza jurídica do órgão público (4 dígitos) → 'segmento/subsegmento': separa os poderes, que a CNAE não separa
+      natPub: { '1040': 'legislativa/congresso', '1058': 'legislativa/assembleias', '1066': 'legislativa/camaras', '1074': 'juridico/judiciario', '1082': 'juridico/judiciario',
+        '1031': 'administrativo/gestao', '1244': 'administrativo/gestao' },
+      // nome do órgão → 'segmento/subsegmento', para o que nem a CNAE nem a natureza jurídica separam
+      nomePub: [[/tribunal de contas/, 'legislativa/contas'], [/ministerio publico|procuradoria(-| )geral de justica|procuradoria da republica/, 'juridico/mp'],
+        [/defensoria|advocacia(-| )geral|procuradoria(-| )geral do (estado|municipio)|procuradoria do municipio/, 'juridico/defensorias'], [/prefeitura|municipio de/, 'administrativo/gestao'],
+        [/camara municipal|camara de vereadores/, 'legislativa/camaras'], [/assembleia legislativa|camara legislativa/, 'legislativa/assembleias'], [/senado federal|camara dos deputados/, 'legislativa/congresso']],
       ufs: ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'],
       apiCnpj: 'https://brasilapi.com.br/api/cnpj/v1/{cnpj}',
       apiCambio: 'https://brasilapi.com.br/api/cambio/v1/cotacao/{moeda}/{data}',
@@ -4764,7 +4871,7 @@ const CONFIG = {
       },
       // metadados de cada parâmetro: fonte, data, aproximado
       // CR: a versão em uso, que vem com a ferramenta. CR1: percentual de investimento em TI (só CAPEX) sobre a receita líquida, ou sobre a despesa empenhada no órgão público, por segmento e estado; sem o estado, a média nacional do segmento. AP 0% na administração direta conta como sem valor.
-      calibracaoBase: {"versao":2,"id":"cr1-2026-11-19","rotulo":"CR1","publica":true,"data":"2026-11-19T12:00:00.000Z","origem":"embutida","capex":true,"fonte":"Estudo de percentuais de investimento em TI por segmento e estado, 2026 (Carol Rocha)","ufs":{"AC":1,"AL":1,"AM":1,"AP":1,"BA":1,"CE":1,"DF":1,"ES":1,"GO":1,"MA":1,"MG":1,"MS":1,"MT":1,"PA":1,"PB":1,"PE":1,"PI":1,"PR":1,"RJ":1,"RN":1,"RO":1,"RR":1,"RS":1,"SC":1,"SE":1,"SP":1,"TO":1},"receita":null,"ti":{"suficiente":true,"campo":"segCR","rotSeg":"Segmento","rotPct":"% de investimento em TI (CAPEX)","capex":true,"orgao":"adm","padrao":"servicos","porSetor":{"banco":"financas","seguradora":"financas","operadora":"financas","saude":"saude","educacao":"educacao","varejo":"comercio","industria":"industria","logistica":"transporte","tecnologia":"ti","servicos":"servicos"},"linhas":{"adm":"publico","justica":"publico","agro":"industria","industria":"industria","oleo":"industria","utilities":"industria","comercio":"comercio","educacao":"educacao","financas":"bancos","saude":"saude","transporte":"logistica","ti":"tecnologia","prods":"tecnologia","servicos":"servicos"},"tabela":{"adm":{"nome":"Administração direta","nac":0.02,"uf":{"AC":0.01,"AL":0.01,"AM":0.01,"BA":0.03,"CE":0.01,"DF":0.02,"ES":0.01,"GO":0.01,"MA":0.02,"MG":0.02,"MS":0.04,"MT":0.02,"PA":0.01,"PE":0.01,"PI":0.004,"PR":0.02,"RJ":0.01,"RN":0.01,"RO":0.01,"RR":0.05,"RS":0.02,"SC":0.02,"SE":0.01,"SP":0.02,"TO":0.04},"orgao":1},"agro":{"nome":"Agronegócio","nac":0.03,"uf":{"AL":0.02,"BA":0.03,"CE":0.02,"ES":0.03,"GO":0.03,"MA":0.01,"MG":0.03,"MS":0.03,"MT":0.03,"PA":0.02,"PB":0.03,"PE":0.02,"PI":0.03,"PR":0.02,"RJ":0.02,"RS":0.03,"SC":0.03,"SP":0.03,"TO":0.02}},"comercio":{"nome":"Comércio","nac":0.03,"uf":{"AC":0.04,"AM":0.04,"BA":0.03,"CE":0.03,"DF":0.03,"ES":0.03,"GO":0.03,"MA":0.04,"MG":0.03,"MS":0.02,"MT":0.03,"PA":0.02,"PB":0.02,"PE":0.02,"PI":0.03,"PR":0.02,"RJ":0.03,"RN":0.02,"RO":0.04,"RS":0.03,"SC":0.03,"SE":0.04,"SP":0.03,"TO":0.03}},"educacao":{"nome":"Educação e cultura","nac":0.014,"uf":{"AC":0.005,"AL":0.01,"AM":0.02,"AP":0.005,"BA":0.01,"CE":0.01,"DF":0.02,"ES":0.02,"GO":0.01,"MA":0.004,"MG":0.02,"MS":0.006,"MT":0.02,"PA":0.01,"PB":0.01,"PE":0.02,"PI":0.007,"PR":0.02,"RJ":0.02,"RN":0.02,"RO":0.01,"RR":0.01,"RS":0.02,"SC":0.02,"SE":0.01,"SP":0.03,"TO":0.01}},"financas":{"nome":"Finanças","nac":0.04,"uf":{"BA":0.04,"CE":0.09,"DF":0.04,"ES":0.03,"GO":0.03,"MG":0.03,"MS":0.03,"MT":0.03,"PA":0.07,"PE":0.03,"PR":0.04,"RJ":0.04,"RN":0.01,"RO":0.04,"RS":0.03,"SC":0.03,"SE":0.04,"SP":0.04}},"industria":{"nome":"Indústria","nac":0.02,"uf":{"AC":0.03,"AL":0.02,"AM":0.01,"BA":0.02,"CE":0.03,"DF":0.02,"ES":0.02,"GO":0.02,"MA":0.03,"MG":0.02,"MT":0.024,"PA":0.03,"PB":0.006,"PE":0.02,"PR":0.02,"RJ":0.03,"RN":0.05,"RR":0.03,"RS":0.03,"SC":0.03,"SP":0.03,"TO":0.01}},"justica":{"nome":"Justiça e segurança pública","nac":0.02,"uf":{"AM":0.02,"BA":0.01},"orgao":1},"oleo":{"nome":"Óleo, gás e mineração","nac":0.03,"uf":{"AM":0.04,"BA":0.03,"DF":0.03,"ES":0.02,"GO":0.03,"MA":0.01,"MG":0.03,"MT":0.03,"PA":0.02,"PE":0.02,"PR":0.03,"RJ":0.03,"RS":0.03,"SC":0.02,"SP":0.03}},"saude":{"nome":"Saúde","nac":0.03,"uf":{"AL":0.03,"BA":0.02,"CE":0.02,"DF":0.02,"ES":0.03,"GO":0.03,"MG":0.03,"MS":0.03,"MT":0.02,"PA":0.03,"PB":0.03,"PE":0.02,"PI":0.03,"PR":0.03,"RJ":0.02,"RN":0.03,"RR":0.04,"RS":0.03,"SC":0.03,"SP":0.03}},"transporte":{"nome":"Transporte e logística","nac":0.03,"uf":{"BA":0.02,"CE":0.02,"DF":0.03,"ES":0.03,"GO":0.02,"MG":0.03,"MT":0.03,"PA":0.03,"PB":0.03,"PE":0.03,"PR":0.03,"RJ":0.03,"RS":0.03,"SC":0.03,"SP":0.03}},"ti":{"nome":"Tecnologia da informação","nac":0.04,"uf":{"CE":0.02,"DF":0.03,"MG":0.02,"PE":0.02,"PR":0.04,"RJ":0.09,"RS":0.03,"SC":0.07,"SP":0.03}},"prods":{"nome":"Processamento de dados do governo (PRODs)","nac":0.0514,"uf":{}},"utilities":{"nome":"Utilities","nac":0.03,"uf":{"AC":0.03,"AL":0.03,"AM":0.03,"AP":0.03,"BA":0.03,"CE":0.03,"DF":0.03,"ES":0.03,"GO":0.03,"MA":0.03,"MG":0.02,"MS":0.03,"MT":0.02,"PA":0.03,"PB":0.03,"PE":0.03,"PI":0.03,"PR":0.03,"RJ":0.03,"RN":0.03,"RO":0.03,"RR":0.03,"RS":0.02,"SC":0.03,"SE":0.03,"SP":0.03}},"servicos":{"nome":"Serviços e outros","nac":0.03,"uf":{}}},"s":0.5}},
+      calibracaoBase: {"versao":2,"id":"cr1-2026-11-19","rotulo":"CR1","publica":true,"data":"2026-11-19T12:00:00.000Z","origem":"embutida","capex":true,"fonte":"Estudo de percentuais de investimento em TI por segmento e estado, 2026","ufs":{"AC":1,"AL":1,"AM":1,"AP":1,"BA":1,"CE":1,"DF":1,"ES":1,"GO":1,"MA":1,"MG":1,"MS":1,"MT":1,"PA":1,"PB":1,"PE":1,"PI":1,"PR":1,"RJ":1,"RN":1,"RO":1,"RR":1,"RS":1,"SC":1,"SE":1,"SP":1,"TO":1},"receita":null,"ti":{"suficiente":true,"campo":"segCR","rotSeg":"Segmento","rotPct":"% de investimento em TI (CAPEX)","capex":true,"orgao":"adm","padrao":"servicos","porSetor":{"banco":"financas","seguradora":"financas","operadora":"financas","saude":"saude","educacao":"educacao","varejo":"comercio","industria":"industria","logistica":"transporte","tecnologia":"ti","servicos":"servicos"},"linhas":{"adm":"publico","justica":"publico","agro":"industria","industria":"industria","oleo":"industria","utilities":"industria","comercio":"comercio","educacao":"educacao","financas":"bancos","saude":"saude","transporte":"logistica","ti":"tecnologia","prods":"tecnologia","servicos":"servicos"},"tabela":{"adm":{"nome":"Administração direta","nac":0.02,"uf":{"AC":0.01,"AL":0.01,"AM":0.01,"BA":0.03,"CE":0.01,"DF":0.02,"ES":0.01,"GO":0.01,"MA":0.02,"MG":0.02,"MS":0.04,"MT":0.02,"PA":0.01,"PE":0.01,"PI":0.004,"PR":0.02,"RJ":0.01,"RN":0.01,"RO":0.01,"RR":0.05,"RS":0.02,"SC":0.02,"SE":0.01,"SP":0.02,"TO":0.04},"orgao":1},"agro":{"nome":"Agronegócio","nac":0.03,"uf":{"AL":0.02,"BA":0.03,"CE":0.02,"ES":0.03,"GO":0.03,"MA":0.01,"MG":0.03,"MS":0.03,"MT":0.03,"PA":0.02,"PB":0.03,"PE":0.02,"PI":0.03,"PR":0.02,"RJ":0.02,"RS":0.03,"SC":0.03,"SP":0.03,"TO":0.02}},"comercio":{"nome":"Comércio","nac":0.03,"uf":{"AC":0.04,"AM":0.04,"BA":0.03,"CE":0.03,"DF":0.03,"ES":0.03,"GO":0.03,"MA":0.04,"MG":0.03,"MS":0.02,"MT":0.03,"PA":0.02,"PB":0.02,"PE":0.02,"PI":0.03,"PR":0.02,"RJ":0.03,"RN":0.02,"RO":0.04,"RS":0.03,"SC":0.03,"SE":0.04,"SP":0.03,"TO":0.03}},"educacao":{"nome":"Educação e cultura","nac":0.014,"uf":{"AC":0.005,"AL":0.01,"AM":0.02,"AP":0.005,"BA":0.01,"CE":0.01,"DF":0.02,"ES":0.02,"GO":0.01,"MA":0.004,"MG":0.02,"MS":0.006,"MT":0.02,"PA":0.01,"PB":0.01,"PE":0.02,"PI":0.007,"PR":0.02,"RJ":0.02,"RN":0.02,"RO":0.01,"RR":0.01,"RS":0.02,"SC":0.02,"SE":0.01,"SP":0.03,"TO":0.01}},"financas":{"nome":"Finanças","nac":0.04,"uf":{"BA":0.04,"CE":0.09,"DF":0.04,"ES":0.03,"GO":0.03,"MG":0.03,"MS":0.03,"MT":0.03,"PA":0.07,"PE":0.03,"PR":0.04,"RJ":0.04,"RN":0.01,"RO":0.04,"RS":0.03,"SC":0.03,"SE":0.04,"SP":0.04}},"industria":{"nome":"Indústria","nac":0.02,"uf":{"AC":0.03,"AL":0.02,"AM":0.01,"BA":0.02,"CE":0.03,"DF":0.02,"ES":0.02,"GO":0.02,"MA":0.03,"MG":0.02,"MT":0.024,"PA":0.03,"PB":0.006,"PE":0.02,"PR":0.02,"RJ":0.03,"RN":0.05,"RR":0.03,"RS":0.03,"SC":0.03,"SP":0.03,"TO":0.01}},"justica":{"nome":"Justiça e segurança pública","nac":0.02,"uf":{"AM":0.02,"BA":0.01},"orgao":1},"oleo":{"nome":"Óleo, gás e mineração","nac":0.03,"uf":{"AM":0.04,"BA":0.03,"DF":0.03,"ES":0.02,"GO":0.03,"MA":0.01,"MG":0.03,"MT":0.03,"PA":0.02,"PE":0.02,"PR":0.03,"RJ":0.03,"RS":0.03,"SC":0.02,"SP":0.03}},"saude":{"nome":"Saúde","nac":0.03,"uf":{"AL":0.03,"BA":0.02,"CE":0.02,"DF":0.02,"ES":0.03,"GO":0.03,"MG":0.03,"MS":0.03,"MT":0.02,"PA":0.03,"PB":0.03,"PE":0.02,"PI":0.03,"PR":0.03,"RJ":0.02,"RN":0.03,"RR":0.04,"RS":0.03,"SC":0.03,"SP":0.03}},"transporte":{"nome":"Transporte e logística","nac":0.03,"uf":{"BA":0.02,"CE":0.02,"DF":0.03,"ES":0.03,"GO":0.02,"MG":0.03,"MT":0.03,"PA":0.03,"PB":0.03,"PE":0.03,"PR":0.03,"RJ":0.03,"RS":0.03,"SC":0.03,"SP":0.03}},"ti":{"nome":"Tecnologia da informação","nac":0.04,"uf":{"CE":0.02,"DF":0.03,"MG":0.02,"PE":0.02,"PR":0.04,"RJ":0.09,"RS":0.03,"SC":0.07,"SP":0.03}},"prods":{"nome":"Processamento de dados do governo (PRODs)","nac":0.0514,"uf":{}},"utilities":{"nome":"Utilities","nac":0.03,"uf":{"AC":0.03,"AL":0.03,"AM":0.03,"AP":0.03,"BA":0.03,"CE":0.03,"DF":0.03,"ES":0.03,"GO":0.03,"MA":0.03,"MG":0.02,"MS":0.03,"MT":0.02,"PA":0.03,"PB":0.03,"PE":0.03,"PI":0.03,"PR":0.03,"RJ":0.03,"RN":0.03,"RO":0.03,"RR":0.03,"RS":0.02,"SC":0.03,"SE":0.03,"SP":0.03}},"servicos":{"nome":"Serviços e outros","nac":0.03,"uf":{}}},"s":0.5}},
       // FGV: o cálculo exato da calculadora de benchmarking da PDCA TI, receita líquida × Índice G do setor na 36ª pesquisa da FGV (gasto total de TI, CAPEX e OPEX). Valores lidos na calculadora em 19/11/2026
       metodoFGV: {"versao":1,"id":"fgv-36-2025","rotulo":"FGV","publica":true,"data":"2026-11-19T12:00:00.000Z","origem":"embutida","fonte":"Calculadora de Benchmarking de TI da PDCA TI (Gustavo de Castro Rafael), com os dados da 36ª Pesquisa Anual do Uso de TI da FGVcia, 2025","url":"https://www.pdcati.com.br/benchmarking-ti/","urlPesquisa":"https://eaesp.fgv.br/sites/eaesp.fgv.br/files/u68/pesti_fgvcia_2025.pdf","consulta":"2026-11-19","receita":null,"ti":{"suficiente":true,"s":0.5,"campo":"segFGV","rotSeg":"Setor (FGV)","rotPct":"Índice G do setor (FGV)","semOrgao":true,"padrao":"geral","porSetor":{"banco":"financeiro","seguradora":"financeiro","operadora":"financeiro","varejo":"comercio","industria":"industria","saude":"servicos","educacao":"servicos","logistica":"servicos","tecnologia":"servicos","servicos":"servicos"},"linhas":{"agro":"industria","industria":"industria","servicos":"servicos","comercio":"comercio","geral":"outros","financeiro":"bancos"},"tabela":{"agro":{"nome":"Agro","nac":0.05,"capu":51000,"uf":{}},"industria":{"nome":"Indústria","nac":0.055,"capu":52000,"uf":{}},"servicos":{"nome":"Serviços","nac":0.145,"capu":72000,"uf":{}},"comercio":{"nome":"Comércio","nac":0.048,"capu":40000,"uf":{}},"geral":{"nome":"Geral (média de todos os setores)","nac":0.1,"capu":60000,"uf":{}},"financeiro":{"nome":"Financeiro","nac":0.21,"capu":135000,"uf":{}}}}},
       fontes: {
@@ -4977,7 +5084,7 @@ CONFIG.paises.MX = (BR => {
     naturezas: [{ id: 'listada', nome: 'Listada na bolsa (BMV ou BIVA)' }, { id: 'privada', nome: 'Privada média ou grande' }, { id: 'pequena', nome: 'Micro ou pequena (até 50 pessoas)' },
       { id: 'startup', nome: 'Startup ou nativa digital' }, { id: 'subsidiaria', nome: 'Subsidiária de multinacional (inclui maquiladoras IMMEX)' }, { id: 'publico', nome: 'Setor público ou paraestatal' },
       { id: 'terceiro', nome: 'Sem fins lucrativos (asociación civil, fundação)' }, { id: 'naosei', nome: 'Sem informação' }],
-    filtrosSetor: BR.filtrosSetor, setoresPublicos: [], cnae: null, ufs: UFS.map(u => u[0]), nomesUf: Object.fromEntries(UFS),
+    filtrosSetor: BR.filtrosSetor, segAntigos: BR.segAntigos, setoresPublicos: [], cnae: null, ufs: UFS.map(u => u[0]), nomesUf: Object.fromEntries(UFS),
     etapas: [['liquidado', 'Devengada'], ['pago', 'Paga'], ['empenhado', 'Comprometida'], ['dotacao', 'Aprovada']],
     apiCnpj: null, apiCambio: null, semEnquadramento: true,
     id: { rot: 'RFC', ph: 'ABC010203XY1', max: 13, maiusculas: true, aviso: v => avisoRFC(v) },
@@ -5043,7 +5150,7 @@ function montarPais(BR, c) {
   return {
     codigo: c.codigo, nome: c.nome, locale: c.locale, moeda: c.moeda, simbolo: c.simbolo, nomeMoeda: c.nomeMoeda, noPais: c.noPais, doPais: c.doPais,
     termos: c.termos, dataParametros: '2026-11-29', id: c.id, ajuda: c.ajuda, doc: c.doc,
-    naturezas: c.naturezas, filtrosSetor: BR.filtrosSetor, setoresPublicos: [], cnae: c.consulta ? BR.cnae : null, consulta: c.consulta || null, ufs: c.ufs.map(u => u[0]), nomesUf: Object.fromEntries(c.ufs),
+    naturezas: c.naturezas, filtrosSetor: BR.filtrosSetor, segAntigos: BR.segAntigos, setoresPublicos: [], cnae: c.consulta ? BR.cnae : null, consulta: c.consulta || null, ufs: c.ufs.map(u => u[0]), nomesUf: Object.fromEntries(c.ufs),
     etapas: c.etapas, apiCnpj: null, apiCambio: null, semEnquadramento: true, cambio: c.cambio,
     ondeEncontrar: Object.assign({ usuarios: [], enquadramento: [], digital: [], tiMatriz: [], vagasTI: ['linkedin'], profTI: ['linkedin', 'apollo'], funcionarios: ['linkedin', 'apollo'] }, c.ondeEncontrar,
       { faturamento: [...(c.ondeEncontrar.faturamento || []), 'apollo'] }),
@@ -5462,10 +5569,18 @@ function valorPos(f) { if (!f || f.v === '' || f.v == null) return null; const x
 function valorNum(f) { if (!f || f.v === '' || f.v == null) return null; const x = +f.v; return isFinite(x) ? x : null; }
 // órgão público usa a linha "Setor público"; estatal (empresa pública ou sociedade de economia mista) usa a linha do seu setor
 function ehOrgaoPublico(d) { return d.natureza === 'publico' && d.tipoPublico !== 'estatal'; }
+// segmento e subsegmento da análise, com o que o subsegmento troca (linha, cr, crPub, fgv); aceita os ids de antes da 4.38.0
+function segDe(d) {
+  let s = (d && d.setor) || '', sub = (d && d.subseg) || '';
+  const A = (PAIS.segAntigos || {})[s]; if (A) { s = A[0]; sub = sub || A[1]; }
+  const f = PAIS.filtrosSetor.find(x => x.id === s); if (!f) return null;
+  const b = (f.subs || []).find(x => x.id === sub) || {};
+  return { id: f.id, nome: f.nome, sub: b.id || '', nomeSub: b.nome || '', linha: b.linha || f.linha, cr: b.cr || f.cr, crPub: b.crPub || f.crPub || '', fgv: b.fgv || f.fgv };
+}
 function linhaDe(d) {
   if (ehOrgaoPublico(d)) return 'publico';
   if (d.natureza === 'terceiro') return 'terceiro';
-  const f = PAIS.filtrosSetor.find(s => s.id === d.setor);
+  const f = segDe(d);
   if (f) return f.linha;
   const T = TABELAS().find(t => d[t.campo] && t.linhas[d[t.campo]]);
   return T ? T.linhas[d[T.campo]] : 'outros';
@@ -5474,10 +5589,11 @@ function linhaDe(d) {
 // e no órgão público o do método (orgao). A linha do setor, para estimar a receita, sai do segmento quando o setor está vazio
 const TABELAS = () => [PAIS.calibracaoBase, PAIS.metodoFGV].map(c => c && c.ti && c.ti.tabela ? c.ti : null).filter(Boolean);
 function segmentoTab(d, T) {
+  if (T.oficial) { const f = segDe(d); return f && T.tabela[f.id] ? f.id : 'naosei'; }
   if (d[T.campo] && T.tabela[d[T.campo]]) return d[T.campo]; // análises de antes da lista única de segmentos
-  const k = T.campo === 'segFGV' ? 'fgv' : 'cr', f = [...PAIS.filtrosSetor, ...(PAIS.setoresPublicos || [])].find(x => x.id === d.setor);
-  if (ehOrgaoPublico(d) && T.orgao) return f && f.publico && T.tabela[f[k]] ? f[k] : T.orgao;
-  return f && !f.publico && T.tabela[f[k]] ? f[k] : T.porSetor[d.setor] || T.padrao;
+  const k = T.campo === 'segFGV' ? 'fgv' : 'cr', f = segDe(d);
+  if (ehOrgaoPublico(d) && T.orgao) return k === 'cr' && f && f.crPub && T.tabela[f.crPub] ? f.crPub : T.orgao;
+  return f && T.tabela[f[k]] ? f[k] : T.porSetor[d.setor] || T.padrao;
 }
 const segmentoCR = d => { const T = (PAIS.calibracaoBase || {}).ti; return T && T.tabela ? segmentoTab(d, T) : null; };
 function salarioUF(uf, P) { const g = P.regional.grupos.find(g => g.ufs.includes(uf)); return g ? g.salario : null; }
@@ -5491,7 +5607,7 @@ function faixaEnquadramento(enq, anoRef, P) {
   return { min: lim.MEI, max: lim.EPP };
 }
 function nivelDigitalAuto(d) {
-  if (d.natureza === 'startup' || d.setor === 'tecnologia') return 'alta';
+  if (d.natureza === 'startup' || ['tecnologia', 'infocom'].includes((segDe(d) || {}).id)) return 'alta';
   return 'media';
 }
 
@@ -5771,7 +5887,7 @@ function calcular(d, P, opts = {}) {
     EP = est('EP', 'Pela receita e o percentual do segmento', u.v * p0, calib.s, u.s, fmtRS(u.v) + ' × ' + fmtPct(p0, 2), {
       modelo: true, pct: true, p: p0, local: null, capex: !!Tinfo.capex, origem: rec.modo === 'informada' ? rec.informada.o : rec.modo === 'enquadramento' ? 'enquadramento' : 'estimado',
       partes: [{ rot: ehOrgaoPublico(d) ? 'Despesa empenhada total' : rotRec, val: fmtRS(u.v) },
-        { op: '×', rot: Tinfo.rotPct + ', ' + S.nome + (pUF != null ? ' em ' + d.uf : (Object.keys(S.uf).length ? ', média nacional' + (d.uf ? ' (sem valor para ' + d.uf + ')' : '') : Tinfo.capex ? ', valor único do segmento' : '')), val: fmtPct(p0, 2) }]
+        { op: '×', rot: Tinfo.oficial ? Tinfo.rotPct + ', ' + rotGrupoPers(S, d.uf) : Tinfo.rotPct + ', ' + S.nome + (pUF != null ? ' em ' + d.uf : (Object.keys(S.uf).length ? ', média nacional' + (d.uf ? ' (sem valor para ' + d.uf + ')' : '') : Tinfo.capex ? ', valor único do segmento' : '')), val: fmtPct(p0, 2) }]
     });
     r.segCR = sg;
   } else if (usaPct && rec.usada) {
@@ -5836,7 +5952,7 @@ function calcular(d, P, opts = {}) {
     M = { v: Math.exp(lnM), s: sM, sBruto: sM, vBruto: Math.exp(lnM), n, sw, pct: usaPct, p: EP ? EP.p : null, local: EP ? EP.local : null };
     for (const e of modelo) e.pesoModelo = (1 / (e.s * e.s)) / sw;
   }
-  r.modelo = M; r.usaPct = usaPct; r.capex = tabCR && !!calib.info.capex;
+  r.modelo = M; r.usaPct = usaPct; r.capex = tabCR && !!calib.info.capex; r.rotTI = tabCR && calib.info.rotTI || '';
 
   // Etapa 2: final
   let F, sF, sDisp = 0, comps = [];
@@ -6201,33 +6317,51 @@ function naturezaTexto(s) {
   return 'privada';
 }
 const marcaSim = s => { const t = normTxt(s); return !!t && !/^(-|—|nao|n|false|falso|0|no)$/.test(t); };
-// setor da ferramenta a partir do segmento e do subsegmento; a pessoa pode trocar na tela de calibração
+// segmento a partir de um texto (nome do segmento, de um subsegmento ou palavras parecidas): { setor, subseg, como }, com como = 'exato', 'sub' ou 'aprox'
 const REGRAS_SETOR = [
-  ['operadora', /planos? de saude|operadora de saude/],
-  ['banco', /\bbanc|financiadora|financeira|credito|fintech|pagamento|corretora de valores|beneficio/],
-  ['seguradora', /segur|previdencia|resseguro|capitalizacao/],
-  ['saude', /saude|hospital|clinica|laborat|diagnost/],
-  ['educacao', /educa|ensino|escola|faculdade|universidade/],
-  ['varejo', /varejo|atacad|comercio|loja|supermercado/],
-  ['logistica', /transporte|logistic|armazen|frete/],
-  ['tecnologia', /tecnologia|software|telecom|comunicacao|midia|informatica/],
-  ['industria', /industria|fabric|agro|energia|eletric|construcao|engenharia|minera|petroleo|\bgas\b|oleo|quimic|farmac|metal|siderurg|aliment|bebida|veiculo|auto ?peca|textil|calcad|papel|celulose|saneamento|utilidade/],
-  ['servicos', /servico|consultoria|administrativ|hotel|turismo|lazer|advoc|contabil|seguranca|limpeza|terceiriza/],
+  ['saude', /planos? de saude|operadora de saude|odontolog/],
+  ['seguranca', /seguranca|vigilancia|\bdefesa\b|alarme/],
+  ['financas', /\bbanc|financ|credito|cartao|cartoes|cambio|cobranc|consorcio|segur|previdencia|resseguro|capitalizacao|investiment|pagamento|beneficio|\bfin\b/],
+  ['saude', /saude|hospital|clinica|laborat|diagnost|medic|veterin/],
+  ['educacao', /educa|ensino|escola|faculdade|universidade|pesquisa/],
+  ['cultura', /cultura|\barte|evento|museu|teatro|cinema|musica/],
+  ['comercio', /varejo|atacad|comercio|loja|supermercado|e-?commerce/],
+  ['transito', /transito|transporte|logistic|armazen|frete|detran/],
+  ['infocom', /telecom|comunicacao|midia|call ?center|telemarketing|radio|\btv\b|televis|jornal|revista|editora|grafica|streaming|publicidade/],
+  ['tecnologia', /tecnologia|software|informatica|\bti\b|techfin|processamento de dados|\bprods?\b/],
+  ['utility', /energia|eletric|saneamento|\bagua\b|residuo|utilit/],
+  ['oleo', /petroleo|\bgas\b|oleo|minera|extracao/],
+  ['agro', /agro|agricola|agricultura|pecuaria|florestal|rural/],
+  ['pesada', /construcao|construtora|engenharia|metal|siderurg|automot|quimic|refino|cimento|naval|ferroviari|industria pesada/],
+  ['leve', /industria|fabric|alimento|bebida|textil|calcad|papel|celulose|farmac|cosmetic|moveis|ceramica|vidro|plastic/],
+  ['turismo', /turismo|hotel|pousada|hospedagem|viagem|lazer|parque/],
+  ['alimentacao', /restaurante|lanchonete|\bbar\b|alimentacao|refeic/],
+  ['esportes', /esport|academia|clube|fitness|estetica|bem-?estar|\bjogos?\b|aposta/],
+  ['juridico', /juridic|advoc|justica|tribunal|cartorio|ministerio publico|defensoria/],
+  ['legislativa', /legislativ|camara|assembleia|senado|vereador/],
+  ['administrativo', /administrativ|holding|contabil|imobili|imove|recursos humanos|\brh\b|funerar|loteria|limpeza|terceiriza|servico|consultoria/],
   ['@publico', /governo|\bpublico\b|municipal|estadual|federal|prefeitura|autarquia/]
 ];
 const setorRegra = t => { for (const [id, re] of REGRAS_SETOR) if (re.test(t)) return id; return null; };
-function setorDoSegmento(seg, sub) {
-  const s = setorRegra(normTxt(seg)), b = setorRegra(normTxt(sub));
-  if (s === '@publico' || b === '@publico') return '@publico';
-  if (b === 'industria' && s === 'varejo') return 'varejo';
-  if (b === 'industria' && s === 'servicos') return /construcao|engenharia|energia|saneamento/.test(normTxt(sub)) ? 'industria' : 'servicos';
-  return b || s || 'naosei';
+function reconhecerSeg(txt) {
+  const t = normTxt(txt); if (!t || t === '-') return null;
+  for (const f of PAIS.filtrosSetor) if (f.id !== 'naosei' && (normTxt(f.nome) === t || f.id === t)) return { setor: f.id, subseg: '', como: 'exato' };
+  for (const f of PAIS.filtrosSetor) for (const b of f.subs || []) { const n = normTxt(b.nome); if (n === t || n.split(/\s*[\/,]\s*/).includes(t)) return { setor: f.id, subseg: b.id, como: 'sub' }; }
+  const r = setorRegra(t);
+  return r ? { setor: r, subseg: '', como: 'aprox' } : null;
 }
+function segDoTexto(seg, sub) {
+  const a = reconhecerSeg(seg), b = reconhecerSeg(sub);
+  if ((a && a.setor === '@publico') || (b && b.setor === '@publico')) return { setor: '@publico', subseg: '', como: 'aprox' };
+  return (b && b.como !== 'aprox' ? b : null) || (a && a.como !== 'aprox' ? a : null) || b || a || null;
+}
+function setorDoSegmento(seg, sub) { const r = segDoTexto(seg, sub); return r ? r.setor : 'naosei'; }
 const chaveSetor = (seg, sub) => [seg, sub].map(x => String(x ?? '').trim()).filter(x => x && x !== '-').join(' › ') || '(sem segmento)';
 // papéis das colunas; "serie" = valor que pode vir com ano (par "(Ano)"/"(Valor)", ano no título ou coluna "Ano")
 const PAPEIS_BASE = [
   { id: 'nome', rot: 'Nome da empresa', pad: [/razao social/, /^nome( da empresa| empresarial)?$/, /nome fantasia/, /^empresa$/] },
   { id: 'cnpj', rot: 'CNPJ', pad: [/cnpj/] },
+  { id: 'pais', rot: 'País', pad: [/^pais\b/, /\bpais\b/] },
   { id: 'segmento', rot: 'Segmento', pad: [/^segmento( da empresa)?$/, /^setor( de atuacao| economico)?$/, /^ramo/, /^segmento\b(?!.*pesquisa)/] },
   { id: 'subsegmento', rot: 'Subsegmento', pad: [/segmento pesquisa/, /sub ?segmento/, /sub ?setor/] },
   { id: 'uf', rot: 'Estado', pad: [/^uf\b/, /^estado\b/, /\bestado\b/] },
@@ -6289,7 +6423,8 @@ function registrosBase(tab, mapa) {
     const seg = col(l, 'segmento'), sub = col(l, 'subsegmento'), ch = chaveSetor(seg, sub);
     const f = numeroTexto(valoresCelula(col(l, 'funcionarios'))[0]), fti = numeroTexto(valoresCelula(col(l, 'funcTI'))[0]);
     const uf = ufTexto(col(l, 'uf')), cid = String(valoresCelula(col(l, 'cidade'))[0] ?? '').trim(), temCid = !!cid && !/^(-|—|n\/?a)$/i.test(cid);
-    regs.push({ nome: String(valoresCelula(col(l, 'nome'))[0] ?? '').trim(), cnpj: cnpj.length >= 8 ? cnpj : '', chaveSetor: ch, setor: mapa.setores[ch] ?? setorDoSegmento(seg, sub), uf,
+    const txt = id => String(valoresCelula(col(l, id))[0] ?? '').trim();
+    regs.push({ nome: String(valoresCelula(col(l, 'nome'))[0] ?? '').trim(), cnpj: cnpj.length >= 8 ? cnpj : '', chaveSetor: ch, segTxt: txt('segmento'), subTxt: txt('subsegmento'), ufTxt: txt('uf'), paisTxt: pp.pais ? txt('pais') : '', setor: mapa.setores[ch] ?? setorDoSegmento(seg, sub), uf,
       cidade: temCid ? municipioOficial(uf, cid) || cid : '',
       natureza: pp.natureza ? naturezaTexto(col(l, 'natureza')) : 'privada', receita: serie(l, 'receita'), gastoTI: serie(l, 'gastoTI'), receitaTI: serie(l, 'receitaTI'),
       func: f > 0 ? f : null, funcTI: fti > 0 ? fti : null, naoDivulga: pp.naoDivulga ? marcaSim(col(l, 'naoDivulga')) : false, checaRedondo, ignorarND });
@@ -6306,7 +6441,7 @@ function setoresDaBase(tab, mapa) {
 /* ---------- base de empresas: calibração (14) ---------- */
 const desvioRobusto = a => { const m = mediana(a); return 1.4826 * mediana(a.map(x => Math.abs(x - m))); };
 const quantilBase = (a, q) => { const b = [...a].sort((x, y) => x - y), i = (b.length - 1) * q, lo = Math.floor(i); return b.length ? b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (i - lo) : NaN; };
-const linhaDoFiltro = f => (PAIS.filtrosSetor.find(s => s.id === f) || { linha: 'outros' }).linha;
+const linhaDoFiltro = (f, sub) => { const g = segDe({ setor: f, subseg: sub }); return g ? g.linha : 'outros'; };
 // ajuste de porte das fórmulas base para uma empresa com `func` funcionários
 const frPorte = (P, linha, func) => { const u = func * (P.setores[linha].u ?? 1), b = P.porte.find(x => x.ate == null || u <= x.ate); return b && b.fr != null ? b.fr : 1; };
 // ajustes locais: estado (quando a base tem mais de um), cidade (as cidades com poucas empresas formam as “demais cidades” do estado) e setor × cidade.
@@ -6490,6 +6625,58 @@ function fatoresCalibrados(cal, P) {
   return { ps, pg: T.pg, dir, s: T.s ?? 0.5, local: T.local || null, N: T.N || 0, nS: T.nS || {} };
 }
 
+// Personalizado (desde a 4.38.0): percentuais de uma lista de empresas de um país, por segmento oficial e estado.
+// Cada empresa: { seg, uf, receita, ti, func, ano }. Um grupo tem percentual próprio com `min` empresas; senão cai:
+// segmento e estado → segmento → estado → geral da lista. A mediana dá o percentual de cada grupo. Valores fora do padrão ficam na conta, marcados.
+const TIPOS_GASTO = { capex: 'Investimento em TI (CAPEX)', opex: 'Gasto corrente de TI (OPEX)', total: 'Gasto total de TI (CAPEX e OPEX)' };
+function calcularListaPers(linhas, P, opts = {}) {
+  const min = opts.min ?? 3, tipo = TIPOS_GASTO[opts.tipo] ? opts.tipo : 'capex';
+  const emps = linhas.filter(x => x.receita > 0 && x.ti > 0).map(x => Object.assign({}, x, { p: x.ti / x.receita, seg: x.seg || 'naosei' }));
+  const grupo = f => { const g = {}; for (const e of emps) { const k = f(e); if (k == null) continue; (g[k] = g[k] || []).push(e.p); } return g; };
+  const med = g => Object.fromEntries(Object.entries(g).filter(([, a]) => a.length >= min).map(([k, a]) => [k, mediana(a)]));
+  const cnt = g => Object.fromEntries(Object.entries(g).map(([k, a]) => [k, a.length]));
+  const gS = grupo(e => e.seg !== 'naosei' ? e.seg : null), gU = grupo(e => e.uf || null), gSU = grupo(e => e.seg !== 'naosei' && e.uf ? e.seg + '|' + e.uf : null);
+  const pg = emps.length ? mediana(emps.map(e => e.p)) : null, ps = med(gS), pu = med(gU), psu = med(gSU), nS = cnt(gS), nU = cnt(gU), nSU = cnt(gSU);
+  const ufs = Object.keys(gU).sort();
+  const nomeSeg = id => (PAIS.filtrosSetor.find(f => f.id === id) || { nome: 'Sem segmento' }).nome;
+  const tabela = {};
+  for (const f of PAIS.filtrosSetor) {
+    const id = f.id, temS = ps[id] != null, S = tabela[id] = { nome: f.nome, nac: temS ? ps[id] : pg, org: temS ? 'seg' : 'geral', n: nS[id] || 0, uf: {}, orgUf: {}, nUf: {}, nSU: {} };
+    for (const u of ufs) {
+      const k = id + '|' + u; if (nSU[k]) S.nSU[u] = nSU[k];
+      if (psu[k] != null) { S.uf[u] = psu[k]; S.orgUf[u] = 'seg-uf'; S.nUf[u] = nSU[k]; }
+      else if (!temS && pu[u] != null) { S.uf[u] = pu[u]; S.orgUf[u] = 'uf'; S.nUf[u] = nU[u]; }
+      else if (nSU[k]) { S.nUf[u] = nSU[k]; } // poucas empresas: vale o percentual de cima, mas a contagem aparece
+    }
+  }
+  const pDe = e => { const S = tabela[e.seg] || tabela.naosei; return S.uf[e.uf] ?? S.nac; };
+  const atipicas = [];
+  for (const e of emps) { const ref = pDe(e); if (ref > 0 && (e.p > ref * 5 || e.p < ref / 5)) { e.atipica = true; atipicas.push(e); } }
+  const res = emps.map(e => Math.log(e.p / pDe(e))).filter(Number.isFinite), C = P.calibracao || {};
+  const s = emps.length >= 10 ? Math.max(desvioRobusto(res), C.sMin ?? 0.25) : 0.5;
+  // receita por funcionário da lista, para estimar a receita da empresa analisada: por linha de cálculo com `min` empresas, senão a geral
+  const comF = emps.filter(e => e.func > 0), rpeG = comF.length ? mediana(comF.map(e => e.receita / e.func)) : null, setores = {};
+  for (const l of Object.keys(P.setores)) {
+    if (P.setores[l].rpe == null) continue;
+    const a = comF.filter(e => linhaDoFiltro(e.seg) === l).map(e => e.receita / e.func);
+    setores[l] = { rpe: a.length >= min ? mediana(a) : rpeG, n: a.length };
+  }
+  const anos = emps.map(e => +e.ano).filter(a => a > 1990), anoRef = anos.length ? Math.round(mediana(anos)) : (opts.ano || 0);
+  return {
+    id: 'pers', rotulo: 'Personalizado', data: opts.data || '', origem: 'lista', empresas: emps.length, ufs: cnt(gU), atipicas: atipicas.length,
+    receita: rpeG != null && comF.length >= min ? { suficiente: true, setores, g: P.receita.g, s: P.receita.sFunc, anoRef, rpeGeral: rpeG, n: comF.length } : null,
+    ti: emps.length >= min ? { suficiente: true, oficial: true, tabela, campo: 'segPers', rotPct: '% da lista', tipo, capex: tipo === 'capex', rotTI: TIPOS_GASTO[tipo],
+      s, pg, N: emps.length, semOrgao: false, padrao: 'naosei', porSetor: {}, linhas: {} } : null,
+    pg, min, nomeSeg
+  };
+}
+// o texto do grupo que deu o percentual, na análise e na tela da lista
+function rotGrupoPers(S, uf) {
+  const o = uf && S.uf[uf] != null ? S.orgUf[uf] : S.org;
+  return o === 'seg-uf' ? `${S.nome} em ${siglaUfM(uf)} (${S.nUf[uf]} empresas)` : o === 'seg' ? `${S.nome}, todos os estados (${S.n} empresas)` : o === 'uf' ? `todos os segmentos em ${siglaUfM(uf)}` : 'geral da lista';
+}
+const siglaUfM = u => String(u || '').replace(/^[A-Z]{2}-/, '');
+
 // versão pública de uma calibração, a que vai dentro do arquivo publicado: os parâmetros que entram na conta e quantas empresas há em cada grupo.
 // Ficam de fora o nome do arquivo, as colunas, os segmentos e qualquer linha de empresa. As chaves vão em ordem alfabética.
 function calibracaoPublica(cal, minG = 5) {
@@ -6641,7 +6828,7 @@ function rodarTestes(P) {
     return { id: t.id, titulo: t.titulo, itens, ok: itens.every(i => i.ok) };
   });
 }
-if (typeof module !== 'undefined') module.exports = { CONFIG, PAIS, comPais, paisDe, calcular, proximoMelhorDado, calibrar, rodarTestes, fmtRS, zNormal, receitaEmpresa, taxaPTAX, juntarLog,
+if (typeof module !== 'undefined') module.exports = { CONFIG, PAIS, calcularListaPers, segDe, segmentoTab, fatoresCalibrados, parametrosCalibrados, comPais, paisDe, calcular, proximoMelhorDado, calibrar, rodarTestes, fmtRS, zNormal, receitaEmpresa, taxaPTAX, juntarLog,
   lerTabela, mapaAutomatico, registrosBase, setoresDaBase, calibrarBase, calibrarRegistros, parametrosCalibrados, fatoresCalibrados, numeroTexto, gruposColunas, PAPEIS_BASE,
   MUNICIPIOS, municipiosUF, municipioOficial, chaveCidade, ajustesLocais, fatorLocal, receitasInformadas, receitaDoAno, crescimentoReceita, calibracaoPublica };
 </script>
@@ -6708,7 +6895,7 @@ const origemChip = (o, receita) => { const k = ROT_ORIGEM[o] ? o : 'terceiros'; 
 
 /* ---------- estado salvo no navegador ---------- */
 let persistente = true;
-function novoEstado() { return { versao: VERSAO_DADOS, empresas: [], listas: [], parametros: copiar(PAIS.parametros), calibracao: { base: null, mapaUlt: null, minhas: [], direta: null }, ultimoBackup: null, ultimaAlteracao: null }; }
+function novoEstado() { return { versao: VERSAO_DADOS, empresas: [], listas: [], parametros: copiar(PAIS.parametros), calibracao: { base: null, mapaUlt: null, minhas: [], direta: null, lista: null }, ultimoBackup: null, ultimaAlteracao: null }; }
 // parâmetros salvos numa versão anterior recebem os campos novos do padrão, sem mudar os valores salvos
 function completarPar(dest, padrao) {
   for (const k of Object.keys(padrao)) {
@@ -6736,6 +6923,11 @@ function migrarSegmento(d) {
   if (novo && (pub ? ehOrgaoPublico(d) : (!d.setor || d.setor === 'industria' && ['agro', 'oleo', 'utilities'].includes(novo)))) d.setor = novo;
   delete d.segCR; delete d.segFGV;
 }
+// 4.38.0: os 20 segmentos oficiais trocam os 15 de antes (e os 3 públicos); o resultado de cada análise não muda
+function trocarSegAntigo(d) {
+  const A = d && CONFIG.paises.BR.segAntigos[d.setor];
+  if (A) { d.setor = A[0]; d.subseg = d.subseg || A[1]; }
+}
 function migrar(o) {
   const n = novoEstado();
   if (!o || typeof o !== 'object') return n;
@@ -6743,7 +6935,7 @@ function migrar(o) {
   n.listas = Array.isArray(o.listas) ? o.listas.filter(l => l && Array.isArray(l.linhas)) : [];
   if (o.parametros) n.parametros = completarPar(Object.assign(copiar(PAIS.parametros), o.parametros), PAIS.parametros);
   // a antiga correção pelas empresas salvas deu lugar à minha calibração, que é refeita sozinha
-  if (o.calibracao) { const c = o.calibracao; Object.assign(n.calibracao, { base: c.base || null, mapaUlt: c.mapaUlt || null, minhas: Array.isArray(c.minhas) ? c.minhas : [], direta: c.direta && typeof c.direta === 'object' && (c.direta.pg > 0 || Object.keys(c.direta.ps || {}).length || Object.keys(c.direta.pu || {}).length) ? c.direta : null }); }
+  if (o.calibracao) { const c = o.calibracao; Object.assign(n.calibracao, { lista: c.lista && Array.isArray(c.lista.emps) ? c.lista : null, base: c.base || null, mapaUlt: c.mapaUlt || null, minhas: Array.isArray(c.minhas) ? c.minhas : [], direta: c.direta && typeof c.direta === 'object' && (c.direta.pg > 0 || Object.keys(c.direta.ps || {}).length || Object.keys(c.direta.pu || {}).length) ? c.direta : null }); }
   n.listas.forEach(trocarAgregador);
   n.ultimoBackup = o.ultimoBackup || null; n.ultimaAlteracao = o.ultimaAlteracao || null;
   // análises salvas antes do tipo de estimativa seguem com o Vezen BR; o antigo tipo “Calibrada” é o CR.
@@ -6754,6 +6946,7 @@ function migrar(o) {
     trocarAgregador(e.dados);
     if (e.dados.modo === undefined) e.dados.modo = 'base'; if (e.dados.modo === 'calibrada') e.dados.modo = 'padrao';
     migrarSegmento(e.dados);
+    trocarSegAntigo(e.dados);
     if (e.dados.pais === 'MX') e.dados.modo = 'mx'; else if (e.dados.modo === 'mx') e.dados.pais = 'MX'; // 4.4.0: o México era um campo; agora é o método
     e.dados.fatEstimar = true; // desde a 2.1.0 toda análise mostra a receita, informada ou estimada
     if (e.foraCalibracao === undefined) e.foraCalibracao = true; // desde a 2.2.0 a empresa só entra no Personalizado quando marcada
@@ -6788,7 +6981,7 @@ function salvar(alterou = true) {
 }
 function dadosVazios() {
   const f = () => ({ v: '', o: '' });
-  return { nome: '', pais: 'BR', cnpj: '', uf: '', municipio: '', natureza: '', setor: '', anoRef: String(ANO - 1), faturamento: f(), fatAno: String(ANO - 1), fatMeses: '12', fatTipo: 'liquida', fatEstimar: true, receitasAnos: [], funcionarios: f(), usuarios: f(), profTI: f(), salarioTI: f(),
+  return { nome: '', pais: 'BR', cnpj: '', uf: '', municipio: '', natureza: '', setor: '', subseg: '', anoRef: String(ANO - 1), faturamento: f(), fatAno: String(ANO - 1), fatMeses: '12', fatTipo: 'liquida', fatEstimar: true, receitasAnos: [], funcionarios: f(), usuarios: f(), profTI: f(), salarioTI: f(),
     enquadramento: '', tipoPublico: '', adicoes: f(), contratos: f(), contratosEtapa: 'liquidado', tiMatriz: '', digital: '', vagasTI: '',
     gastosReais: [], gastoDeclarado: f(), gManual: '', extras: {}, viaCNPJ: {}, cnpjInfo: {},
     globalRec: f(), globalMoeda: 'USD', globalAno: String(ANO - 1), globalTaxa: '', globalTaxaFonte: '', globalFunc: f(), globalPart: f(), salariosTI: 'com', modo: 'base', semDado: {} };
@@ -6817,7 +7010,7 @@ const METODOS = {
   // o nome do CR é o da versão em uso: CR0 (dados modelo), CR1 (a primeira oficial), CR1.1...
   padrao: { pais: 'BR', get nome() { return versaoCR(); }, get curto() { return versaoCR(); }, cls: 'cal', ico: 'empresas', ancora: 'cr1-metodo', breve: 'Percentual do segmento no estado.', resumo: 'Receita × percentual de investimento em TI (CAPEX) por segmento e estado. Parâmetros fixos, versionados.' },
   fgv: { pais: 'BR', nome: 'FGV', curto: 'FGV', cls: 'fgv', ico: 'curva', ancora: 'fgv-metodo', breve: 'Índice da pesquisa anual da FGV.', resumo: 'Receita × Índice G do setor na pesquisa da FGV, o cálculo da calculadora de benchmarking da PDCA TI. Gasto total de TI.' },
-  propria: { pais: 'BR', paises: ['BR', 'MX', 'AR', 'CL', 'CO', 'PE', 'US'], nome: 'Personalizado', curto: 'Personalizado', cls: 'minha', ico: 'calib', ancora: 'pers-metodo', breve: 'Empresas ou percentuais do usuário.', resumo: 'A mesma conta do CR, com percentuais calculados das empresas cadastradas ou informados diretamente.' },
+  propria: { pais: 'BR', paises: ['BR', 'MX', 'AR', 'CL', 'CO', 'PE', 'US'], nome: 'Personalizado', curto: 'Personalizado', cls: 'minha', ico: 'calib', ancora: 'pers-metodo', breve: 'Percentuais de uma lista de empresas.', resumo: 'Receita × o percentual de TI medido numa lista de empresas enviada, por segmento e estado. Uma lista só, de um país.' },
   // o Vezen BR do México: as mesmas ideias, com parâmetros, fontes e termos mexicanos (Métodos, Vezen MX)
   mx: { nome: 'Vezen MX', curto: 'Vezen MX', pais: 'MX', vezen: true, cls: 'base', ico: 'metodo', ancora: 'mx-visao', breve: 'Médias de mercado ajustadas ao México.', resumo: 'Fórmulas e médias de mercado com dados mexicanos (INEGI, Banco de México), até sete caminhos de cálculo e índice de confiança. Parâmetros fixos.' },
   // os outros países: o mesmo desenho do Vezen MX, com os dados de cada um (Métodos, Vezen AR, CL, CO, PE e US)
@@ -6835,6 +7028,12 @@ let cacheMinha = null;
 const regsMinhas = (lista = S.calibracao.minhas) => lista.map(x => Object.assign({ receita: {}, gastoTI: {}, receitaTI: {}, chaveSetor: nomeFiltro(x.setor) }, x));
 const calibrarMinhas = lista => calibrarRegistros(regsMinhas(lista), P(), { ano: ANO, id: 'minha', nome: 'Minhas empresas', formato: 'Empresas cadastradas no Vezen', extras: S.empresas, detalhe: true });
 function calMinha() {
+  const L = listaPers();
+  if (!L || L.pais !== PAIS.codigo) return { receita: null, ti: null, ufs: {}, avisos: [] };
+  if (!cacheMinha || cacheMinha.pais !== L.pais) cacheMinha = Object.assign(calcularListaPers(L.emps, P(), { tipo: L.tipo, data: L.data }), { pais: L.pais, lista: L.emps });
+  return cacheMinha;
+}
+function calMinhaAntiga() {
   if (!cacheMinha) {
     // uma linha com problema (backup editado à mão, por exemplo) não pode travar a ferramenta: a minha calibração fica sem efeito e avisa
     try { cacheMinha = calibrarMinhas(); const D = S.calibracao.direta; if (D && D.ativa) { cacheMinha.ti = tiDireto(D); cacheMinha.direta = true; } }
@@ -6900,24 +7099,18 @@ function calcPais(d) {
 }
 const ufsTexto = cb => { const u = Object.keys(cb.ufs || {}); return cb.publica ? '' : u.length === 1 ? ' de ' + u[0] : u.length ? ' de ' + u.length + ' estados' : ''; };
 // quantas empresas a minha calibração usa, por origem
-function contagemMinha() {
-  const L = S.calibracao.minhas, cm = calMinha(), salvas = cm.ti ? cm.ti.nExtras || 0 : 0, digitadas = L.filter(x => x.origem === 'manual').length;
-  return { digitadas, importadas: L.length - digitadas, salvas, total: L.length + salvas };
-}
-function descMinha() {
-  const c = contagemMinha(), pl = (n, um, varios) => nf(n, 0) + ' ' + (n === 1 ? um : varios);
-  return [c.digitadas ? pl(c.digitadas, 'digitada', 'digitadas') : '', c.importadas ? pl(c.importadas, 'importada', 'importadas') : '',
-    c.salvas ? pl(c.salvas, 'análise salva', 'análises salvas') + ' com gasto real' : ''].filter(Boolean).join(', ');
-}
+function contagemMinha() { const L = listaPers(); return { total: L ? L.emps.length : 0 }; }
+function descMinha() { const L = listaPers(); return L ? `a lista ${L.arquivo}, ${plural(L.emps.length, 'empresa', 'empresas')}, ${TIPOS_GASTO[L.tipo]}` : 'sem lista'; }
 
 /* ---------- setor, lugar e fontes ---------- */
 function nomeSetor(d) {
-  if (ehOrgaoPublico(d)) { const f = (PAIS.setoresPublicos || []).find(x => x.id === d.setor); return f ? f.nome : 'Setor público'; }
+  const f = segDe(d), nome = f && (f.nomeSub ? f.nome + ' › ' + f.nomeSub : f.nome);
+  if (ehOrgaoPublico(d)) return nome || 'Setor público';
   if (d.natureza === 'terceiro') return 'Terceiro setor';
-  const f = PAIS.filtrosSetor.find(s => s.id === d.setor); return f ? f.nome : 'Setor não informado';
+  return nome || 'Setor não informado';
 }
 const nomeLinha = l => (P().setores[l] || {}).nome || l;
-const nomeFiltro = f => f === '@publico' ? 'Setor público (fica de fora)' : f === 'naosei' ? 'Outros ou sem informação' : (PAIS.filtrosSetor.find(x => x.id === f) || { nome: f }).nome;
+const nomeFiltro = f => f === '@publico' ? 'Setor público (fica de fora)' : f === 'naosei' ? 'Outros ou sem informação' : (segDe({ setor: f }) || { nome: f }).nome;
 const opsSetor = (sel, publico = true) => [...PAIS.filtrosSetor.filter(s => s.id !== 'naosei').map(s => s.id), 'naosei', ...(publico ? ['@publico'] : [])].map(v => `<option value="${v}"${v === sel ? ' selected' : ''}>${esc(nomeFiltro(v))}</option>`).join('');
 const siglaUf = u => String(u || '').replace(/^[A-Z]{2}-/, '');
 const lugarTxt = d => [d.municipio, siglaUf(d.uf)].filter(Boolean).join('/') + (paisDe(d) === 'BR' ? '' : (d.municipio || d.uf ? ', ' : '') + CONFIG.paises[paisDe(d)].nome);
@@ -7041,6 +7234,7 @@ function renderNav() {
     <a class="lat-item nav-item" href="#/empresas"${cur(t === 'empresas')}>${ico('empresas')}<span class="rot label">Empresas</span><span class="lat-n nav-count">${S.empresas.length || ''}</span></a>
     ${a ? `<div class="nav-sub"><a class="lat-sub nav-item" href="#/analise/${encodeURIComponent(a.id)}"${cur(t === 'analise')} title="${esc(nomeA)}">${ico('analise')}<span class="rot label">${esc(nomeA)}</span>${UI.sujo ? '<i class="ponto dot warn" aria-label="alterações não salvas"></i>' : ''}</a></div>` : ''}
     <a class="lat-item nav-item" href="#/listas"${cur(t === 'listas' || t === 'lista')}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a>
+    <a class="lat-item nav-item" href="#/personalizado"${cur(t === 'personalizado')}>${ico('calib')}<span class="rot label">Personalizado</span><span class="lat-n nav-count">${listaPers() ? nf(listaPers().emps.length, 0) : ''}</span></a>
 `);
   const escuro = document.documentElement.dataset.tema === 'escuro', b = S.ultimoBackup, d = diasDesde(b);
   const pend = !b || (S.ultimaAlteracao && S.ultimaAlteracao > b), atencao = S.empresas.length && (!b || d > 7 || pend);
@@ -7519,6 +7713,11 @@ function mapaPaises(sel = '') {
   const M = MAPA_AMERICAS;
   return `<svg class="mapa-pais" viewBox="0 0 ${M.W} ${M.H}" aria-hidden="true" focusable="false"><path class="mapa-fundo" d="${M.fundo}"/>${PAISES_METODO.map(([p, n]) => `<path class="mapa-p${p === sel ? ' sel' : ''}" data-acao="escolher-pais" data-p="${p}" d="${M.paises[p]}"><title>${n}</title></path>`).join('')}</svg>`;
 }
+// o cartão do Personalizado diz a lista em uso no país escolhido
+function brevePers(p) {
+  const L = listaPers();
+  return L && L.pais === p ? `Lista própria: ${plural(L.emps.length, 'empresa', 'empresas')}, ${L.tipo === 'total' ? 'gasto total' : L.tipo.toUpperCase()}.` : L ? 'Lista de outro país em uso.' : 'Percentuais de uma lista de empresas.';
+}
 function escolhaMetodo(prefixo, acao = 'escolher-modo') {
   const f = UI.filtroPais || '', tit = t => prefixo ? prefixo + t : t[0].toUpperCase() + t.slice(1);
   if (!f) {
@@ -7528,7 +7727,7 @@ function escolhaMetodo(prefixo, acao = 'escolher-modo') {
     return `<div class="escolha-topo"><h2>${tit('país da empresa')}</h2></div><div class="escolha-pais"><ul class="pais-lista">${lista}</ul>${mapaPaises()}</div>`;
   }
   const cartoes = metodosDoPais(f).map(v => { const M = METODOS[v];
-    return `<button type="button" class="comeco action-card" data-acao="${acao}" data-v="${v}">${ico(M.ico)}<b>${M.cartao || nomeModo(v)}</b><span>${M.breve}</span></button>`; }).join('');
+    return `<button type="button" class="comeco action-card" data-acao="${acao}" data-v="${v}">${ico(M.ico)}<b>${M.cartao || nomeModo(v)}</b><span>${v === 'propria' ? brevePers(f) : M.breve}</span></button>`; }).join('');
   // o país escolhido fica num cartão com o mapa pequeno e o botão Trocar país, como no Webb; o título e os métodos vêm embaixo
   return `<div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[f].nome}</b></div><button type="button" class="btn" data-acao="outro-pais">${ico('globo')}Trocar país</button></div>
     <div class="escolha-topo topo-metodo"><h2>${tit('método')}</h2></div>
@@ -7562,7 +7761,7 @@ async function novaAnalise(dados, limpo = false) {
 const EMPRESA_MODELO = {
   id: 'bb-2025',
   dados: {
-    nome: 'Banco do Brasil', cnpj: '00.000.000/0001-91', natureza: 'publico', tipoPublico: 'estatal', setor: 'banco', uf: 'DF', municipio: 'Brasília',
+    nome: 'Banco do Brasil', cnpj: '00.000.000/0001-91', natureza: 'publico', tipoPublico: 'estatal', setor: 'financas', subseg: 'tradicionais', uf: 'DF', municipio: 'Brasília',
     fatAno: '2025', faturamento: { v: 73.9e9, o: 'oficial' }, funcionarios: { v: 85206, o: 'oficial' },
     gastosReais: [{ ano: 2024, v: 6.2e9, o: 'oficial' }, { ano: 2025, v: 6.8e9, o: 'oficial' }],
     // não aparecem nos dois documentos usados
@@ -7581,33 +7780,33 @@ const EMPRESA_MODELO = {
 const EMPRESAS_MODELO = {
   BR: EMPRESA_MODELO,
   MX: { id: 'bbva-mx-2025',
-    dados: { pais: 'MX', nome: 'BBVA México', natureza: 'subsidiaria', setor: 'banco', uf: 'CDMX', fatAno: '2025', faturamento: { v: 294654e6, o: 'oficial' }, funcionarios: { v: 44718, o: 'oficial' },
+    dados: { pais: 'MX', nome: 'BBVA México', natureza: 'subsidiaria', setor: 'financas', subseg: 'tradicionais', uf: 'CDMX', fatAno: '2025', faturamento: { v: 294654e6, o: 'oficial' }, funcionarios: { v: 44718, o: 'oficial' },
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'mx', modelo: 'bbva-mx-2025' },
     fontes: [{ doc: 'Press Release BBVA México 4T25', url: 'https://investors.bbva.mx/wp-content/uploads/2026/02/Press-Release-BBVA-M%C3%A9xico-4T25.pdf',
       usa: 'ingresos totales de la operación de 2025 (MX$ 294.654 mi) e empleados em dezembro de 2025 (44.718)' }] },
   CO: { id: 'bancolombia-2025',
-    dados: { pais: 'CO', nome: 'Bancolombia', cnpj: '890903938-8', natureza: 'privada', setor: 'banco', uf: 'CO-ANT', fatAno: '2025', faturamento: { v: 23448.9e9, o: 'oficial' }, funcionarios: { v: 23447, o: 'oficial' },
+    dados: { pais: 'CO', nome: 'Bancolombia', cnpj: '890903938-8', natureza: 'privada', setor: 'financas', subseg: 'tradicionais', uf: 'CO-ANT', fatAno: '2025', faturamento: { v: 23448.9e9, o: 'oficial' }, funcionarios: { v: 23447, o: 'oficial' },
       gastosReais: [{ ano: 2025, v: 786e9, o: 'oficial' }], semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado' }, fatEstimar: true, modo: 'co', modelo: 'bancolombia-2025' },
     fontes: [{ doc: 'Balanço de 2025 na Superfinanciera (CUIF)', url: 'https://www.datos.gov.co/d/mxk5-ce6w', usa: 'receita de 2025 (margem de intermediação e comissões, COL$ 23,45 bilhões), a mesma conta da busca pelo NIT' },
       { doc: 'Informe de gestión 2025 de Bancolombia S.A.', url: 'https://www.grupocibest.com/wcm/connect/www.grupocibest.com4955/bf5091ab-dd4e-44fd-9d43-7db2eb451f57/Bancolombia_Informe_de_Gestion_2025.pdf?MOD=AJPERES&CVID=pQd3Fh1', usa: 'empleados de Bancolombia na Colômbia em 2025 (23.447)' },
       { doc: 'Carta do presidente aos clientes, fevereiro de 2026 (Portafolio)', url: 'https://www.portafolio.co/negocios/empresas/presidente-de-bancolombia-pide-disculpas-por-fallos-digitales-del-banco-y-anuncia-un-nuevo-apagon-de-sistemas-489052', usa: 'investimento em tecnologia e evolução digital em 2025 (COL$ 786 mil milhões)' }] },
   AR: { id: 'galicia-2025',
-    dados: { pais: 'AR', nome: 'Banco Galicia', natureza: 'privada', setor: 'banco', uf: 'AR-C', fatAno: '2025', faturamento: { v: 4305952e6, o: 'oficial' }, funcionarios: { v: 6302, o: 'oficial' },
+    dados: { pais: 'AR', nome: 'Banco Galicia', natureza: 'privada', setor: 'financas', subseg: 'tradicionais', uf: 'AR-C', fatAno: '2025', faturamento: { v: 4305952e6, o: 'oficial' }, funcionarios: { v: 6302, o: 'oficial' },
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'ar', modelo: 'galicia-2025' },
     fontes: [{ doc: 'Grupo Financiero Galicia, resultados do 4º trimestre de 2025 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/GGAL/6-k-grupo-financiero-galicia-sa-current-report-foreign-issuer-e10df028a552.html',
       usa: 'ingresso operacional líquido do Banco Galicia em 2025 (AR$ 4.305.952 mi, em moeda constante) e empregados do banco (6.302)' }] },
   CL: { id: 'bancochile-2025',
-    dados: { pais: 'CL', nome: 'Banco de Chile', cnpj: '97.004.000-5', natureza: 'listada', setor: 'banco', uf: 'CL-RM', fatAno: '2025', faturamento: { v: 3026043e6, o: 'oficial' }, funcionarios: { v: 11156, o: 'oficial' },
+    dados: { pais: 'CL', nome: 'Banco de Chile', cnpj: '97.004.000-5', natureza: 'listada', setor: 'financas', subseg: 'tradicionais', uf: 'CL-RM', fatAno: '2025', faturamento: { v: 3026043e6, o: 'oficial' }, funcionarios: { v: 11156, o: 'oficial' },
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'cl', modelo: 'bancochile-2025' },
     fontes: [{ doc: 'Banco de Chile, Financial Management Review 4Q25 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/BCH/6-k-bank-of-chile-current-report-foreign-issuer-8080995fe646.html',
       usa: 'ingressos operacionais de 2025 (CL$ 3.026.043 mi) e dotação em dezembro de 2025 (11.156)' }] },
   PE: { id: 'credicorp-2025',
-    dados: { pais: 'PE', nome: 'Credicorp', natureza: 'listada', setor: 'banco', uf: 'PE-LMA', fatAno: '2025', faturamento: { v: 21537.8e6, o: 'oficial' }, funcionarios: { v: 51005, o: 'oficial' },
+    dados: { pais: 'PE', nome: 'Credicorp', natureza: 'listada', setor: 'financas', subseg: 'tradicionais', uf: 'PE-LMA', fatAno: '2025', faturamento: { v: 21537.8e6, o: 'oficial' }, funcionarios: { v: 51005, o: 'oficial' },
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-divulga' }, fatEstimar: true, modo: 'pe', modelo: 'credicorp-2025' },
     fontes: [{ doc: 'Credicorp, resultados do 4º trimestre de 2025 (6-K na SEC)', url: 'https://www.stocktitan.net/sec-filings/BAP/6-k-credicorp-ltd-current-report-foreign-issuer-708fd4055a43.html',
       usa: 'margem financeira (S/ 14.716,5 mi) mais outras receitas (S/ 6.821,3 mi) de 2025 e empregados em dezembro de 2025 (51.005), do grupo consolidado; o BCP sozinho não aparece no documento' }] },
   US: { id: 'jpm-2025',
-    dados: { pais: 'US', nome: 'JPMorganChase', natureza: 'listada', setor: 'banco', uf: 'US-NY', fatAno: '2025', faturamento: { v: 185.6e9, o: 'oficial' }, funcionarios: { v: 320000, o: 'oficial' },
+    dados: { pais: 'US', nome: 'JPMorganChase', natureza: 'listada', setor: 'financas', subseg: 'tradicionais', uf: 'US-NY', fatAno: '2025', faturamento: { v: 185.6e9, o: 'oficial' }, funcionarios: { v: 320000, o: 'oficial' },
       semDado: { usuarios: 'nao-encontrado', profTI: 'nao-encontrado', adicoes: 'nao-encontrado', gastosReais: 'nao-encontrado' }, fatEstimar: true, modo: 'us', modelo: 'jpm-2025' },
     fontes: [{ doc: 'Carta do presidente aos acionistas, relatório anual de 2025', url: 'https://www.jpmorganchase.com/ir/annual-report/2025/ar-ceo-letters',
       usa: 'receita de 2025 (US$ 185,6 bi, receita gerenciada) e mais de 320.000 empregados' }] }
@@ -7742,7 +7941,7 @@ const chaveForm = d => modoDe(d) + '|' + gastoDoAno(d) + '|' + temGastoReal(d);
 function entraNaConta(d, c) {
   const n = d.natureza, orgao = ehOrgaoPublico(d), vezen = ehVezen(modoDe(d)), T = tabelaDe(d);
   // métodos por tabela: o segmento do método, o estado se a tabela tem estados (CR1), a receita (despesa empenhada no órgão público) e os funcionários para estimá-la
-  if (T) { if (orgao && T.semOrgao) return false; const ufs = Object.values(T.tabela).some(x => Object.keys(x.uf).length); return ['setor', 'faturamento'].includes(c) && (c !== 'setor' || !orgao || (PAIS.setoresPublicos || []).length > 0) || (c === 'uf' && ufs) || (c === 'funcionarios' && !orgao); }
+  if (T) { if (orgao && T.semOrgao) return false; const ufs = Object.values(T.tabela).some(x => Object.keys(x.uf).length); return ['setor', 'faturamento'].includes(c) && (c !== 'setor' || !orgao || !!PAIS.natPub) || (c === 'uf' && ufs) || (c === 'funcionarios' && !orgao); }
   if (c === 'segCR' || c === 'segFGV') return false;
   if (c === 'municipio') return !vezen && !orgao;
   if (c === 'uf') return vezen || !orgao;
@@ -7836,6 +8035,18 @@ const seletorEtapa = d => `<span class="seg segmented" role="radiogroup" aria-la
 function campoTexto(d, c, rot, opt = {}) {
   return `<div class="campo field${opt.largo ? ' largo' : ''}"><div class="campo-rot"><label for="f-${c}">${esc(rot)}</label>${seloCNPJ(d, c)}${opt.ajuda ? botaoAjuda(c, rot) : ''}</div><input class="input" type="text" id="f-${c}" data-simples="${c}" value="${esc(d[c])}" ${opt.extra || ''} autocomplete="off">${opt.pe ? `<div class="campo-pe">${opt.pe}</div>` : ''}${opt.dica ? `<div class="campo-pe"><span class="dica">${opt.dica}</span></div>` : ''}<p class="valid" id="v-${c}">${opt.valid || ''}</p></div>`;
 }
+// Segmento: um grupo por segmento e uma opção por subsegmento; o valor é 'segmento/subsegmento'
+function opcoesSegmento(d, vazio = 'Sem informação') {
+  const g = segDe(d), v = g ? g.id + '/' + g.sub : '';
+  const op = (val, t) => `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`;
+  return op('', ehOrgaoPublico(d) ? 'Administração pública, sem área' : vazio) + PAIS.filtrosSetor.filter(f => f.id !== 'naosei').map(f =>
+    `<optgroup label="${esc(f.nome)}">${op(f.id + '/', f.nome + ', sem subsegmento')}${(f.subs || []).map(b => op(f.id + '/' + b.id, b.nome)).join('')}</optgroup>`).join('');
+}
+// campos só de registro de alguns segmentos (os nomes vêm dos segmentos de antes da 4.38.0)
+const chaveExtra = d => { const g = segDe(d); return !g ? '' : g.sub === 'planos' ? 'operadora' : ({ saude: 'saude', educacao: 'educacao', comercio: 'varejo', utility: 'industria', transito: 'logistica', tecnologia: 'tecnologia', infocom: 'tecnologia' })[g.id] || ''; };
+function campoSegmento(d) {
+  return `<div class="campo field"><div class="campo-rot"><label for="f-setor">Segmento</label>${seloCNPJ(d, 'setor')}${botaoAjuda('setor', 'Segmento')}</div><select class="select" id="f-setor" data-simples="setor" data-rerender>${opcoesSegmento(d)}</select></div>`;
+}
 function campoSelect(d, c, rot, ops, opt = {}) {
   return `<div class="campo field${opt.largo ? ' largo' : ''}"><div class="campo-rot"><label for="f-${c}">${esc(rot)}</label>${seloCNPJ(d, c)}${opt.ajuda ? botaoAjuda(c, rot) : ''}</div><select class="select" id="f-${c}" data-simples="${c}" ${opt.rerender ? 'data-rerender' : ''}>${ops.map(([v, t]) => `<option value="${esc(v)}" ${String(d[c]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${opt.dica ? `<div class="campo-pe"><span class="dica">${opt.dica}</span></div>` : ''}</div>`;
 }
@@ -7846,7 +8057,8 @@ function campoExtra(d, k, rot, tipo, papel, ops) {
   return `<div class="campo field"><div class="campo-rot"><label for="x-${k}">${esc(rot)}</label></div><input class="input" type="text" ${tipo === 'num' ? 'inputmode="decimal" data-num' : ''} id="x-${k}" data-extra="${k}" value="${esc(tipo === 'num' ? fmtIn(v) : v)}" autocomplete="off">${dica}</div>`;
 }
 function rotulos(d) {
-  const n = d.natureza, s = d.setor, orgao = ehOrgaoPublico(d);
+  // os rótulos de receita e funcionários seguem o tipo de empresa: banco, seguradora, operadora de saúde, saúde, educação
+  const g = segDe(d), n = d.natureza, s = !g ? '' : g.sub === 'planos' ? 'operadora' : g.linha === 'bancos' ? 'banco' : g.linha === 'seguros' ? 'seguradora' : g.id, orgao = ehOrgaoPublico(d);
   const T = PAIS.termos;
   let fat = n === 'subsidiaria' ? 'Receita ' + PAIS.noPais : 'Receita', tipo = true, bancos = '';
   if (orgao) { fat = usaTabelaCR(d) ? 'Despesa empenhada total' : 'Orçamento total'; tipo = false; }
@@ -7997,7 +8209,6 @@ function formAnalise() {
   const usPh = valorPos(d.funcionarios) ? 'padrão: ' + nf(+d.funcionarios.v * linha.u, 0) : '';
   const infoCNPJ = d.cnpjInfo && (d.cnpjInfo.inicio || d.cnpjInfo.capital) ? `<span class="dica">${d.cnpjInfo.inicio ? 'Início de atividade: ' + esc(dataBR(d.cnpjInfo.inicio)) : ''}${d.cnpjInfo.inicio && d.cnpjInfo.capital ? '. ' : ''}${d.cnpjInfo.capital ? 'Capital social: ' + fmtRS(+d.cnpjInfo.capital) : ''}</span>` : '';
   const natOps = [['', 'Sem informação'], ...PAIS.naturezas.filter(n => n.id !== 'naosei').map(n => [n.id, n.nome])];
-  const setOps = ehOrgaoPublico(d) ? [['', 'Administração pública'], ...(PAIS.setoresPublicos || []).filter(s => s.id !== 'adm').map(s => [s.id, s.nome])] : [['', 'Sem informação'], ...PAIS.filtrosSetor.filter(s => s.id !== 'naosei').map(s => [s.id, s.nome])];
   const n = d.natureza, vz = c => entraNaConta(d, c), TS = tabelaDe(d);
   UI.chaveForm = chaveForm(d);
   // campos que dependem da natureza e mudam a conta
@@ -8010,7 +8221,7 @@ function formAnalise() {
     + (!br && PAIS.consulta ? `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">${esc(ID.rot)}</label>${botaoAjuda('cnpj', ID.rot)}</div><div class="entrada input-group com-acao"><input class="input" type="text" id="f-cnpj" data-simples="cnpj" value="${esc(d.cnpj)}" maxlength="${ID.max}" placeholder="${ID.ph}" spellcheck="false" autocomplete="off">${botaoId(d)}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg || esc(ID.aviso(d.cnpj))}</p></div>`
       : !br ? campoTexto(d, 'cnpj', ID.rot, { ajuda: true, extra: `maxlength="${ID.max}" placeholder="${ID.ph}" spellcheck="false"`, valid: esc(ID.aviso(d.cnpj)) }) : `<div class="campo field"><div class="campo-rot"><label for="f-cnpj">CNPJ</label>${botaoAjuda('cnpj', 'CNPJ')}</div><div class="entrada input-group com-acao"><input class="input" type="text" inputmode="numeric" id="f-cnpj" data-cnpj value="${esc(d.cnpj)}" placeholder="00.000.000/0000-00" autocomplete="off">${botaoCNPJ(d)}</div><div class="campo-pe">${infoCNPJ}</div><p class="valid" id="v-cnpj">${UI.cnpjMsg}</p></div>`)
     + campoSelect(d, 'natureza', 'Natureza', natOps, { rerender: true, ajuda: true })
-    + (vz('setor') ? campoSelect(d, 'setor', 'Segmento', setOps, { rerender: true, ajuda: true }) : '')
+    + (vz('setor') ? campoSegmento(d) : '')
     + (vz('uf') ? campoSelect(d, 'uf', PAIS.nomesUf ? 'Estado' : 'UF', [['', 'Não informado'], ...PAIS.ufs.map(u => [u, PAIS.nomesUf ? PAIS.nomesUf[u] : u])], { ajuda: true }) : '')
     + (vz('municipio') ? campoTexto(d, 'municipio', 'Município', { extra: 'list="dl-municipios"', valid: esc(avisoMunicipio(d)) }) + `<datalist id="dl-municipios">${opcoesMunicipios(d.uf)}</datalist>` : '')
     + porNatureza;
@@ -8028,7 +8239,7 @@ function formAnalise() {
   const gasto = `<div class="campo field largo"><div class="campo-rot"><span class="rot">Gasto de TI real</span>${botaoAjuda('gastosReais', 'Gasto real')}</div>
       <div class="rec-anos reais"><div class="rec-cab" aria-hidden="true"><span>Ano</span><span>Valor</span><span>Período</span></div>${rl.map((x, i) => `<div class="rec-linha"><input class="input" type="text" inputmode="numeric" aria-label="Ano" data-real="${i}" data-parte="ano" value="${esc(x.ano || (reais.length ? '' : anoDe(d)))}" placeholder="${anoDe(d)}" maxlength="4" autocomplete="off"><div class="entrada input-group com-pre"><span class="pre input-addon">${PAIS.simbolo}</span><input class="input" type="text" inputmode="decimal" aria-label="Gasto de TI real de ${esc(x.ano || anoDe(d))}" data-real="${i}" data-parte="v" value="${esc(fmtIn(x.v))}" autocomplete="off"></div>${seletorPeriodo(`data-real="${i}" data-parte="meses" aria-label="Período"`, x.meses)}<span class="rec-o">${botaoOrigem('real:' + i, x.o, temValor(x))}</span>${rl.length > 1 ? btnIco('lixo', 'Remover este ano', `data-acao="del-real" data-i="${i}"`, 'peq') : '<span aria-hidden="true"></span>'}</div>`).join('')}</div>
       <div class="reais-acoes"><button type="button" class="btn xs" data-acao="add-real">${ico('mais')}Adicionar ano</button>${botaoSemDado('gastosReais', d)}</div><p class="valid" id="v-reais"></p></div>`
-    + (!temGastoReal(d) ? '' : `<div class="campo field largo"><label class="checkbox"><input type="checkbox" id="f-usarCalib" data-usar-calib ${emp.foraCalibracao ? '' : 'checked'}><span>Usar esta empresa no Personalizado<span class="dica">O gasto real entra nos percentuais do método. Vale depois de salvar.</span></span></label></div>`);
+    + '';
   // só registro: não muda a conta
   const extN = {
     listada: () => campoExtra(d, 'valorMercado', 'Valor de mercado', 'num'),
@@ -8036,7 +8247,7 @@ function formAnalise() {
     startup: () => campoExtra(d, 'captado', 'Valor captado (R$)', 'num') + campoExtra(d, 'estagio', 'Estágio', 'select', '', [['', 'Sem informação'], ['seed', 'Seed ou anjo'], ['a', 'Série A'], ['b', 'Série B'], ['c', 'Série C ou depois']]) + campoExtra(d, 'engenheiros', 'Engenheiros', 'num') + campoExtra(d, 'produto', 'Produto digital (SaaS, app)', 'texto')
   };
   const extS = { operadora: () => campoExtra(d, 'beneficiarios', 'Beneficiários', 'num'), saude: () => campoExtra(d, 'leitos', 'Leitos', 'num'), educacao: () => campoExtra(d, 'alunos', 'Alunos', 'num'), varejo: () => campoExtra(d, 'visitas', 'Visitas ao site por mês', 'num'), industria: () => campoExtra(d, 'ucs', 'Unidades consumidoras (distribuidora)', 'num'), logistica: () => campoExtra(d, 'frota', 'Frota', 'num'), tecnologia: () => campoExtra(d, 'pctTecnica', '% da equipe técnica', 'num') + campoExtra(d, 'acessos', 'Acessos (telecom)', 'num') };
-  const mais = vagas + (n !== 'publico' && n !== 'terceiro' ? campoGrupo(d) : '') + (extN[n] ? extN[n]() : '') + (extS[d.setor] ? extS[d.setor]() : '');
+  const mais = vagas + (n !== 'publico' && n !== 'terceiro' ? campoGrupo(d) : '') + (extN[n] ? extN[n]() : '') + (extS[chaveExtra(d)] ? extS[chaveExtra(d)]() : '');
   // Personalizado: os dados do método vêm primeiro, na própria análise; sem eles, o resto do formulário fica bloqueado
   const pedePers = modoPedido(d) === 'propria', persOk = modoDisponivel('propria');
   const pers = pedePers ? secaoPers() : '';
@@ -8084,18 +8295,17 @@ function validar(d) {
 function descModo(m, d = null) {
   if (m === 'padrao') { const cp = calPadrao(); return cp ? (cp.ti && cp.ti.tabela ? 'Só investimento (CAPEX), por segmento e estado' : `Receita × percentual da base ${esc(cp.rotulo || 'CR1')}`) : 'Sem base em uso'; }
   if (m === 'fgv') return 'Receita × Índice G do setor (FGV)';
-  if (m === 'propria') { const n = contagemMinha().total, D = S.calibracao.direta, pd = D && D.ativa ? (d && pctDireto(D, linhaDe(d), d.uf)) || (D.pg != null ? { p: D.pg, rot: rotDireta('', '') } : null) : null;
-    return modoDisponivel('propria') ? (D && D.ativa ? (pd ? `Informado: ${fmtPct(pd.p, 2)} da receita, ${esc(pd.rot.charAt(0).toLowerCase() + pd.rot.slice(1))}` : 'Percentuais informados pelo usuário') : plural(n, 'empresa cadastrada', 'empresas cadastradas')) : n ? 'Faltam dados' : 'Sem dados'; }
+  if (m === 'propria') { const L = listaPers(); return modoDisponivel('propria') ? `Lista própria: ${plural(L.emps.length, 'empresa', 'empresas')}, ${L.tipo === 'total' ? 'gasto total' : L.tipo.toUpperCase()}` : L ? 'Lista de outro país' : 'Sem lista enviada'; }
   return 'Pesquisas públicas, até 7 caminhos';
 }
 // o que o valor mede: gasto total de TI ou só o investimento (CAPEX)
-const rotuloTI = r => r.capex ? 'Investimento em TI (CAPEX)' : 'Investimento em TI';
+const rotuloTI = r => r.rotTI || (r.capex ? 'Investimento em TI (CAPEX)' : 'Investimento em TI');
 function seletorEscopo(d, m) {
   if (m !== 'base') return '';
   return `<div class="campo field escopo"><label for="f-escopo">O que estimar</label><select class="select" id="f-escopo" data-simples="escopo"><option value="">Gasto total de TI (CAPEX e OPEX)</option><option value="capex"${d.escopo === 'capex' ? ' selected' : ''}>Só investimento (CAPEX)</option></select></div>`;
 }
 // no Personalizado, o cartão do resultado leva aos percentuais e empresas do método, na própria análise
-const botaoEditarPers = m => m === 'propria' ? `<button type="button" class="link-btn link editar-pers" data-acao="pers-editar">${ico('editar')}Editar percentuais e empresas</button>` : '';
+const botaoEditarPers = m => m === 'propria' ? `<a class="link-btn link editar-pers" href="#/personalizado">${ico('tabela')}Ver lista do Personalizado</a>` : '';
 function seletorModo(m, suf = '', d = null) {
   return `<div class="modos" role="radiogroup" aria-label="Método">${metodosPais().map(v => {
     // o Personalizado sem dados pode ser escolhido: mostra "Adicionar dados" e a análise abre os campos dele
@@ -8237,6 +8447,7 @@ function setCampo(el) {
     if (d.viaCNPJ) delete d.viaCNPJ[c];
   } else if (el.dataset.simples) {
     const c = el.dataset.simples; d[c] = el.value;
+    if (c === 'setor') { const [a, b] = el.value.split('/'); d.setor = a || ''; d.subseg = b || ''; }
     if (d.viaCNPJ) delete d.viaCNPJ[c];
     if (c === 'fatAno' || c === 'fatMeses') delete d.viaCVM;
   } else if (el.dataset.chk) {
@@ -8427,7 +8638,7 @@ function aplicarCNPJ(j) {
   const sociosPJ = (Array.isArray(j.qsa) ? j.qsa : []).filter(s => +s.identificador_de_socio === 1 || +s.identificador_de_socio === 3).map(s => String(s.nome_socio || '').trim()).filter(Boolean).slice(0, 3);
   d.cnpjInfo = { inicio: j.data_inicio_atividade || '', capital: j.capital_social || '', sociosPJ };
   // natureza e setor
-  const sug = setorPelaAtividade(j.cnae_fiscal != null ? +String(j.cnae_fiscal).replace(/\D/g, '').padStart(7, '0').slice(0, 2) : NaN);
+  const sug = setorPelaAtividade(j.cnae_fiscal != null ? String(j.cnae_fiscal).replace(/\D/g, '').padStart(7, '0') : '');
   const cod = String(j.codigo_natureza_juridica || '').replace(/\D/g, '') || String(j.natureza_juridica || '').replace(/\D/g, '').slice(0, 4);
   if (!sug.natureza && cod) {
     if (cod === '2046') sug.natureza = 'listada';
@@ -8437,6 +8648,11 @@ function aplicarCNPJ(j) {
     else sug.natureza = enq ? 'pequena' : 'privada';
   }
   if (Array.isArray(j.qsa) && j.qsa.some(s => +s.identificador_de_socio === 3 || norm(s.qualificacao_socio).includes('exterior')) && sug.natureza !== 'publico') sug.natureza = 'subsidiaria';
+  // órgão público: a natureza jurídica separa os poderes e o nome acha o que nenhum dos dois separa (tribunais de contas, Ministério Público, defensorias)
+  if (sug.natureza === 'publico' && !sug.tipoPublico) {
+    const rs = norm(j.razao_social), pn = (PAIS.nomePub || []).find(([re]) => re.test(rs)), alvo = (pn && pn[1]) || (PAIS.natPub || {})[cod.slice(0, 4)];
+    if (alvo) { const [a, b] = alvo.split('/'); sug.setor = a; sug.subseg = b || ''; }
+  }
   aplicarNatSetor(sug, via, feitos);
   // grupo econômico: o primeiro sócio que é empresa, se o campo está vazio
   d.extras = d.extras || {};
@@ -8444,17 +8660,23 @@ function aplicarCNPJ(j) {
   return feitos;
 }
 
-// divisão da CNAE ou da CIIU (2 dígitos) → segmento, ou natureza quando começa com @
-function setorPelaAtividade(dd) {
-  const sug = {}, m = Number.isFinite(dd) && (PAIS.cnae || []).find(([a, b]) => dd >= a && dd <= b);
-  if (m) { if (m[2].startsWith('@')) { sug.natureza = m[2].slice(1); if (sug.natureza === 'publico') sug.tipoPublico = ''; } else if (m[2] !== 'naosei') sug.setor = m[2]; }
+// código da CNAE (7 dígitos) ou da CIIU (4) → segmento e subsegmento pelo prefixo mais longo da tabela; '@x' sugere a natureza
+function setorPelaAtividade(cod) {
+  const c = String(cod || '').replace(/\D/g, ''), T = PAIS.cnae || {}, sug = {};
+  let v = null;
+  for (let n = Math.min(c.length, 7); n >= 2 && v == null; n--) v = T[c.slice(0, n)] ?? null;
+  for (const p of (v || '').split(' ').filter(Boolean)) {
+    if (p[0] === '@') { sug.natureza = p.slice(1); if (sug.natureza === 'publico') sug.tipoPublico = ''; }
+    else { const [a, b] = p.split('/'); if (a !== 'naosei') { sug.setor = a; sug.subseg = b || ''; } }
+  }
   return sug;
 }
 // natureza e segmento vindos do documento entram direto, com o selo da origem
 function aplicarNatSetor(sug, via, feitos) {
   const d = UI.atual.dados;
   if (sug.natureza) { d.natureza = sug.natureza; via.natureza = true; feitos.push('natureza'); if (sug.tipoPublico != null) { d.tipoPublico = sug.tipoPublico; via.tipoPublico = true; } }
-  if (sug.setor) { d.setor = sug.setor; via.setor = true; feitos.push('segmento'); }
+  const A = (PAIS.segAntigos || {})[sug.setor]; if (A) { sug.setor = A[0]; sug.subseg = sug.subseg || A[1]; } // a base do Chile usa os ids de antes da 4.38.0
+  if (sug.setor) { d.setor = sug.setor; d.subseg = sug.subseg || ''; via.setor = true; feitos.push('segmento'); }
 }
 
 /* ---------- consulta pelo documento fora do Brasil ---------- */
@@ -8556,7 +8778,7 @@ async function consultaNIT(nit) {
   const out = { achou: true, fonte: 'o RUES' + (dep || tipo ? ' e pela Supersociedades' : ''), fRec: 'supersoc', fonteRec: 'o estado de resultados na Supersociedades' };
   if (reg) {
     out.nome = String(reg.razon_social || [reg.primer_nombre, reg.primer_apellido].filter(Boolean).join(' ')).replace(/,?\s+ADEM[AÁ]S\b.*$/i, '').trim();
-    const org = norm(reg.organizacion_juridica), sug = setorPelaAtividade(+String(reg.cod_ciiu_act_econ_pri || '').replace(/\D/g, '').padStart(4, '0').slice(0, 2));
+    const org = norm(reg.organizacion_juridica), sug = setorPelaAtividade(String(reg.cod_ciiu_act_econ_pri || '').replace(/\D/g, '').padStart(4, '0'));
     out.setor = sug.setor;
     out.natureza = sug.natureza || (org.includes('sin animo') || org.includes('esal') ? 'terceiro' : org.includes('persona natural') ? 'pequena' : org.includes('extranjera') ? 'subsidiaria' : undefined);
   }
@@ -8617,7 +8839,7 @@ acoes({
   'escolher-pais': b => { if (UI.filtroPais === b.dataset.p) return; const p = b.dataset.p; trocarSuave(() => { UI.filtroPais = p; renderAqui(); const c = $('.comecos-met .comeco'); if (c) c.focus({ preventScroll: true }); }); },
   'outro-pais': () => trocarSuave(() => { UI.filtroPais = ''; renderAqui(); const c = $('.pais-lista .pais-op'); if (c) c.focus({ preventScroll: true }); }),
   'voltar-metodo': () => trocarSuave(() => { UI.filtroPais = paisDe(UI.atual.dados); UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; history.replaceState(null, '', '#/analise/' + encodeURIComponent(UI.atual.id)); UI.rota = lerRota(); render(true); }),
-  'pers-editar': () => { if (!UI.formDireta && !UI.formMinha) UI.formDireta = novoFormDireta(); renderAqui(); const s = $('#sec-pers'); if (s) { s.scrollIntoView({ block: 'start', behavior: reduzMov() ? 'auto' : 'smooth' }); const i = $('#sec-pers [data-dirl="0"][data-parte="p"]'); if (i) i.focus({ preventScroll: true }); } },
+  'pers-editar': () => navegar('#/personalizado'),
   'escolher-modo': b => trocarSuave(() => abrirComMetodo(b.dataset.v)),
   'modelo': b => abrirEmpresaModelo(b.dataset.p || UI.filtroPais || 'BR'),
   'salvar': () => salvarEmpresa(),
@@ -8904,7 +9126,7 @@ function textoPromptIA(d) {
   // só os dados que entram na conta do método e da natureza escolhidos; sem natureza, os de todas
   const pede = c => !n || entraNaConta(d, c), orgao = ehOrgaoPublico(d), I = [];
   if (!n) I.push('Natureza (listada na bolsa, privada média ou grande, pequena, startup, subsidiária de multinacional, órgão público, estatal ou terceiro setor)');
-  if (pede('setor')) I.push('Segmento, um destes: ' + (orgao ? ['Administração pública', ...(PAIS.setoresPublicos || []).filter(x => x.id !== 'adm').map(x => x.nome)] : PAIS.filtrosSetor.filter(x => x.id !== 'naosei').map(x => x.nome)).join('; '));
+  if (pede('setor')) I.push('Segmento e subsegmento, um destes: ' + PAIS.filtrosSetor.filter(x => x.id !== 'naosei').map(x => x.nome + ' (' + (x.subs || []).map(b => b.nome).join('; ') + ')').join(' | ') + (orgao ? '. Órgão público: o segmento da área que administra (prefeituras em Administrativo)' : ''));
   const T = PAIS.termos, br = PAIS.codigo === 'BR';
   if (pede('faturamento')) I.push(br ? 'Receita líquida no Brasil, uma linha por ano, dos três últimos anos fechados' : `${T.receita} ${PAIS.noPais}, uma linha por ano, dos três últimos anos fechados`, ...(br ? ['Faturamento bruto no Brasil, só se não houver a receita líquida'] : []));
   if (pede('funcionarios')) I.push('Funcionários ' + PAIS.noPais);
@@ -9007,7 +9229,7 @@ function textoResumo(d, r) {
   if (!ehVezen(r.modoCalc)) {
     const deN = n => n ? ` de ${nf(n, 0)} empresas` : '';
     const ps = [calR.receita && calR.receita.suficiente ? `receita por funcionário medida${deN(calR.receita.n)}${rec.local ? `, com ajuste local × ${nf(rec.local.f, 2)} (${textoLocal(rec.local)})` : ''}` : '', calR.ti && calR.ti.suficiente ? (calR.ti.direta ? `percentual informado: ${fmtPct(r.modelo && r.modelo.p, 2)}` : `percentual de TI sobre a receita medido${deN(calR.ti.N)}: ${fmtPct(r.modelo && r.modelo.p, 2)} neste setor${r.modelo && r.modelo.local ? `, com ajuste local × ${nf(r.modelo.local.f, 2)} (${textoLocal(r.modelo.local)})` : ''}`) : ''].filter(Boolean);
-    const fonte = r.modoCalc !== 'padrao' ? (calR.direta ? 'percentuais informados' : `as empresas cadastradas (${descMinha()})`) : calR.modelo ? `os dados modelo do ${esc(calR.rotulo)}, fictícios` : `a base ${calR.rotulo || 'CR'} de ${dataBR(calR.data)} (${nf(calR.empresas || 0, 0)} empresas)`;
+    const fonte = r.modoCalc !== 'padrao' ? esc(descMinha()) : calR.modelo ? `os dados modelo do ${esc(calR.rotulo)}, fictícios` : `a base ${calR.rotulo || 'CR'} de ${dataBR(calR.data)} (${nf(calR.empresas || 0, 0)} empresas)`;
     b(`Método: ${nomeModo(r.modoCalc)}, com ${fonte}${ps.length ? ': ' + ps.join('; ') : ''}.${altR}`);
   } else b(`Método: ${nomeModo(r.modoCalc)}, com referências públicas (${T.fontesMetodo}).${altR}`);
   const bench = [];
@@ -9030,7 +9252,7 @@ function textoResumo(d, r) {
   if (u && rec.modo !== 'informada') lim.push('receita estimada, não oficial');
   if (inf && rec.modo === 'informada' && inf.meses < 12) lim.push(`receita de ${inf.meses} meses levada a 12 meses, sem ajuste de sazonalidade`);
   if (usados.some(e => ['terceiros', 'palpite'].includes(e.origem))) lim.push('há dados de terceiros ou palpites');
-  lim.push(r.modoCalc === 'padrao' ? calR.modelo ? `${nomeModo('padrao')} com dados modelo, fictícios: o valor só mostra a conta` : `${nomeModo('padrao')} feito com uma amostra de empresas, que pode não representar todos os setores e lugares` : r.modoCalc === 'propria' ? (calR.direta ? 'Personalizado com percentuais informados, sem medida' : `Personalizado feito com ${nf(contagemMinha().total, 0)} empresas cadastradas`) : 'Vezen BR: médias de pesquisas públicas, sem medida em empresas reais');
+  lim.push(r.modoCalc === 'padrao' ? calR.modelo ? `${nomeModo('padrao')} com dados modelo, fictícios: o valor só mostra a conta` : `${nomeModo('padrao')} feito com uma amostra de empresas, que pode não representar todos os setores e lugares` : r.modoCalc === 'propria' ? `Personalizado feito com ${plural(contagemMinha().total, 'empresa', 'empresas')} de uma lista, que pode não representar todos os segmentos e estados` : 'Vezen BR: médias de pesquisas públicas, sem medida em empresas reais');
   b('Limitações: ' + lim.join('; ') + '.');
   return L.join('\n');
 }
@@ -9899,7 +10121,7 @@ const FX = {
 const BUSCA_PAIS = { BR: 'Receita Federal, CVM e IF.data', CL: 'SII', CO: 'RUES, Supersociedades e CUIF' };
 function metInicio() {
   const usos = m => S.empresas.filter(e => modoDe(e.dados) === m).length;
-  const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesCartao(m).map(n => `<span class="badge pais-chip">${n}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : 'Sem dados'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
+  const cartao = m => { const x = METODOS[m], ok = modoDisponivel(m), n = usos(m); return `<div class="tipo${ok ? ' em-uso' : ''}"><h3>${ico(x.ico)}${x.nome}</h3>${paisesCartao(m).map(n => `<span class="badge pais-chip">${n}</span>`).join(' ')}<p>${x.resumo}</p><div class="tipo-pe"><span class="${ok ? 'estado ok' : 'estado'}"><i aria-hidden="true"></i>${ok ? (n ? plural(n, 'análise salva', 'análises salvas') : 'Disponível') : m === 'propria' ? 'Sem lista' : 'Sem dados'}</span><button type="button" class="link-btn link" data-acao="rolar" data-alvo="${x.ancora}">Fórmula</button></div></div>`; };
   return `<dl class="ficha"><div><dt>Receita líquida</dt><dd>Do ano de referência da análise (padrão: o último ano fechado). Informada, ou estimada quando falta.</dd></div>
     <div><dt>Investimento em TI</dt><dd>Do mesmo ano, com faixa provável e índice de confiança.</dd></div></dl>
   <p class="d-lead">A análise começa pelo país da empresa, que define os métodos, a moeda, as regiões e a busca pela identificação fiscal. O CR1 e o FGV são estudos do Brasil; o Personalizado vale em todos os países.</p>
@@ -9907,7 +10129,7 @@ function metInicio() {
     return [n, listaE(metodosDoPais(p).map(v => METODOS[v].curto || nomeModo(v))), (P0.id || { rot: 'CNPJ' }).rot, BUSCA_PAIS[p] || 'Não', P0.nomeMoeda]; }), { larg: ['9rem', '', '', '', ''] })}
   <div class="tipos">${MODOS.map(cartao).join('')}</div>
   ${tabM(['', 'Vezen BR', nomeModo('padrao'), 'FGV', 'Personalizado', 'Vezen MX, AR, CL, CO, PE e US'], [
-    ['Parâmetros', 'Pesquisas públicas e documentos oficiais', (calPadrao() || {}).modelo ? 'Dados modelo, fictícios' : 'Estudo de Carol Rocha, 2026', 'Pesquisa da FGV, pela calculadora da PDCA TI', 'Empresas cadastradas ou percentuais informados', 'Pesquisas e dados públicos de cada país'],
+    ['Parâmetros', 'Pesquisas públicas e documentos oficiais', (calPadrao() || {}).modelo ? 'Dados modelo, fictícios' : 'Estudo CR1, 2026', 'Pesquisa da FGV, pela calculadora da PDCA TI', 'Empresas cadastradas ou percentuais informados', 'Pesquisas e dados públicos de cada país'],
     ['Mede', 'Gasto total de TI, ou só investimento (CAPEX)', 'Só investimento (CAPEX)', 'Gasto total de TI', 'Gasto total de TI', 'Gasto total de TI'],
     ['Dados da empresa', 'Receita, funcionários, usuários, equipe de TI, adições, gasto real; órgão público: despesa de TI e equipe', 'Receita, funcionários, segmento do estudo, estado; órgão público: despesa empenhada', 'Receita, funcionários, setor da pesquisa; não vale para órgão público', 'Receita, funcionários, segmento, estado, cidade, gasto real', 'Os mesmos do Vezen, sem enquadramento'],
     ['Investimento em TI', 'Até 7 caminhos, média ponderada', fxIn(`${vv('R')} · ${vv('p', 'seg,UF')}`), fxIn(`${vv('R')} · ${vv('G', 'setor')}`), fxIn(`${vv('R')} · ${vv('p')} · ${vv('f', 'l')}`), 'Até 7 caminhos, média ponderada'],
@@ -10106,7 +10328,7 @@ const MANUTENCAO = [
   { tipo: 'auto', o: 'Cadastro da empresa (BrasilAPI) e câmbio do dia', onde: 'Busca pelo CNPJ e receita em outra moeda', ano: 'Na hora da consulta', quando: 'A cada consulta' },
   { tipo: 'anual', o: 'Câmbio de fim de ano (PTAX, FIX, BCRA, Banco Central do Chile, TRM, SBS)', onde: 'Receita em moeda estrangeira e valores em dólar', ano: 'Até 2025', rev: '2027-01-15', busca: 'PTAX, FIX, BCRA, TRM, SBS, cambioFimAno', quando: 'Todo janeiro, acrescentar o ano que fechou' },
   { tipo: 'anual', o: 'Método FGV: Índice G por setor (36ª Pesquisa Anual do Uso de TI da FGVcia)', onde: 'Método FGV e, no Vezen BR, parte de pessoal, de investimento, faixas de porte e gasto por usuário', ano: '2025 (lido em 19/11/2026)', rev: '2027-06-01', busca: 'FGV, 36ª, Índice G', quando: 'A cada nova edição da pesquisa' },
-  { tipo: 'anual', o: 'CR1: percentual de investimento em TI por segmento e estado (Carol Rocha)', onde: 'Método CR1', ano: '2026', rev: '2027-11-19', busca: 'CR1, calibracaoBase, tools/gerar-calibracao.cjs', quando: 'A cada novo estudo; uma versão nova vira CR2' },
+  { tipo: 'anual', o: 'CR1: percentual de investimento em TI por segmento e estado', onde: 'Método CR1', ano: '2026', rev: '2027-11-19', busca: 'CR1, calibracaoBase, tools/gerar-calibracao.cjs', quando: 'A cada novo estudo; uma versão nova vira CR2' },
   { tipo: 'anual', o: 'Pesquisa de Tecnologia Bancária (FEBRABAN)', onde: 'Vezen BR: investimento dos bancos e crescimento do gasto', ano: '2026, com dados de 2025', rev: '2027-07-01', busca: 'FEBRABAN', quando: 'A cada nova edição' },
   { tipo: 'anual', o: 'Salário médio de TI por UF e média nacional (Brasscom)', onde: 'Vezen BR: caminho pela equipe e ajuste por lugar', ano: 'Dezembro de 2025', rev: '2027-03-01', busca: 'Brasscom, regional.grupos, mediaNacional', quando: 'Todo ano, com os dados de dezembro' },
   { tipo: 'anual', o: 'Nível do gasto por setor (Gartner e Avasant, ABES, IBGE, balanços de bancos)', onde: 'Vezen BR: % da receita e gasto por usuário de cada setor', ano: 'Gartner e Avasant 2025; ABES 2026', rev: '2027-06-01', busca: 'Gartner, Avasant, ABES, nivel', quando: 'Todo ano, conferindo o teste do nível' },
@@ -10190,7 +10412,7 @@ function metTestes() {
 /* ---------- CR ---------- */
 function cr1Metodo(Pm) {
   const C = Pm.calibracao, cb = calPadrao(), K = nf(C.K, 0);
-  if (cb && cb.ti && cb.ti.tabela) return `<dl class="ficha"><div><dt>Autora</dt><dd>Carol Rocha</dd></div><div><dt>Base</dt><dd>Estudo de percentuais de investimento em TI por segmento e estado, 2026</dd></div><div><dt>Versão em uso</dt><dd>${esc(cb.rotulo || 'CR')}</dd></div><div><dt>Mede</dt><dd>Só investimento (CAPEX)</dd></div></dl>
+  if (cb && cb.ti && cb.ti.tabela) return `<dl class="ficha"><div><dt>Base</dt><dd>Estudo de percentuais de investimento em TI por segmento e estado, 2026</dd></div><div><dt>Versão em uso</dt><dd>${esc(cb.rotulo || 'CR')}</dd></div><div><dt>Mede</dt><dd>Só investimento (CAPEX)</dd></div></dl>
   ${eqs([vv('F'), `${vv('R')} · ${vv('p', 'seg,UF')}`], [vv('σ'), `√(${vv('s')}² + ${vv('σ', 'R')}²)`])}
   ${leg([[vv('F'), 'investimento em TI (CAPEX), valor central', ''], [vv('R'), 'receita líquida do ano de referência; no órgão público, a despesa empenhada total', 'informada ou estimada'],
     [vv('p', 'seg,UF'), '% de investimento em TI do segmento no estado; sem valor no estado, a média nacional do segmento', 'Parâmetros em uso'], [vv('s'), 'incerteza do percentual', `fixa, ${nf(cb.ti.s, 2)}`], [vv('σ', 'R'), 'incerteza da receita', 'como no Vezen']])}
@@ -10199,7 +10421,7 @@ function cr1Metodo(Pm) {
     'Gasto real, gasto declarado e despesa de TI não entram: são gasto total, não só investimento.',
     'Os segmentos são os do estudo. Sem segmento escolhido, vale o mais próximo do setor; sem setor, Serviços e outros.',
     'PRODs: a mediana das empresas de processamento de dados do governo no estudo. Serviços e outros: o percentual de prestação de serviços da pesquisa de tendências.'])}`;
-  return `<dl class="ficha"><div><dt>Autora</dt><dd>Carol Rocha</dd></div><div><dt>Base</dt><dd>${cb && cb.modelo ? 'Dados modelo, fictícios' : 'Empresas reais com gasto de TI declarado'}</dd></div><div><dt>Versão em uso</dt><dd>${cb ? esc(cb.rotulo || 'CR') : '—'}</dd></div></dl>
+  return `<dl class="ficha"><div><dt>Base</dt><dd>${cb && cb.modelo ? 'Dados modelo, fictícios' : 'Empresas reais com gasto de TI declarado'}</dd></div><div><dt>Versão em uso</dt><dd>${cb ? esc(cb.rotulo || 'CR') : '—'}</dd></div></dl>
   ${eqs([vv('F'), `${vv('R')} · ${vv('p', 'seg')} · ${vv('f', 'UF')} · ${vv('f', 'cid')} · ${vv('f', 'seg·cid')}`], [vv('σ'), `√(${vv('s')}² + ${vv('σ', 'R')}²)`])}
   ${leg([[vv('F'), 'investimento em TI, valor central', ''], [vv('R'), 'receita líquida do ano de referência', 'informada ou estimada'], [vv('p', 'seg'), '% da receita gasto com TI no segmento', 'Parâmetros em uso'],
     [vv('f', 'UF'), 'fator do estado', '1 sem valor'], [vv('f', 'cid'), 'fator da cidade; sem valor, o das demais cidades do estado', '1 sem valor'], [vv('f', 'seg·cid'), 'fator do segmento naquela cidade', '1 sem valor'],
@@ -10208,20 +10430,37 @@ function cr1Metodo(Pm) {
     'Gasto real informado (E0, E4) entra como no Vezen BR. Faixa provável, confiança e Conservadora também.', 'Setor público e terceiro setor não têm percentual: vale o Vezen do país (Vezen BR ou Vezen MX).'])}
   ${cb && cb.modelo ? `<div class="alerta alert warn">${ico('alerta')}<p>Valores <b>modelo</b>, fictícios: mostram a segmentação por segmento, estado e cidade. A primeira versão oficial será o CR1.</p></div>` : ''}`;
 }
+// segmentos oficiais que cada segmento de uma tabela (CR1, FGV) cobre: k = 'cr' ou 'fgv'
+function segsQueCobrem(T, k, id) {
+  const out = [];
+  for (const f of PAIS.filtrosSetor) {
+    if (f.id === 'naosei') continue;
+    if (f[k] === id) out.push(f.nome);
+    for (const b of f.subs || []) if (b[k] && b[k] !== f[k] && b[k] === id) out.push(f.nome + ' › ' + b.nome);
+    if (k === 'cr' && f.crPub === id) out.push(f.nome + ' (órgão público)');
+    for (const b of f.subs || []) if (k === 'cr' && b.crPub === id) out.push(f.nome + ' › ' + b.nome + ' (órgão público)');
+  }
+  if (T.orgao === id) out.push('Órgãos públicos dos demais segmentos (prefeituras e a Gestão de cada área)');
+  return out;
+}
+function tabelaCobertura(T, k) {
+  return `<div class="table-wrap"><table class="table compact"><thead><tr><th>Segmento do método</th><th>Segmentos oficiais que cobre</th></tr></thead><tbody>${Object.entries(T.tabela).map(([id, x]) => { const c = segsQueCobrem(T, k, id);
+    return `<tr><td>${esc(x.nome)}</td><td>${c.length ? esc(c.join('; ')) : '<span class="text-secondary">Só quando escolhido</span>'}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
 function cr1Parametros() {
   const cb = calPadrao();
   if (!cb) return '<p class="text-secondary">Nenhuma base em uso.</p>';
   if (cb.ti && cb.ti.tabela) {
     const segs = Object.values(cb.ti.tabela), ufs = PAIS.ufs.filter(u => segs.some(x => x.uf[u] != null)), pc = v => { const c = Math.round(v * 1e4); return fmtPct(v, c % 100 ? c % 10 ? 2 : 1 : 0); };
     return `<p class="cal-uso">${ico('check')}<span>Versão <b>${esc(cb.rotulo || 'CR')}</b>, de ${dataBR(cb.data)}: ${segs.length} segmentos, % de investimento em TI (CAPEX) por estado. Traço: sem valor no estado, vale a média nacional.</span></p>
-  <div class="table-wrap"><table class="table compact tab-cr1"><thead><tr><th>Segmento</th><th class="n numeric">Brasil</th>${ufs.map(u => `<th class="n numeric">${u}</th>`).join('')}</tr></thead><tbody>${segs.map(x => `<tr><td>${esc(x.nome)}</td><td class="n numeric"><b>${pc(x.nac)}</b></td>${ufs.map(u => `<td class="n numeric">${x.uf[u] != null ? pc(x.uf[u]) : '<span class="text-secondary">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  <div class="table-wrap"><table class="table compact tab-cr1"><thead><tr><th>Segmento</th><th class="n numeric">Brasil</th>${ufs.map(u => `<th class="n numeric">${u}</th>`).join('')}</tr></thead><tbody>${segs.map(x => `<tr><td>${esc(x.nome)}</td><td class="n numeric"><b>${pc(x.nac)}</b></td>${ufs.map(u => `<td class="n numeric">${x.uf[u] != null ? pc(x.uf[u]) : '<span class="text-secondary">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div><h4>Segmentos oficiais</h4><p class="text-secondary">O CR1 usa os próprios segmentos. A análise usa os 20 segmentos oficiais, e cada um aponta para um segmento do CR1.</p>${tabelaCobertura(cb.ti, 'cr')}`;
   }
   const ufs = Object.entries(cb.ufs || {}).sort((a, b) => b[1] - a[1]);
   return `<p class="cal-uso">${ico('check')}<span>Versão <b>${esc(cb.rotulo || 'CR')}</b>, de ${dataBR(cb.data)}: ${cb.modelo ? 'dados modelo, ' : ''}${plural(cb.empresas || 0, cb.modelo ? 'empresa fictícia' : 'empresa na base', cb.modelo ? 'empresas fictícias' : 'empresas na base')}${ufs.length ? ', de ' + ufs.map(([u, n]) => `${u} (${nf(n, 0)})`).join(', ') : ''}.</span></p>
   ${tabelasCalibracao(cb, false)}`;
 }
 function cr1Versoes() {
-  return `<ol class="lista-num"><li>Os percentuais não se editam na tela: cada mudança é uma versão nova. CR0: dados modelo. CR1: a primeira oficial, com a tabela de Carol Rocha (2026). CR1.1 para um ajuste e CR2 para uma base nova.</li>
+  return `<ol class="lista-num"><li>Os percentuais não se editam na tela: cada mudança é uma versão nova. CR0: dados modelo. CR1: a primeira oficial, com a tabela do estudo CR1 (2026). CR1.1 para um ajuste e CR2 para uma base nova.</li>
   <li>Uma versão em tabela, como o CR1, é escrita direto no arquivo. Uma versão calibrada com empresas é gerada pelo administrador com <code>node tools/gerar-calibracao.cjs &lt;planilha&gt; &lt;rótulo&gt;</code>. A planilha fica fora do repositório; no arquivo publicado entram só os parâmetros e as contagens por grupo.</li>
   <li>Os testes conferem a versão embutida, e esta tela mostra o rótulo e a data.</li></ol>
   ${notas(['Quem precisa de percentuais diferentes usa o Personalizado.'])}`;
@@ -10481,39 +10720,27 @@ function fgvMetodo() {
 function fgvParametros() {
   const F = PAIS.metodoFGV, segs = Object.values(F.ti.tabela);
   return `<p class="cal-uso">${ico('check')}<span>Referências da calculadora, da 36ª pesquisa da FGV. O CAPU, custo anual de TI por usuário, aparece na calculadora e fica aqui só para comparar: não entra na conta.</span></p>
-  <div class="table-wrap"><table class="table compact"><thead><tr><th>Setor</th><th class="n numeric">Índice G</th><th class="n numeric">CAPU</th></tr></thead><tbody>${segs.map(x => `<tr><td>${esc(x.nome)}</td><td class="n numeric"><b>${fmtPct(x.nac, 1)}</b></td><td class="n numeric">${fmtRS(x.capu)}</td></tr>`).join('')}</tbody></table></div>`;
+  <div class="table-wrap"><table class="table compact"><thead><tr><th>Setor</th><th class="n numeric">Índice G</th><th class="n numeric">CAPU</th></tr></thead><tbody>${segs.map(x => `<tr><td>${esc(x.nome)}</td><td class="n numeric"><b>${fmtPct(x.nac, 1)}</b></td><td class="n numeric">${fmtRS(x.capu)}</td></tr>`).join('')}</tbody></table></div><h4>Segmentos oficiais</h4>${tabelaCobertura(F.ti, 'fgv')}`;
 }
 
 /* ---------- Personalizado ---------- */
 function persMetodo(Pm) {
-  const C = Pm.calibracao, minG = nf(C.minGrupo ?? 5, 0);
-  return `<p class="d-lead">A fórmula do CR, com percentuais que vêm dos dados cadastrados. Vale em todos os países da ferramenta: os percentuais são proporções (gasto de TI ÷ receita), sem moeda. A análise escolhe o país, que define a moeda e a lista de estados e cidades. A base aceita empresas de um país só.</p>
-  ${eqs([vv('F'), `${vv('R')} · ${vv('p')} · ${vv('f', 'l')}`])}
-  ${tabM(['Fonte dos dados', 'O que informar', ['Mínimo', 'empresas']], [
-    ['Planilha', 'Excel, CSV ou Parquet com empresa, setor, UF, cidade, receita líquida, funcionários e gasto de TI real', nf(C.minEmpresas, 0)],
-    ['Empresas digitadas', 'Os mesmos dados, uma empresa por vez', nf(C.minEmpresas, 0)],
-    ['Análises salvas', 'Marcadas em “Usar esta empresa no Personalizado”', 'somam'],
-    ['Percentuais diretos', '% geral e, opcionalmente, por setor', '—']], { num: [false, false, true], larg: ['11rem', '', '6.5rem'] })}
-  ${notas([`Com empresas, valem as regras do CR: mínimo de ${minG} por grupo, lugares só com ${minG} empresas.`, 'Percentual abaixo de 1/5 ou acima de 5 vezes a mediana fica de fora até o valor ser confirmado.',
-    `Percentuais diretos: incerteza fixa de ${nf(0.5, 2)}, sem dispersão medida.`, 'Receita que falta: pela receita por funcionário das empresas cadastradas; sem empresas suficientes, pela do Vezen BR.'])}`;
+  return `<p class="d-lead">Receita × o percentual de TI medido numa lista de empresas, por segmento oficial e estado. A lista é uma só, de um país, e o método vale nesse país.</p>
+  ${eqs([vv('F'), `${vv('R')} · ${vv('p')}`])}
+  ${tabM(['Coluna da lista', 'Uso'], [
+    ['Segmento (obrigatória)', 'Grupo do percentual. Aceita o nome do segmento ou de um subsegmento oficial; o que não bate é escolhido ao enviar'],
+    ['Receita líquida (obrigatória)', 'Divisor do percentual'],
+    ['Gasto de TI (obrigatória)', 'O tipo (CAPEX, OPEX ou total) é escolhido ao enviar e dá o nome do resultado'],
+    ['Funcionários (obrigatória)', 'Receita por funcionário da lista, que estima a receita da empresa analisada quando falta'],
+    ['Estado, cidade, ano, nome, país', 'Opcionais. O ano junta receita e gasto do mesmo ano; o país tira as linhas de outro país']], { larg: ['14rem', ''] })}
+  ${notas(['O percentual de cada grupo é a mediana do gasto de TI ÷ receita das empresas do grupo.', 'Um grupo tem percentual próprio com 3 empresas ou mais. Senão, cai: segmento e estado, segmento, estado, geral da lista.',
+    'Empresa com percentual mais de 5 vezes acima, ou abaixo de 1/5, do percentual do grupo fica na conta, marcada como atípica.', 'Gasto real, gasto declarado e despesa de TI da empresa analisada não entram: o caminho é só receita × percentual.',
+    'Uma lista nova substitui a anterior, e as análises passam a usar os percentuais novos.'])}`;
 }
 function persDados() {
-  const L = S.calibracao.minhas, cm = calMinha(), c = contagemMinha(), C = P().calibracao, D = S.calibracao.direta, direta = !!(D && D.ativa);
-  const bts = [`<button type="button" class="btn" data-acao="minha-importar">${ico('subir')}Importar planilha</button>`,
-    L.length ? `<button type="button" class="btn" data-acao="minha-baixar" data-tooltip="Lista em CSV, para editar no Excel e importar de novo">${ico('baixar')}Baixar lista</button>`
-      : `<button type="button" class="btn" data-acao="minha-modelo" data-tooltip="Planilha vazia com as colunas que a ferramenta reconhece">${ico('baixar')}Baixar modelo</button>`,
-    `<button type="button" class="btn" data-acao="minha-nova">${ico('mais')}Adicionar empresa</button>`,
-    `<button type="button" class="btn${direta ? ' primary' : ''}" data-acao="dir-abrir">${ico('editar')}${direta ? 'Editar percentuais' : 'Informar percentuais'}</button>`];
-  let h = `<div class="acoes" style="margin-bottom:14px">${bts.join('')}</div>`;
-  if (UI.formMinha) h += formMinha();
-  if (UI.formDireta) h += formDireta();
-  const todasSalvas = cm.ti ? cm.ti.nExtrasTodas || 0 : 0;
-  if (!c.total && !direta) return h + (UI.formMinha || UI.formDireta ? '' : `<div class="vazio-cal"><h3>Sem dados cadastrados</h3><p>Com receita líquida e funcionários de ${Math.ceil(C.minEmpresas / 2)} empresas ou mais, a receita passa a ser estimada pelas empresas cadastradas. Com receita e gasto de TI real de ${nf(C.minEmpresas, 0)} ou mais, o gasto de TI passa a usar os percentuais calculados. Os percentuais também podem ser informados direto.</p></div>`);
-  h += `<p class="cal-uso">${ico(usavel(cm) ? 'check' : 'alerta')}<span>${usavel(cm) ? 'Em uso' : 'Sem efeito'}: ${direta ? 'percentuais informados' + (c.total ? ` e ${plural(c.total, 'empresa', 'empresas')} (${descMinha()}) para a receita` : '') : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})${ufsTexto(cm)}`}.</span></p>`;
-  h += tabelasCalibracao(cm, true);
-  if (L.length) h += tabelaMinhas(cm);
-  if (todasSalvas) h += tabelaSalvas(cm);
-  return h;
+  const L = listaPers();
+  return `<p class="cal-uso">${ico(L ? 'check' : 'alerta')}<span>${L ? `Em uso: ${esc(descMinha())}, ${esc(CONFIG.paises[L.pais].nome)}.` : 'Sem lista enviada.'}</span></p>
+  <div class="acoes"><a class="btn" href="#/personalizado">${ico(L ? 'tabela' : 'subir')}${L ? 'Ver lista do Personalizado' : 'Enviar lista'}</a></div>`;
 }
 // percentuais digitados por setor e estado; ficam em S.calibracao.direta e valem no lugar das empresas para o gasto de TI
 // cada linha é setor (ou todos) × estado (ou todos): pg = todos × todos, ps[setor] = setor × todos, pu['setor|UF'] e pu['|UF']
@@ -10537,13 +10764,10 @@ function pctDireto(D, l, uf) {
 }
 // seção do Personalizado na análise: os percentuais (ou as empresas) do método, antes dos dados da empresa
 function secaoPers() {
-  const D = S.calibracao.direta, direta = !!(D && D.ativa), c = contagemMinha(), ok = modoDisponivel('propria'), porEmpresas = ok && !direta;
-  if (!porEmpresas && !UI.formMinha && !UI.formDireta) UI.formDireta = novoFormDireta();
-  const corpo = UI.formMinha ? formMinha() : UI.formDireta ? formDireta(true) : '';
-  const est = ok ? `<p class="cal-uso">${ico('check')}<span>Em uso: ${direta ? 'percentuais informados' : `${plural(c.total, 'empresa', 'empresas')} (${descMinha()})`}.</span></p>`
-    : `<div class="alerta pers-bloqueio alert warn">${ico('alerta')}<p>O resto da análise abre com ao menos um percentual, ou com empresas com receita e gasto de TI.</p></div>`;
-  const bts = `<div class="acoes">${porEmpresas && !UI.formDireta ? `<button type="button" class="btn" data-acao="dir-abrir">${ico('editar')}Informar percentuais</button>` : ''}<button type="button" class="btn" data-acao="minha-importar">${ico('subir')}Importar planilha de empresas</button>${UI.formMinha ? '' : `<button type="button" class="btn" data-acao="minha-nova">${ico('mais')}Adicionar empresa</button>`}</div>`;
-  return `<section class="secao-form card pers-sec pers-inline" id="sec-pers" aria-labelledby="sec-pers-t"><div class="sf-cab"><h2 id="sec-pers-t">${ico('calib')}Dados do Personalizado</h2></div><p class="sf-desc">Percentual da receita gasto com TI por setor e estado, ou empresas com receita e gasto de TI.</p>${est}${corpo}<div class="pers-mais">${bts}</div></section>`;
+  const L = listaPers(), ok = modoDisponivel('propria');
+  const est = ok ? `<p class="cal-uso">${ico('check')}<span>Em uso: ${esc(descMinha())}.</span></p>`
+    : `<div class="alerta pers-bloqueio alert warn">${ico('alerta')}<p>${L ? `A lista em uso é ${esc(CONFIG.paises[L.pais].doPais || 'de ' + CONFIG.paises[L.pais].nome)}; o Personalizado ${esc(PAIS.noPais || 'neste país')} pede uma lista ${esc(PAIS.doPais || 'deste país')}.` : 'O Personalizado usa os percentuais de uma lista de empresas. Sem lista enviada, o resto da análise não abre.'}</p></div>`;
+  return `<section class="secao-form card pers-sec pers-inline" id="sec-pers" aria-labelledby="sec-pers-t"><div class="sf-cab"><h2 id="sec-pers-t">${ico('calib')}Lista do Personalizado</h2></div><p class="sf-desc">Percentual de TI medido numa lista de empresas, por segmento e estado.</p>${est}<div class="pers-mais acoes"><a class="btn${ok ? '' : ' primary'}" href="#/personalizado">${ico(ok ? 'tabela' : 'subir')}${ok ? 'Ver lista' : L ? 'Substituir lista' : 'Enviar lista'}</a></div></section>`;
 }
 function formDireta(fixo = false) {
   const f = UI.formDireta, err = f.erros || {};
@@ -10643,6 +10867,242 @@ function secaoBaseNova() {
   <section class="painel card"><div class="painel-cab"><div><h2>${ico('tabela')}O que cada coluna é</h2><p>Sugerido pelos títulos. O gasto de TI pede conferência: valem só valores reais, publicados ou declarados pelas empresas.</p></div></div>${htmlMapaColunas(B, true)}</section>
   <section class="painel card"><div class="painel-cab"><div><h2>${ico('calib')}Prévia, com a lista e este arquivo</h2></div></div>${cal ? tabelasCalibracao(cal, true) : `<div class="alerta critico alert crit">${ico('alerta')}<p>${esc(B.erro || 'Não deu para calcular com estas colunas.')}</p></div>`}</section>`;
 }
+
+/* ---------- Personalizado: a lista de empresas (desde a 4.38.0) ---------- */
+// uma lista só, de um país, em S.calibracao.lista = { arquivo, data, pais, tipo, emps: [{ n, c, seg, sub, uf, cid, ano, receita, ti, func }], fora }
+const PAPEIS_PERS = ['nome', 'cnpj', 'pais', 'segmento', 'subsegmento', 'uf', 'cidade', 'receita', 'gastoTI', 'funcionarios'];
+const OBRIG_PERS = { segmento: 'Segmento', receita: 'Receita líquida', gastoTI: 'Gasto de TI', funcionarios: 'Funcionários' };
+const listaPers = () => (S.calibracao && S.calibracao.lista) || null;
+const temDadosAntigos = () => !!(S.calibracao && ((S.calibracao.minhas || []).length || (S.calibracao.direta && !S.calibracao.descartada)));
+// país escrito na planilha → código; texto desconhecido fica sem país (a linha segue no país escolhido)
+function paisDoTexto(t) {
+  const x = normTxt(t); if (!x || x === '-') return null;
+  const alt = { brasil: 'BR', brazil: 'BR', br: 'BR', mexico: 'MX', mx: 'MX', argentina: 'AR', ar: 'AR', chile: 'CL', cl: 'CL', colombia: 'CO', co: 'CO', peru: 'PE', pe: 'PE', 'estados unidos': 'US', eua: 'US', usa: 'US', us: 'US', 'united states': 'US' };
+  if (alt[x]) return alt[x];
+  const p = PAISES_METODO.find(([, n]) => normTxt(n) === x); return p ? p[0] : null;
+}
+// as linhas do arquivo, já com país, ano, segmento e números conferidos
+function linhasPers(B) {
+  const regs = registrosBase(B.tab, Object.assign({}, B.mapa, { setores: {} })), P0 = CONFIG.paises[B.pais];
+  const fora = { pais: 0, ano: 0, receita: 0, ti: 0, func: 0, semSeg: 0, semUf: 0 }, valores = {}, emps = [];
+  for (const r of regs) {
+    const pp = paisDoTexto(r.paisTxt); if (pp && pp !== B.pais) { fora.pais++; continue; }
+    const k = r.chaveSetor, auto = segDoTexto(r.segTxt, r.subTxt), v = valores[k] = valores[k] || { k, auto: auto && auto.setor !== '@publico' ? auto : null, n: 0 }; v.n++;
+    const anosR = Object.keys(r.receita), anosT = Object.keys(r.gastoTI);
+    if (!anosR.length) { fora.receita++; continue; }
+    if (!anosT.length) { fora.ti++; continue; }
+    if (!(r.func > 0)) { fora.func++; continue; }
+    const comuns = anosT.filter(a => r.receita[a] != null).sort((a, b) => b - a);
+    if (!comuns.length) { fora.ano++; continue; }
+    const a = comuns[0], esc0 = B.escolhas[k], seg = esc0 != null ? esc0 : v.auto && v.auto.como !== 'aprox' ? v.auto.setor + '/' + v.auto.subseg : v.auto ? v.auto.setor + '/' + v.auto.subseg : '';
+    const [s, b] = seg.split('/');
+    if (!s) fora.semSeg++;
+    const uf = r.uf && P0.ufs.includes(r.uf) ? r.uf : ''; if (!uf && r.ufTxt) fora.semUf++;
+    emps.push({ n: r.nome, c: r.cnpj, seg: s || 'naosei', sub: b || '', uf, cid: r.cidade || '', ano: +a || 0, receita: r.receita[a], ti: r.gastoTI[a], func: r.func });
+  }
+  return { emps, fora, valores: Object.values(valores).sort((x, y) => y.n - x.n) };
+}
+function recalcularPers() {
+  const B = UI.persNova; if (!B) return;
+  const falta = Object.keys(OBRIG_PERS).filter(id => !B.mapa.papeis[id]);
+  B.falta = falta;
+  if (falta.length) { B.res = null; B.cal = null; return; }
+  B.res = linhasPers(B);
+  B.cal = comPais(B.pais, () => calcularListaPers(B.res.emps, P(), { tipo: B.tipo }));
+}
+async function lerListaPers(f) {
+  toast('Lendo ' + f.name + '…', 'info');
+  try {
+    const tab = await lerTabela(new Uint8Array(await f.arrayBuffer()), f.name);
+    if (!tab.linhas.length) throw new Error('A tabela não tem linhas de dados.');
+    const mapa = mapaAutomatico(tab), B = UI.persNova = Object.assign({ nome: f.name, tab, mapa, tipo: 'capex', escolhas: {}, pais: listaPers() ? listaPers().pais : 'BR' }, estatisticasColunas(tab));
+    // país mais frequente na coluna País, quando houver
+    const regs = registrosBase(tab, Object.assign({}, mapa, { setores: {} })), cont = {};
+    regs.forEach(r => { const p = paisDoTexto(r.paisTxt); if (p) cont[p] = (cont[p] || 0) + 1; });
+    const top = Object.entries(cont).sort((a, b) => b[1] - a[1])[0]; if (top) B.pais = top[0];
+    B.paisSugerido = !!top;
+    recalcularPers();
+    navegar('#/personalizado/conferir');
+  } catch (e) {
+    await perguntar(`<h2>Não deu para ler ${esc(f.name)}</h2><p>${esc(e.message || String(e))}</p><p class="text-secondary">Formatos aceitos: Excel (.xlsx), relatório do CRM (.xls), CSV ou texto separado por ponto e vírgula, e Parquet.</p>`, [['Fechar', null, 'primary']]);
+  }
+}
+async function usarListaPers() {
+  const B = UI.persNova; if (!B || !B.cal || !B.cal.ti) return;
+  const n = B.res.emps.length, ant = listaPers();
+  if (ant) {
+    const ok = await perguntar(`<h2>Substituir a lista de ${plural(ant.emps.length, 'empresa', 'empresas')}</h2><p>A lista ${esc(ant.arquivo)} (${esc(CONFIG.paises[ant.pais].nome)}) sai e entra ${esc(B.nome)}, com ${plural(n, 'empresa', 'empresas')} ${CONFIG.paises[B.pais].doPais || 'de ' + CONFIG.paises[B.pais].nome}. As análises pelo Personalizado passam a usar os percentuais novos. A ação não pode ser desfeita.</p>`, [['Cancelar', null], [`Substituir por ${plural(n, 'empresa', 'empresas')}`, true, 'primary']]);
+    if (!ok) return;
+  }
+  S.calibracao.lista = { arquivo: B.nome, data: new Date().toISOString(), pais: B.pais, tipo: B.tipo, emps: B.res.emps, fora: B.res.fora };
+  cacheMinha = null; UI.persNova = null; salvar(); toast('Lista em uso: ' + plural(n, 'empresa', 'empresas'));
+  navegar('#/personalizado');
+}
+async function removerListaPers() {
+  const L = listaPers(); if (!L) return;
+  const ok = await perguntar(`<h2>Remover a lista de ${plural(L.emps.length, 'empresa', 'empresas')}</h2><p>Sem lista, o Personalizado fica indisponível até uma lista nova ser enviada. A ação não pode ser desfeita.</p>`, [['Cancelar', null], ['Remover lista', true, 'danger']]);
+  if (!ok) return;
+  S.calibracao.lista = null; cacheMinha = null; salvar(); toast('Lista removida'); render(true);
+}
+// planilha modelo: as colunas e, em outra aba, as listas válidas (segmentos, subsegmentos, estados do país, tipos de gasto)
+function modeloPers() {
+  const p = (listaPers() || {}).pais || PAIS.codigo, P0 = CONFIG.paises[p];
+  const val = [];
+  for (const f of P0.filtrosSetor.filter(x => x.id !== 'naosei')) { val.push([f.nome, '']); for (const b of f.subs || []) val.push([f.nome, b.nome]); }
+  return baixarExcel('vezen-personalizado-modelo.xlsx', [
+    { nome: 'Empresas', colunas: [{ t: 'Nome da empresa', l: 30 }, { t: P0.termos && P0.termos.idFiscal || 'CNPJ', l: 20 }, { t: 'País', l: 14 }, { t: 'Segmento', l: 28 }, { t: 'Subsegmento', l: 34 }, { t: 'Estado', l: 10 }, { t: 'Cidade', l: 18 }, { t: 'Ano', tipo: 'ano', l: 8 }, { t: 'Receita líquida', tipo: 'int', l: 18 }, { t: 'Gasto de TI', tipo: 'int', l: 16 }, { t: 'Funcionários', tipo: 'int', l: 14 }],
+      linhas: [['Empresa Exemplo S.A.', '', P0.nome, 'Comércio', 'Varejo', P0.ufs[0], '', ANO - 1, 500000000, 7500000, 1200]] },
+    { nome: 'Segmentos', colunas: [{ t: 'Segmento', l: 40 }, { t: 'Subsegmento', l: 70 }], linhas: val },
+    { nome: 'Estados', colunas: [{ t: 'Sigla', l: 10 }, { t: 'Nome', l: 30 }], linhas: P0.ufs.map(u => [siglaUf(u), P0.nomesUf ? P0.nomesUf[u] : u]) },
+    { nome: 'Tipo de gasto', colunas: [{ t: 'Tipo', l: 10 }, { t: 'O que mede', l: 40 }], linhas: Object.entries(TIPOS_GASTO).map(([k, v]) => [k.toUpperCase(), v]) }
+  ]);
+}
+function excelPers() {
+  const L = listaPers(); if (!L) return;
+  const cal = calMinha(), T = cal.ti ? cal.ti.tabela : {}, nome = id => (T[id] || {}).nome || 'Sem segmento';
+  const sub = (s, b) => { const f = CONFIG.paises[L.pais].filtrosSetor.find(x => x.id === s), x = f && (f.subs || []).find(y => y.id === b); return x ? x.nome : ''; };
+  return baixarExcel('vezen-personalizado-' + dataArq() + '.xlsx', [
+    { nome: 'Empresas', colunas: [{ t: 'Nome', l: 30 }, { t: 'Documento', l: 18 }, { t: 'Segmento', l: 28 }, { t: 'Subsegmento', l: 34 }, { t: 'Estado', l: 8 }, { t: 'Cidade', l: 18 }, { t: 'Ano', tipo: 'ano', l: 8 }, { t: 'Receita líquida', tipo: 'int', l: 18 }, { t: 'Gasto de TI', tipo: 'int', l: 16 }, { t: 'Funcionários', tipo: 'int', l: 14 }, { t: 'Gasto de TI ÷ receita', tipo: 'pct', l: 12 }],
+      linhas: L.emps.map(e => [e.n, e.c, nome(e.seg), sub(e.seg, e.sub), siglaUf(e.uf), e.cid, e.ano || '', e.receita, e.ti, e.func, e.ti / e.receita]) },
+    { nome: 'Percentuais', colunas: [{ t: 'Segmento', l: 40 }, { t: 'Estado', l: 10 }, { t: 'Empresas', tipo: 'int', l: 10 }, { t: 'Percentual usado', tipo: 'pct', l: 14 }, { t: 'Origem do percentual', l: 40 }],
+      linhas: Object.values(T).flatMap(S => [[S.nome, 'Todos', S.n, S.nac, rotGrupoPers(S, '')], ...Object.keys(S.uf).map(u => [S.nome, siglaUf(u), S.nUf[u] || 0, S.uf[u], rotGrupoPers(S, u)])]) }
+  ]);
+}
+// dados do formato anterior (empresas digitadas e percentuais): ficam guardados até a pessoa baixar ou descartar
+function excelPersAntigo() {
+  const L = S.calibracao.minhas || [], D = S.calibracao.direta;
+  const ult = o => { const a = Object.keys(o || {}).sort().pop(); return a ? [+a || '', o[a]] : ['', '']; };
+  const abas = [{ nome: 'Empresas', colunas: [{ t: 'Nome', l: 30 }, { t: 'CNPJ', l: 18 }, { t: 'Segmento', l: 28 }, { t: 'Estado', l: 8 }, { t: 'Cidade', l: 18 }, { t: 'Ano da receita', tipo: 'ano', l: 8 }, { t: 'Receita líquida', tipo: 'int', l: 18 }, { t: 'Ano do gasto', tipo: 'ano', l: 8 }, { t: 'Gasto de TI', tipo: 'int', l: 16 }, { t: 'Funcionários', tipo: 'int', l: 14 }],
+    linhas: L.map(x => { const [ar, r] = ult(x.receita), [at, t] = ult(x.gastoTI); return [x.nome || '', x.cnpj || '', nomeFiltro(x.setor || 'naosei'), x.uf || '', x.cidade || '', ar, r, at, t, x.func || '']; }) }];
+  if (D) abas.push({ nome: 'Percentuais', colunas: [{ t: 'Setor', l: 30 }, { t: 'Estado', l: 10 }, { t: 'Percentual', tipo: 'pct', l: 12 }], linhas: linhasDireta(D).map(x => [x.l ? nomeLinha(x.l) : 'Todos os setores', x.uf || 'Todos', x.p]) });
+  return baixarExcel('vezen-personalizado-anterior-' + dataArq() + '.xlsx', abas);
+}
+async function descartarPersAntigo() {
+  const ok = await perguntar('<h2>Descartar os dados anteriores</h2><p>As empresas digitadas e os percentuais do formato anterior saem deste navegador. A ação não pode ser desfeita.</p>', [['Cancelar', null], ['Descartar', true, 'danger']]);
+  if (!ok) return;
+  S.calibracao.minhas = []; S.calibracao.direta = null; salvar(); toast('Dados anteriores descartados'); render(true);
+}
+const avisoPersAntigo = () => !temDadosAntigos() ? '' : `<div class="alert warn">${ico('alerta')}<div><p><b>Dados no formato anterior.</b> ${plural((S.calibracao.minhas || []).length, 'empresa digitada ou importada', 'empresas digitadas ou importadas')}${S.calibracao.direta ? ' e percentuais informados' : ''}. Desde a versão 4.38.0 o Personalizado usa só uma lista enviada; esses dados não entram mais na conta.</p>
+  <div class="acoes"><button type="button" class="btn xs" data-acao="pers-antigo-excel">${ico('baixar')}Baixar dados anteriores</button><button type="button" class="btn xs ghost" data-acao="pers-antigo-descartar">${ico('lixo')}Descartar</button></div></div></div>`;
+const stat = (rot, val, pe, icone, tom = '') => `<div class="stat"><span class="stat-label"><span class="stat-icon ${tom}">${ico(icone)}</span>${rot}</span><span class="stat-value">${val}</span><span class="stat-delta"><span>${pe}</span></span></div>`;
+const pctP = v => v == null ? '—' : fmtPct(v, 2);
+function tabelaSegPers(cal, so) {
+  const T = cal.ti.tabela, at = {}; (cal.lista || []).forEach(() => {});
+  const ids = Object.keys(T).filter(id => id !== 'naosei' && (!so || T[id].n));
+  const rot = cal.ti.capex ? 'CAPEX ÷ receita' : cal.ti.tipo === 'opex' ? 'OPEX ÷ receita' : 'Gasto ÷ receita';
+  return `<div class="table-wrap"><table class="table compact"><thead><tr><th>Segmento</th><th class="n numeric">Empresas</th><th class="n numeric">${rot}</th></tr></thead><tbody>${ids.map(id => { const S = T[id], a = (cal.atipSeg || {})[id];
+    return `<tr><td>${esc(S.nome)}${a ? ` <span class="badge warn">${plural(a, 'atípica', 'atípicas')}</span>` : ''}</td><td class="n numeric">${S.n || '—'}</td><td class="n numeric">${S.org === 'seg' ? `<b>${pctP(S.nac)}</b>` : `${pctP(S.nac)} <small class="text-secondary">geral da lista</small>`}</td></tr>`; }).join('')}
+    <tr><td><b>Geral da lista</b></td><td class="n numeric"><b>${nf(cal.empresas, 0)}</b></td><td class="n numeric"><b>${pctP(cal.pg)}</b></td></tr></tbody></table></div>`;
+}
+function tabelaSegUfPers(cal) {
+  const T = cal.ti.tabela, ids = Object.keys(T).filter(id => id !== 'naosei' && T[id].n && Object.keys(T[id].nSU || {}).length);
+  if (!ids.length) return '<p class="text-secondary">A lista não traz estado: o percentual é o do segmento.</p>';
+  return `<div class="table-wrap"><table class="table compact"><thead><tr><th>Estado</th><th class="n numeric">Empresas</th><th class="n numeric">Percentual</th></tr></thead><tbody>${ids.map(id => { const S = T[id];
+    return `<tr class="grupo-linha"><th scope="rowgroup" colspan="2">${esc(S.nome)} <small class="text-secondary">${plural(S.n, 'empresa', 'empresas')}</small></th><td class="n numeric"><b>${pctP(S.nac)}</b></td></tr>` + Object.keys(S.nSU).sort((a, b) => S.nSU[b] - S.nSU[a]).map(u =>
+      `<tr><td>${esc(siglaUf(u))}</td><td class="n numeric">${S.nSU[u]}</td><td class="n numeric">${S.uf[u] != null && S.orgUf[u] === 'seg-uf' ? `<b>${pctP(S.uf[u])}</b>` : `${pctP(S.uf[u] ?? S.nac)} <small class="text-secondary">${S.uf[u] != null ? 'do estado' : S.org === 'seg' ? 'do segmento' : 'geral da lista'}</small>`}</td></tr>`).join(''); }).join('')}</tbody></table></div>`;
+}
+function textoFora(f, extra) {
+  const it = [];
+  if (f.pais) it.push(`<b>${plural(f.pais, 'linha', 'linhas')}</b> de outros países`);
+  const num = [[f.receita, 'sem receita'], [f.ti, 'sem gasto de TI'], [f.func, 'sem funcionários'], [f.ano, 'com receita e gasto de TI de anos diferentes']].filter(x => x[0]);
+  if (num.length) it.push(num.map(([n, t]) => `<b>${plural(n, 'linha', 'linhas')}</b> ${t}`).join(', ') + ': número obrigatório faltando ou inválido');
+  if (f.semSeg) it.push(`<b>${plural(f.semSeg, 'linha', 'linhas')}</b> sem segmento entram só no percentual geral`);
+  if (f.semUf) it.push(`<b>${plural(f.semUf, 'linha', 'linhas')}</b> com estado não reconhecido entram sem estado`);
+  if (extra) it.push(extra);
+  return it.length ? `<ul class="lista-fora">${it.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p class="text-secondary">Todas as linhas entraram na conta.</p>';
+}
+const nForaPers = f => (f.pais || 0) + (f.receita || 0) + (f.ti || 0) + (f.func || 0) + (f.ano || 0);
+function atipSeg(cal, emps) {
+  const T = cal.ti.tabela, out = {};
+  for (const e of emps) { const S = T[e.seg] || T.naosei, ref = S.uf[e.uf] ?? S.nac, p = e.ti / e.receita; if (ref > 0 && (p > ref * 5 || p < ref / 5)) out[e.seg] = (out[e.seg] || 0) + 1; }
+  return out;
+}
+function statsPers(cal, fora, pais) {
+  const P0 = CONFIG.paises[pais], rpe = cal.receita ? comPais(pais, () => fmtRS(cal.receita.rpeGeral)) : '—';
+  return `<div class="stat-grid">${stat('Empresas na conta', nf(cal.empresas, 0), nForaPers(fora) ? plural(nForaPers(fora), 'linha fora', 'linhas fora') : 'nenhuma linha fora', 'empresas')}
+    ${stat('Percentual geral', pctP(cal.pg), esc(cal.ti ? cal.ti.rotTI : ''), 'calib')}
+    ${stat('Receita por funcionário', rpe, 'estima a receita que falta na análise', 'moeda')}
+    ${stat('Atípicas', nf(cal.atipicas, 0), 'na conta, marcadas', 'alerta', cal.atipicas ? 'warn' : '')}</div>`;
+}
+function telaPersVazia() {
+  return `<div class="cab page-title-row"><div class="cab-txt"><h1>Personalizado</h1><p class="sub page-description">Percentuais de TI medidos numa lista de empresas de um país, por segmento e estado.</p></div></div>
+  ${avisoPersAntigo()}
+  <div class="vazio empty-state"><span class="empty-state-icon">${ico('calib')}</span><h2>Sem lista enviada</h2><p>A lista traz, para cada empresa, segmento, receita líquida, gasto de TI e funcionários; estado, cidade, ano e nome são opcionais. Uma lista só vale para a ferramenta inteira, de um país.</p>
+    <div class="acoes"><button type="button" class="btn primary" data-acao="pers-enviar">${ico('subir')}Enviar lista</button><button type="button" class="btn" data-acao="pers-modelo">${ico('baixar')}Baixar planilha modelo</button></div></div>`;
+}
+function telaPersLista() {
+  const L = listaPers(), cal = calMinha(), P0 = CONFIG.paises[L.pais];
+  if (!cal.ti) return telaPersVazia();
+  cal.atipSeg = atipSeg(cal, L.emps);
+  const nUfs = Object.values(cal.ti.tabela).filter(S => Object.values(S.orgUf).includes('seg-uf')).length;
+  return `<div class="cab page-title-row"><div class="cab-txt"><h1>Personalizado</h1><p class="sub page-description">${esc(L.arquivo)}, enviada em ${dataBR(L.data)}. ${esc(P0.nome)}, ${esc(TIPOS_GASTO[L.tipo])}.</p></div>
+    <div class="acoes"><button type="button" class="btn" data-acao="pers-excel">${ico('baixar')}Baixar Excel</button><button type="button" class="btn" data-acao="pers-enviar">${ico('subir')}Substituir lista</button>
+    <button type="button" class="btn icon ghost" data-acao="pers-remover" aria-label="Remover lista" data-tooltip="Remover lista">${ico('lixo')}</button></div></div>
+  ${avisoPersAntigo()}
+  ${L.pais !== PAIS.codigo && UI.rota.tela !== 'personalizado' ? '' : ''}
+  ${statsPers(cal, L.fora || {}, L.pais)}
+  <section class="pers-sec" aria-labelledby="pers-seg"><h2 id="pers-seg">Segmento</h2><p class="text-secondary">Mediana do gasto de TI ÷ receita. Segmento com menos de ${cal.min} empresas usa o geral da lista.</p>${tabelaSegPers(cal)}</section>
+  <section class="pers-sec" aria-labelledby="pers-uf"><div class="pers-sec-cab"><h2 id="pers-uf">Segmento e estado</h2><span class="text-secondary">Segmentos com percentual próprio em algum estado: ${nUfs} de 20</span></div>
+    <p class="text-secondary">Estado com ${cal.min} empresas ou mais tem percentual próprio; com menos, vale o do segmento (ou, sem ele, o do estado, e depois o geral).</p>${tabelaSegUfPers(cal)}</section>
+  <section class="pers-sec" aria-labelledby="pers-fora"><h2 id="pers-fora">Fora da conta</h2>${textoFora(L.fora || {}, cal.atipicas ? `<b>${plural(cal.atipicas, 'empresa', 'empresas')}</b> com valores muito fora do padrão (mais de 5 vezes, ou menos de 1/5, o percentual do grupo): ficam na conta, marcadas como atípicas` : '')}</section>`;
+}
+function opcoesSegPers(v) {
+  const op = (val, t) => `<option value="${esc(val)}"${val === v ? ' selected' : ''}>${esc(t)}</option>`;
+  return op('', 'Sem segmento: só no geral') + PAIS.filtrosSetor.filter(f => f.id !== 'naosei').map(f => `<optgroup label="${esc(f.nome)}">${op(f.id + '/', f.nome)}${(f.subs || []).map(b => op(f.id + '/' + b.id, b.nome)).join('')}</optgroup>`).join('');
+}
+function telaPersConferir() {
+  const B = UI.persNova;
+  if (!B) return telaPersVazia();
+  const P0 = CONFIG.paises[B.pais], cal = B.cal, n = cal && cal.ti ? B.res.emps.length : 0;
+  const cols = PAPEIS_PERS.map(id => PAPEIS_BASE.find(p => p.id === id)).filter(Boolean);
+  const ops = (sel) => `<option value="">Não usar</option>` + B.tab.colunas.map(c => `<option value="${esc(c)}"${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  const colunas = `<div class="mapa-grade">${cols.map(p => { const x = B.mapa.papeis[p.id], col = x ? x.cols[0] : '';
+    return `<label for="mp-${p.id}">${esc(p.rot === 'Gasto real de TI' ? 'Gasto de TI' : p.rot)}${OBRIG_PERS[p.id] ? ' <small class="text-secondary">obrigatória</small>' : ''}</label><div class="mapa-c"><div class="mapa-sel"><select class="select" id="mp-${p.id}" data-mapa="${p.id}">${ops(col)}</select></div>${col ? `<small class="text-secondary">${nf(B.cont[col] || 0, 0)} preenchidas${B.amostra[col] ? '; ex.: ' + esc(B.amostra[col]) : ''}</small>` : ''}</div>`; }).join('')}</div>`;
+  const nCols = cols.filter(p => B.mapa.papeis[p.id]).length;
+  const faltam = (B.falta || []).map(id => OBRIG_PERS[id]);
+  const pre = B.res ? B.res.valores.filter(v => !(v.auto && v.auto.como !== 'aprox') || B.escolhas[v.k] != null) : [];
+  const valores = !B.res ? '' : !pre.length ? '<p class="text-secondary">Todos os segmentos do arquivo são da lista oficial.</p>'
+    : `<div class="table-wrap"><table class="table compact valores-pers"><thead><tr><th>No arquivo</th><th class="n numeric">Linhas</th><th>Segmento usado</th></tr></thead><tbody>${pre.map((v, i) => { const atual = B.escolhas[v.k] != null ? B.escolhas[v.k] : v.auto ? v.auto.setor + '/' + v.auto.subseg : '';
+      const dica = B.escolhas[v.k] != null ? '' : v.auto ? `<small class="sug">${ico('lampada')}Sugestão pelo texto</small>` : `<small class="sem-sug">${ico('alerta')}Sem sugestão: a linha entra só no geral</small>`;
+      return `<tr><td><b>${esc(v.k)}</b></td><td class="n numeric">${nf(v.n, 0)}</td><td><select class="select" data-pers-val="${i}" aria-label="Segmento para ${esc(v.k)}">${opcoesSegPers(atual)}</select>${dica}</td></tr>`; }).join('')}</tbody></table></div>`;
+  UI.persVals = pre.map(v => v.k);
+  const tipos = Object.keys(TIPOS_GASTO).map(k => `<label><input type="radio" name="pers-tipo" value="${k}" data-pers-tipo${B.tipo === k ? ' checked' : ''}><span>${k === 'total' ? 'Total' : k.toUpperCase()}</span></label>`).join('');
+  return `<div class="cab page-title-row"><div class="cab-txt"><h1>Conferir a lista</h1><p class="sub page-description">${esc(B.nome)}: ${plural(B.tab.linhas.length, 'linha', 'linhas')} e ${plural(B.tab.colunas.length, 'coluna', 'colunas')}.</p></div>
+    <div class="acoes"><button type="button" class="btn" data-acao="pers-cancelar">Cancelar</button><button type="button" class="btn primary" data-acao="pers-usar"${n ? '' : ' disabled'}>${ico('check')}Usar lista de ${plural(n, 'empresa', 'empresas')}</button></div></div>
+  ${faltam.length ? `<div class="alert crit">${ico('alerta')}<p>Falta a coluna obrigatória: ${esc(juntarE(faltam))}. A coluna certa pode ser escolhida em Colunas, abaixo.</p></div>` : ''}
+  <section class="painel card" aria-labelledby="pc-pais"><div class="painel-cab"><h2 id="pc-pais">${ico('globo')}País e tipo de gasto</h2></div>
+    <div class="pers-duas"><div class="campo field"><label for="pers-pais">País da lista</label><select class="select" id="pers-pais" data-pers-pais>${PAISES_METODO.map(([c, nm]) => `<option value="${c}"${c === B.pais ? ' selected' : ''}>${esc(nm)}</option>`).join('')}</select>
+      <span class="dica">${B.paisSugerido ? 'Sugerido pela coluna País. ' : ''}${B.res && B.res.fora.pais ? plural(B.res.fora.pais, 'linha de outro país fica fora', 'linhas de outros países ficam fora') + '.' : 'Uma lista vale para um país só.'}</span></div>
+      <div class="campo field"><span class="field-label" id="pers-tipo-l">Tipo do gasto de TI</span><div class="segmented" role="radiogroup" aria-labelledby="pers-tipo-l">${tipos}</div><span class="dica">O resultado leva este nome: ${esc(TIPOS_GASTO[B.tipo])}.</span></div></div></section>
+  <section class="painel card" aria-labelledby="pc-val"><div class="painel-cab"><h2 id="pc-val">${ico('tabela')}Valores fora da lista</h2></div><p class="text-secondary">Segmentos do arquivo que não têm o nome exato de um segmento ou subsegmento oficial. A escolha vale para todas as linhas com o mesmo valor.</p>${valores}</section>
+  <section class="painel card" aria-labelledby="pc-pre"><div class="painel-cab"><h2 id="pc-pre">${ico('calib')}Prévia dos percentuais</h2></div>
+    ${cal && cal.ti ? statsPers(cal, B.res.fora, B.pais) + tabelaSegPers(cal, true) + `<h3>Fora da conta</h3>` + textoFora(B.res.fora) : `<p class="text-secondary">${faltam.length ? 'A prévia aparece com as quatro colunas obrigatórias.' : 'São precisas 3 empresas com os números obrigatórios.'}</p>`}</section>
+  <details class="painel card"${faltam.length ? ' open' : ''}><summary><h2>${ico('tabela')}Colunas <small class="text-secondary">${nCols} reconhecidas</small></h2></summary>${colunas}</details>`;
+}
+TELAS.personalizado = {
+  titulo: r => r.id === 'conferir' ? 'Conferir a lista' : 'Personalizado',
+  entrar(r) { if (r.id === 'conferir' && !UI.persNova) { history.replaceState(null, '', '#/personalizado'); } return true; },
+  render: r => r.id === 'conferir' && UI.persNova ? telaPersConferir() : listaPers() ? comPais(listaPers().pais, () => telaPersLista()) : telaPersVazia(),
+  change(e) {
+    const t = e.target, B = UI.persNova; if (!B) return;
+    if (t.dataset.mapa != null) { mudarMapaDe(B, t); }
+    else if (t.hasAttribute('data-pers-pais')) { B.pais = t.value; B.paisSugerido = false; }
+    else if (t.hasAttribute('data-pers-tipo')) { B.tipo = t.value; }
+    else if (t.dataset.persVal != null) { B.escolhas[UI.persVals[+t.dataset.persVal]] = t.value; }
+    else return;
+    recalcularPers(); renderAqui(); manterFoco(t);
+  }
+};
+acoes({
+  'pers-enviar': () => $('#arq-pers').click(),
+  'pers-modelo': () => modeloPers(),
+  'pers-excel': () => excelPers(),
+  'pers-usar': () => usarListaPers(),
+  'pers-cancelar': () => { UI.persNova = null; navegar('#/personalizado'); },
+  'pers-remover': () => removerListaPers(),
+  'pers-antigo-excel': () => excelPersAntigo(),
+  'pers-antigo-descartar': () => descartarPersAntigo()
+});
 
 /* ---------- testes de aceitação ---------- */
 function telaTestes() {
@@ -11163,12 +11623,15 @@ const GLOSSARIO = [
   { id: 'metodo-vezen', t: 'Vezen BR', c: 'calc', m: 'met-visao',
     d: 'O método da própria ferramenta: fórmulas e médias de pesquisas públicas, até sete caminhos de cálculo juntados pela precisão, com índice de confiança. Os parâmetros são fixos.',
     u: 'Serve para qualquer empresa, inclusive sem receita.' },
-  { id: 'cr1', t: 'CR', n: 'CR, de Carol Rocha', c: 'calc', a: ['CR', 'CR0', 'CR1', 'CR0', 'CR1', 'CR1.1', 'CR2'], m: 'cr1-metodo',
-    d: 'Método que multiplica a receita líquida pelo percentual de investimento em TI (CAPEX) do segmento no estado, do estudo de Carol Rocha. Versões: CR0 (dados modelo), CR1 (primeira oficial, 2026), CR1.1, CR2.',
+  { id: 'cr1', t: 'CR', n: 'CR, estudo de percentuais de TI por segmento e estado', c: 'calc', a: ['CR', 'CR0', 'CR1', 'CR0', 'CR1', 'CR1.1', 'CR2'], m: 'cr1-metodo',
+    d: 'Método que multiplica a receita líquida pelo percentual de investimento em TI (CAPEX) do segmento no estado, do estudo CR1. Versões: CR0 (dados modelo), CR1 (primeira oficial, 2026), CR1.1, CR2.',
     u: 'Serve para empresas parecidas com as da base e com receita conhecida.' },
   { id: 'personalizado', t: 'Personalizado', c: 'calc', m: 'pers-metodo',
-    d: 'A mesma conta do CR, mas com percentuais tirados das empresas cadastradas ou digitados.',
-    u: 'É o único método em que a pessoa muda os parâmetros.' },
+    d: 'Receita líquida × o percentual de TI medido numa lista de empresas enviada, por segmento e estado. Uma lista só, de um país.',
+    u: 'Serve quando há uma lista própria de empresas com receita, gasto de TI e funcionários.' },
+  { id: 'prod', t: 'PROD', n: 'Processamento de dados do governo', c: 'calc', a: ['PROD', 'PRODs'],
+    d: 'Empresa pública de processamento de dados, que presta serviços de TI ao governo (por exemplo, as empresas estaduais de processamento de dados).',
+    u: 'É um subsegmento de Tecnologia; no CR1, o órgão público desse subsegmento usa o percentual PRODs.' },
   { id: 'ep', t: 'EP', n: 'Pela receita e o percentual da base', c: 'calc', m: 'cr1-metodo',
     d: 'Caminho dos métodos CR e Personalizado: receita líquida vezes o percentual de TI. No CR, o do segmento no estado; no Personalizado, o do setor, ajustado pelo estado e pela cidade.' },
   { id: 'pmd', t: 'PMD', n: 'Próximo melhor dado', c: 'calc', a: ['próximo melhor dado'], ci: true, m: 'met-pmd',
@@ -11458,7 +11921,7 @@ const TOUR = [
   { titulo: 'O que veio do CNPJ', texto: 'Nome, estado, município, natureza e setor vêm da Receita Federal; a receita, da DRE na CVM ou do balanço no Banco Central. Esses campos ganham o selo via CNPJ. Abaixo do CNPJ fica o que foi preenchido ou por que a busca falhou; o que faltar se preenche à mão.',
     alvo: [() => campoDoTour('#f-cnpj')] },
   { titulo: 'Natureza e setor', texto: 'Mudam o formulário e o cálculo. A busca pelo CNPJ preenche os dois pela natureza jurídica e pela CNAE, com o selo via CNPJ. O Banco do Brasil é uma estatal do setor bancário.',
-    acao: 'Confira. Se a busca falhou, escolha Setor público, Estatal e Banco', alvo: [() => campoDoTour('#f-natureza')], tarefa: () => { const d = dadosTour(); return !!d && d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'banco'; } },
+    acao: 'Confira. Se a busca falhou, escolha Setor público, Estatal e Finanças › Bancos Tradicionais', alvo: [() => campoDoTour('#f-natureza')], tarefa: () => { const d = dadosTour(); return !!d && d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'financas'; } },
   { titulo: 'Receita', texto: 'Base da maioria dos cálculos. Veio da CVM, já com a origem Oficial. À mão, o valor pode ser abreviado: 73,9 bi.',
     acao: 'Confira a receita; se a busca não a trouxe, digite 73,9 bi', alvo: ['#app .campo-rec'], tarefa: () => { const d = dadosTour(); return !!d && +((d.faturamento || {}).v) > 0; } },
   { titulo: 'Funcionários', texto: 'Outro caminho de cálculo, independente da receita. Não vem do CNPJ.',
@@ -11566,6 +12029,7 @@ $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
 $('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.23</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
+$('#arq-pers').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerListaPers(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
 
 /* início */

@@ -1,0 +1,56 @@
+Empresa;CNPJ;País;Segmento;Subsegmento;UF;Cidade;Ano;Receita líquida;Gasto de TI;Funcionários
+Empresa Ficticia 1;;Brasil;Comércio;Varejo;SP;;2025;100000000;960000;111
+Empresa Ficticia 2;;Brasil;Varejo;;SP;;2025;137000000;2260500;152
+Empresa Ficticia 3;;Brasil;Bancos;;RJ;;2025;174000000;6264000;193
+Empresa Ficticia 4;;Brasil;Finanças;Bancos Digitais;MG;;2025;211000000;11394000;234
+Empresa Ficticia 5;;Brasil;Tecnologia;;SP;;2025;248000000;12400000;276
+Empresa Ficticia 6;;Brasil;Saúde;Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas;PR;;2025;285000000;5700000;317
+Empresa Ficticia 7;;Brasil;Indústria Leve;;SP;;2025;322000000;3542000;358
+Empresa Ficticia 8;;Brasil;Agroindústria;;SP;;2025;359000000;2584800;399
+Empresa Ficticia 9;;Brasil;Outros;;RJ;;2025;396000000;9504000;440
+Empresa Ficticia 10;;Brasil;Comércio;Varejo;MG;;2025;433000000;5196000;481
+Empresa Ficticia 11;;Brasil;Varejo;;SP;;2025;470000000;5640000;522
+Empresa Ficticia 12;;Brasil;Bancos;;PR;;2025;507000000;22308000;563
+Empresa Ficticia 13;;Brasil;Finanças;Bancos Digitais;SP;;2025;544000000;22032000;604
+Empresa Ficticia 14;;Brasil;Tecnologia;;SP;;2025;581000000;34860000;646
+Empresa Ficticia 15;;Brasil;Saúde;Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas;RJ;;2025;618000000;15450000;687
+Empresa Ficticia 16;;Brasil;Indústria Leve;;MG;;2025;655000000;5240000;728
+Empresa Ficticia 17;;Brasil;Agroindústria;;SP;;2025;692000000;6089600;769
+Empresa Ficticia 18;;Brasil;Outros;;PR;;2025;729000000;13122000;810
+Empresa Ficticia 19;;Brasil;Comércio;Varejo;SP;;2025;766000000;11030400;851
+Empresa Ficticia 20;;Brasil;Varejo;;SP;;2025;803000000;12045000;892
+Empresa Ficticia 21;;Brasil;Bancos;;RJ;;2025;840000000;26880000;933
+Empresa Ficticia 22;;Brasil;Finanças;Bancos Digitais;MG;;2025;877000000;43411500;974
+Empresa Ficticia 23;;Brasil;Tecnologia;;SP;;2025;914000000;41130000;1016
+Empresa Ficticia 24;;Brasil;Saúde;Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas;PR;;2025;951000000;28530000;1057
+Empresa Ficticia 25;;Brasil;Indústria Leve;;SP;;2025;988000000;9880000;1098
+Empresa Ficticia 26;;Brasil;Agroindústria;;SP;;2025;125000000;800000;139
+Empresa Ficticia 27;;Brasil;Outros;;RJ;;2025;162000000;3564000;180
+Empresa Ficticia 28;;Brasil;Comércio;Varejo;MG;;2025;199000000;2149200;221
+Empresa Ficticia 29;;Brasil;Varejo;;SP;;2025;236000000;4248000;262
+Empresa Ficticia 30;;Brasil;Bancos;;PR;;2025;273000000;10920000;303
+Empresa Ficticia 31;;Brasil;Finanças;Bancos Digitais;SP;;2025;310000000;11160000;344
+Empresa Ficticia 32;;Brasil;Tecnologia;;SP;;2025;347000000;19085000;386
+Empresa Ficticia 33;;Brasil;Saúde;Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas;RJ;;2025;384000000;8640000;427
+Empresa Ficticia 34;;Brasil;Indústria Leve;;MG;;2025;421000000;5052000;468
+Empresa Ficticia 35;;Brasil;Agroindústria;;SP;;2025;458000000;3664000;509
+Empresa Ficticia 36;;Brasil;Outros;;PR;;2025;495000000;7920000;550
+Empresa Ficticia 37;;Brasil;Comércio;Varejo;SP;;2025;532000000;7022400;591
+Empresa Ficticia 38;;Brasil;Varejo;;SP;;2025;569000000;7681500;632
+Empresa Ficticia 39;;Brasil;Bancos;;RJ;;2025;606000000;29088000;673
+Empresa Ficticia 40;;Brasil;Finanças;Bancos Digitais;MG;;2025;643000000;28935000;714
+Empresa Ficticia 41;;Brasil;Tecnologia;;SP;;2025;680000000;27200000;756
+Empresa Ficticia 42;;Brasil;Saúde;Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas;PR;;2025;717000000;19717500;797
+Empresa Ficticia 43;;Brasil;Indústria Leve;;SP;;2025;754000000;6786000;838
+Empresa Ficticia 44;;Brasil;Agroindústria;;SP;;2025;791000000;7593600;879
+Empresa Ficticia 45;;Brasil;Outros;;RJ;;2025;828000000;16560000;920
+Empresa Ficticia 46;;Brasil;Comércio;Varejo;MG;;2025;865000000;8304000;961
+Empresa Ficticia 47;;Brasil;Varejo;;SP;;2025;902000000;14883000;1002
+Empresa Ficticia 48;;Brasil;Bancos;;PR;;2025;939000000;33804000;1043
+Empresa Ficticia 49;;Brasil;Finanças;Bancos Digitais;SP;;2025;976000000;52704000;1084
+Empresa Ficticia 50;;Brasil;Tecnologia;;SP;;2025;113000000;5650000;126
+Empresa Ficticia 51;;Brasil;Saúde;Hospitais / Clínicas Médicas / Assistência em saúde / Laboratórios de análises clínicas;RJ;;2025;150000000;3000000;167
+Empresa Ficticia 52;;Brasil;Indústria Leve;;MG;;2025;187000000;2057000;208
+Empresa Ficticia 53;;Chile;Agroindústria;;SP;;2025;224000000;1612800;249
+Empresa Ficticia 54;;Chile;Outros;;PR;;2025;261000000;6264000;290
+Empresa Ficticia Fora;;Brasil;Comércio;Varejo;SP;;2025;500000000;250000000;500

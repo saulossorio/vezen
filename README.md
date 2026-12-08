@@ -28,7 +28,7 @@ O nome vem de Wezen, uma estrela da constelação do Cão Maior. Em árabe, Weze
 
 **Empresa modelo:** um banco por país, com dados oficiais: Banco do Brasil, BBVA México, Banco Galicia, Banco de Chile, Bancolombia, Credicorp (Peru, grupo consolidado) e JPMorganChase. Aparece na escolha do método, embaixo dos métodos do país, e na tela vazia e no menu de **Empresas** (o do Brasil). Só o Banco do Brasil e o Bancolombia publicam o gasto de TI; nos outros, a confiança fica menor.
 
-**Métodos** explica como cada um dos dez métodos calcula, com os parâmetros em uso (só leitura no Vezen, no CR e no FGV) e, no fim, os dados do Personalizado, a única parte que recebe dados seus. **Glossário** explica as siglas e os termos da ferramenta (FGV, Brasscom, CNPJ, MEI, receita líquida...), com o significado, a utilidade e o site oficial, e filtro por letra, como num dicionário; no texto, o que aparece sublinhado abre a definição. O tema escuro fica no fim da barra lateral, e o botão ao lado do nome recolhe a barra, deixando só os ícones.
+**Métodos** explica como cada um dos dez métodos calcula, com os parâmetros em uso (só leitura no Vezen, no CR e no FGV) e, no fim, o Personalizado, que leva à tela da lista. **Glossário** explica as siglas e os termos da ferramenta (FGV, Brasscom, CNPJ, MEI, receita líquida...), com o significado, a utilidade e o site oficial, e filtro por letra, como num dicionário; no texto, o que aparece sublinhado abre a definição. O tema escuro fica no fim da barra lateral, e o botão ao lado do nome recolhe a barra, deixando só os ícones.
 
 ## Os métodos
 
@@ -37,11 +37,11 @@ Toda análise chega a dois números do ano de referência (por padrão, o últim
 | Método | De onde vêm os números | Quem muda os parâmetros |
 |---|---|---|
 | Vezen BR | Referências públicas (medianas internacionais por setor, gasto declarado por empresas brasileiras, balanços, FGV, Brasscom, FEBRABAN): até sete caminhos de cálculo, juntados pela precisão, com índice de confiança. É o método das análises novas | Ninguém pela tela: só uma nova versão da ferramenta, com evidência |
-| CR (CR1 em uso) | Receita líquida (ou despesa empenhada, no órgão público) × percentual de investimento em TI, só CAPEX, por segmento e estado, do estudo de Carol Rocha (2026). Sem valor no estado, a média nacional do segmento. A receita, quando falta, é estimada pelos funcionários, como no Vezen | Só o administrador, com uma nova versão (CR1.1, CR2) |
+| CR (CR1 em uso) | Receita líquida (ou despesa empenhada, no órgão público) × percentual de investimento em TI, só CAPEX, por segmento e estado, do estudo CR1 (2026). Sem valor no estado, a média nacional do segmento. A receita, quando falta, é estimada pelos funcionários, como no Vezen | Só o administrador, com uma nova versão (CR1.1, CR2) |
 | FGV | Receita líquida × Índice G do setor na 36ª Pesquisa Anual do Uso de TI da FGV: a conta da [calculadora de benchmarking da PDCA TI](https://www.pdcati.com.br/benchmarking-ti/). Gasto total de TI, seis setores; os percentuais são bem maiores que os do Vezen, uma referência alta de mercado | Ninguém pela tela: só uma nova versão da ferramenta |
-| Personalizado | A mesma conta do CR, com percentuais tirados das suas empresas (planilha, digitadas ou análises salvas com gasto real) ou digitados por você | Você, na tela Métodos |
+| Personalizado | Receita líquida × o percentual de TI medido numa lista de empresas enviada (segmento, receita, gasto de TI e funcionários obrigatórios), por segmento e estado. Uma lista só, de um país | Você, na tela Personalizado (barra lateral) |
 
-O CR1 mede só investimento (CAPEX); o Vezen BR mede o gasto total de TI ou, se escolhido no painel, só o CAPEX. No Personalizado, só um lugar com pelo menos 5 empresas tem valor próprio.
+O CR1 mede só investimento (CAPEX); o Vezen BR mede o gasto total de TI ou, se escolhido no painel, só o CAPEX. No Personalizado, um grupo (segmento e estado, segmento ou estado) tem percentual próprio com 3 empresas ou mais; senão, vale o geral da lista.
 
 ## Outros países
 
@@ -59,7 +59,7 @@ Cada método vale num país. A análise nova começa pela escolha do país e dep
 
 O CR1 e o FGV são estudos do Brasil; o Personalizado vale em todos os países, porque as contas são proporções e a moeda e as regiões vêm do país da análise. O Vezen MX: em pesos, com o RFC no lugar do CNPJ (sem busca, porque o RFC não tem consulta pública), termos e parâmetros mexicanos (Censos Económicos do INEGI, FIX do Banco de México, nível do gasto de TI ajustado ao mercado mexicano). Ele está explicado inteiro em **Métodos**, Vezen MX. Os outros seguem o mesmo desenho, cada um com a identificação fiscal (CUIT, RUT, NIT, RUC, EIN, com o dígito verificador conferido), a moeda, as regiões e a estatística oficial do país, e cada um tem a sua seção em **Métodos**. O nível de TI dos bancos vem do gasto observado nos bancos de cada país no Chile (7,5% da receita, CMF), na Colômbia (5,2%, CUIF) e na Argentina (5,0%, Grupo Galicia); nos outros, do Brasil ajustado pelo mercado de TI do país.
 
-Os segmentos são uma lista só, a mesma na análise, no pedido à IA e em todos os métodos.
+Os segmentos são os 20 oficiais da família (desde a 4.38.0), com subsegmentos, os mesmos na análise, no pedido à IA, nas listas e no Personalizado. A busca pelo CNPJ escolhe o segmento pela CNAE e, no órgão público, pela natureza jurídica e pelo nome. O CR1 e o FGV mantêm os próprios segmentos, e a tela Métodos mostra quais segmentos oficiais cada um cobre.
 
 ## Privacidade
 

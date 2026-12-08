@@ -32,7 +32,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
       'Buscar pelo CNPJ': async () => { await p.click('#app [data-acao="buscar-cnpj"]');
         for (let k = 0; k < 50 && !(await p.evaluate(() => buscaCnpjTerminou())); k++) await p.waitForTimeout(100);
         check(`${nomeTela}: o CNPJ preenche o nome`, (await p.inputValue('#f-nome')) === 'BANCO DO BRASIL SA'); },
-      'Natureza e setor': async () => check(`${nomeTela}: o CNPJ preenche natureza e setor, sem botão de sugestão`, await p.evaluate(() => { const d = UI.atual.dados; return d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'banco' && !!d.viaCNPJ.natureza && !!d.viaCNPJ.setor; }) && await p.locator('[data-acao="usar-sug"]').count() === 0),
+      'Natureza e setor': async () => check(`${nomeTela}: o CNPJ preenche natureza e setor, sem botão de sugestão`, await p.evaluate(() => { const d = UI.atual.dados; return d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'financas' && !!d.viaCNPJ.natureza && !!d.viaCNPJ.setor; }) && await p.locator('[data-acao="usar-sug"]').count() === 0),
       'Receita': async () => { if (await p.evaluate(() => +((UI.atual.dados.faturamento || {}).v) > 0)) return;
         await p.fill('#f-faturamento', '73,9 bi'); await p.press('#f-faturamento', 'Tab');
         check(`${nomeTela}: valor abreviado vira o número inteiro`, (await p.inputValue('#f-faturamento')) === '73.900.000.000'); },
