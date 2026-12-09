@@ -1,6 +1,6 @@
 # Atualiza toda segunda de manhã os arquivos que a busca pelo CNPJ lê: dados/receitas-cvm.json (receita da DRE e empregados do
 # Formulário de Referência das companhias abertas, CVM), dados/receitas-ifdata.json (bancos e financeiras, IF.data do Banco Central),
-# dados/receitas-ans.json (operadoras de planos de saúde, ANS) e dados/receitas-susep.json (prêmios das seguradoras, SUSEP).
+# dados/situacao-cvm.json (companhias em recuperação judicial, falência ou liquidação, CVM), dados/receitas-ans.json (operadoras de planos de saúde, ANS) e dados/receitas-susep.json (prêmios das seguradoras, SUSEP).
 # Se uma fonte falhar, as outras seguem e o arquivo dela fica como estava; o GitHub avisa o dono do repositório por e-mail.
 # Também roda à mão, em Actions > Receitas da CVM e do IF.data > Run workflow.
 name: Receitas da CVM e do IF.data
@@ -23,6 +23,10 @@ jobs:
         id: cvm
         run: node tools/receitas-cvm.cjs
         continue-on-error: true
+      - name: Situação das companhias abertas (CVM)
+        id: situacao
+        run: node tools/situacao-cvm.cjs
+        continue-on-error: true
       - name: Receita dos bancos (Banco Central, IF.data)
         id: ifdata
         run: node tools/receitas-ifdata.cjs
@@ -37,11 +41,11 @@ jobs:
         continue-on-error: true
       - name: Publicar se mudou
         run: |
-          git add dados/receitas-cvm.json dados/receitas-ifdata.json dados/receitas-ans.json dados/receitas-susep.json
+          git add dados/receitas-cvm.json dados/situacao-cvm.json dados/receitas-ifdata.json dados/receitas-ans.json dados/receitas-susep.json
           if git diff --cached --quiet; then echo "Sem mudança"; else
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Receitas da CVM, do IF.data, da ANS e da SUSEP atualizadas"
             git push
           fi
       - name: Avisar se alguma fonte falhou
-        if: steps.cvm.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.ans.outcome == 'failure' || steps.susep.outcome == 'failure'
+        if: steps.cvm.outcome == 'failure' || steps.situacao.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.ans.outcome == 'failure' || steps.susep.outcome == 'failure'
         run: echo "Alguma fonte falhou; o arquivo dela ficou como estava." && exit 1

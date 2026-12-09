@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.40.0] - 2026-12-09
+
+### Adicionado
+- **Situação da empresa antes de qualquer número.** A busca pelo CNPJ junta a situação na Receita Federal (ativa, suspensa, inapta, baixada, nula, com a data), a situação especial, o nome ("em recuperação judicial", "massa falida") e a situação do emissor na CVM (a Receita quase nunca registra a recuperação judicial); vale a pior. O selo fica no cabeçalho da análise e na lista de Empresas, e uma empresa que não opera normalmente ganha um aviso no alto do passo Receita: vermelho para baixada, nula, falência e liquidação; amarelo para suspensa, inapta, recuperação judicial e paralisada. Na Colômbia, a matrícula no RUES e o nome (em liquidação, em reorganização). O Excel das empresas ganha a coluna Situação.
+- `tools/situacao-cvm.cjs` (o método do Webb, com script e arquivo próprios do Vezen) gera `dados/situacao-cvm.json` na tarefa semanal que já existia.
+
 ## [4.39.0] - 2026-12-09
 
 ### Alterado

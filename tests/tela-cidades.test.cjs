@@ -30,6 +30,9 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   // IF.data: o mesmo CNPJ fictício também está lá, mas a CVM vem na frente; outro, só no IF.data, pela raiz do CNPJ
   await p.route('**/dados/receitas-ifdata.json', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
     body: JSON.stringify({ fonte: 'teste', atualizado: '2026-01-01', inst: { '11222333': { n: 'X', r: { 2025: 9 } }, '33444555': { n: 'BANCO TESTE S.A.', r: { 2025: 777000000, 2024: 700000000, 2023: 650000000 }, c: 1 } } }) }));
+  // situação na CVM: uma companhia fictícia em recuperação judicial (pela raiz do CNPJ)
+  await p.route('**/dados/situacao-cvm.json', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({ fonte: 'teste', atualizado: '2026-01-01', empresas: { '55666777': ['EM RECUPERAÇÃO JUDICIAL OU EQUIVALENTE', '2025-03-10', 'OPERADORA TESTE'] } }) }));
   await p.goto(URL);
   const ir = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(300); };
 
@@ -58,16 +61,18 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
     && await p.locator('.campo-rec .selo', { hasText: 'via IF.data' }).count() === 1 && /do conglomerado/.test(await txt(p, '.campo-rec .dica-cvm')), await txt(p, '.campo-rec .dica-cvm'));
   await p.fill('#f-cnpj', '55.666.777/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.viaCVM && UI.atual.dados.viaCVM.f === 'ans', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
+  check('Situação: ativa na Receita, mas em recuperação judicial na CVM: o selo, o aviso no alto do passo e a mensagem dizem a pior', await p.evaluate(() => { const st = UI.atual.dados.cnpjInfo.situacao; return st.tom === 'warn' && st.rotulo === 'Recuperação judicial' && st.fonte === 'CVM'; }) && /Recuperação judicial/.test(await txt(p, '#ws-meta .badge.warn')) && /Recuperação judicial desde 10\/03\/2025/.test(await txt(p, '.aviso-situacao')) && /Situação: Recuperação judicial/.test(await txt(p, '#v-cnpj')));
   check('CNPJ de operadora de saúde: receita da ANS, com o selo e o link das demonstrações', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 880000000 && d.fatAno === '2025' && d.receitasAnos.length === 1 && d.viaCVM.f === 'ans'; }) && await p.locator('.campo-rec .selo', { hasText: 'via ANS' }).count() === 1 && /ANS/.test(await txt(p, '#v-cnpj')));
   await p.fill('#f-cnpj', '77.888.999/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.viaCVM && UI.atual.dados.viaCVM.f === 'susep', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
   check('CNPJ de seguradora: prêmios da SUSEP como receita, com o selo', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 450000000 && d.viaCVM.f === 'susep'; }) && await p.locator('.campo-rec .selo', { hasText: 'via SUSEP' }).count() === 1);
   // reserva: sem a BrasilAPI, a busca usa a Minha Receita (o mesmo formato)
   await p.unroute('**/brasilapi.com.br/api/cnpj/**'); await p.route('**/brasilapi.com.br/api/cnpj/**', r => r.fulfill({ status: 503, body: '' }));
-  await p.route('**/minhareceita.org/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ cnpj: '11222333000181', razao_social: 'EMPRESA RESERVA LTDA', uf: 'RJ', municipio: 'NITEROI', porte: 'DEMAIS', qsa: [] }) }));
+  await p.route('**/minhareceita.org/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ cnpj: '11222333000181', razao_social: 'EMPRESA RESERVA LTDA', uf: 'RJ', municipio: 'NITEROI', porte: 'DEMAIS', situacao_cadastral: 8, descricao_situacao_cadastral: 'BAIXADA', data_situacao_cadastral: '2024-05-02', qsa: [] }) }));
   await p.fill('#f-nome', ''); await p.fill('#f-cnpj', '11.222.333/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.uf === 'RJ', null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
   check('CNPJ: com a BrasilAPI fora, a reserva Minha Receita preenche e a mensagem diz a base', await p.evaluate(() => UI.atual.dados.nome === 'EMPRESA RESERVA LTDA' && UI.atual.dados.municipio === 'Niterói') && /via Minha Receita/.test(await txt(p, '#v-cnpj')), await txt(p, '#v-cnpj'));
+  check('Situação: empresa baixada fica em vermelho, antes de qualquer número', await p.locator('#ws-meta .badge.crit').count() === 1 && /Baixada desde 02\/05\/2024/.test(await txt(p, '.aviso-situacao.crit')) && /não opera/.test(await txt(p, '.aviso-situacao')) && await p.evaluate(() => document.querySelector('.aviso-situacao').compareDocumentPosition(document.querySelector('#sec-ident')) & Node.DOCUMENT_POSITION_FOLLOWING));
 
   // 3. celular
   await p.setViewportSize({ width: 375, height: 800 }); await p.waitForTimeout(200);

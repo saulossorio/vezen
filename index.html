@@ -4048,6 +4048,8 @@ textarea.prompt { min-height: 260px; font-size: var(--text-sm); }
 .escolha-desc { color: var(--muted-foreground); font-size: var(--text-sm); margin: -4px 0 12px; max-width: var(--size-prose); }
 .escolha-ti { padding-top: 0; }
 .pais-form { margin-bottom: 16px; }
+.aviso-situacao { margin-bottom: 4px; }
+.ws-meta > .badge { flex: 0 0 auto; }
 .form-ws > .vazio-modelo { margin: -4px 0 4px; color: var(--muted-foreground); }
 .form-ws .modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .escopo .seg { margin-top: 6px; }
@@ -4675,7 +4677,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.39.0';
+const VERSAO_APP = '4.40.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4879,6 +4881,8 @@ const CONFIG = {
       linkIfdata: 'https://www3.bcb.gov.br/ifdata/',
       // receita das operadoras de planos de saúde (ANS) e prêmios das seguradoras (SUSEP), gerados por tools/receitas-ans.cjs e tools/receitas-susep.cjs na mesma tarefa
       arqReceitasAns: 'dados/receitas-ans.json', urlReceitasAns: 'https://saulossorio.github.io/vezen/dados/receitas-ans.json', linkAns: 'https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/',
+      // companhias abertas fora da fase operacional normal (recuperação judicial, falência, liquidação), tools/situacao-cvm.cjs na mesma tarefa
+      arqSituacaoCvm: 'dados/situacao-cvm.json', urlSituacaoCvm: 'https://saulossorio.github.io/vezen/dados/situacao-cvm.json',
       arqReceitasSusep: 'dados/receitas-susep.json', urlReceitasSusep: 'https://saulossorio.github.io/vezen/dados/receitas-susep.json', linkSusep: 'https://www2.susep.gov.br/menuestatistica/SES/principal.aspx',
       ondeEncontrar: {
         cnpj: ['receita', 'brasilapi', 'casadosdados'],
@@ -7749,7 +7753,7 @@ function metaEmpresa(d) {
   // na linha de uma só altura, só o segmento (o texto longo) se encurta com reticências
   const partes = [d.modelo ? 'Empresa modelo' : '', d.setor || d.natureza ? `<span class="meta-seg" title="${esc(nomeSetor(d))}">${esc(nomeSetor(d))}</span>` : '', esc(lugarTxt(d)), d.cnpj ? CONFIG.paises[paisDe(d)].termos.idFiscal + ' ' + esc(d.cnpj) : ''].filter(Boolean).map(x => x.startsWith('<span') ? x : `<span>${x}</span>`);
   const salva = empresaSalva(); // só a data da última gravação: "não salva" sai, o botão Salvar já mostra se há algo a salvar
-  return partes.join('') + (salva && !UI.sujo ? `<span>Salva em ${dataHoraBR(salva.alteradoEm)}</span>` : '') + chipFaltam(d);
+  return seloSituacao(d) + partes.join('') + (salva && !UI.sujo ? `<span>Salva em ${dataHoraBR(salva.alteradoEm)}</span>` : '') + chipFaltam(d);
 }
 function acoesAnalise() {
   const salvo = empresaSalva(), limpo = !!salvo && !UI.sujo;
@@ -8336,7 +8340,7 @@ function formReceita() {
   const novaVazia = !empresaSalva(), modelo = novaVazia && !d.nome.trim() && !d.modelo && EMPRESAS_MODELO[paisDe(d)];
   const descEst = !R.estimavel || !vz('faturamento') ? 'O número de funcionários entra no investimento em TI, pelos usuários de computador.' : `Sem valor publicado, a receita sai dos funcionários${n === 'subsidiaria' ? ' e da receita global do grupo' : ''}, com a receita por funcionário do segmento. Com valor publicado, a estimativa fica só para comparação.`;
   const descId = br ? 'A busca pelo CNPJ preenche a identificação e, quando a empresa publica, a receita oficial (CVM, Banco Central, ANS ou SUSEP).' : PAIS.consulta ? `A busca pelo ${esc(ID.rot)} preenche a identificação e, quando há, a receita oficial.` : '';
-  return notaModelo(d) + (novaVazia ? cartaoPais(d) : '')
+  return avisoSituacao(d) + notaModelo(d) + (novaVazia ? cartaoPais(d) : '')
     + (modelo ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo" data-p="${paisDe(d)}">Ver empresa modelo: ${esc(EMPRESAS_MODELO[paisDe(d)].dados.nome)}</button></p>` : '')
     + secao('sec-ident', 'id', 'Empresa', descId, ident, (cs => preenchido(d, cs) + ' de ' + cs.length)(['nome', 'cnpj', 'natureza', 'setor', 'uf', 'municipio'].filter(c => ['nome', 'cnpj', 'natureza'].includes(c) || vz(c))))
     + (rec ? secao('sec-rec', 'moeda', R.fat, 'Valor publicado ou informado, por ano. Vale como está, de qualquer origem: a origem muda só a confiança.', rec) : '')
@@ -8745,7 +8749,9 @@ const FONTES_CNPJ = [
 function deOpenCNPJ(o) {
   if (!o || !o.cnpj) return null;
   const sn = v => v === 'S' ? true : v === 'N' ? false : null;
-  return { razao_social: o.razao_social || '', nome_fantasia: o.nome_fantasia || '', uf: o.uf || '', municipio: o.municipio || '', porte: o.porte_empresa || '',
+  return { situacao_cadastral: { ATIVA: 2, BAIXADA: 8, SUSPENSA: 3, INAPTA: 4, NULA: 1 }[String(o.situacao_cadastral || '').toUpperCase()] || null, descricao_situacao_cadastral: o.situacao_cadastral || '', data_situacao_cadastral: o.data_situacao_cadastral || '',
+    situacao_especial: o.situacao_especial || '', data_situacao_especial: o.data_situacao_especial || '',
+    razao_social: o.razao_social || '', nome_fantasia: o.nome_fantasia || '', uf: o.uf || '', municipio: o.municipio || '', porte: o.porte_empresa || '',
     opcao_pelo_mei: sn(o.opcao_mei), opcao_pelo_simples: sn(o.opcao_simples), data_inicio_atividade: o.data_inicio_atividade || '',
     capital_social: o.capital_social ? Number(String(o.capital_social).replace(/\./g, '').replace(',', '.')) : '', cnae_fiscal: o.cnae_principal ? +o.cnae_principal : null,
     codigo_natureza_juridica: o.codigo_natureza_juridica || '', natureza_juridica: o.natureza_juridica || '',
@@ -8771,7 +8777,7 @@ async function consultarCNPJ() {
   if (c.length !== 14 || !cnpjValido(c)) { atualizarPainel(); if (c.length !== 14) aviso('O CNPJ tem 14 dígitos.'); return; }
   const b = $('[data-acao=buscar-cnpj]'); if (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); }
   UI.cnpjMsg = 'Consultando a Receita Federal e as bases da CVM, do Banco Central, da ANS e da SUSEP…'; atualizarPainel();
-  const cvm = receitaCVM(c), ifd = receitaIF(c), ans = receitaBase('ans', c), sus = receitaBase('susep', c), partes = [];
+  const cvm = receitaCVM(c), ifd = receitaIF(c), ans = receitaBase('ans', c), sus = receitaBase('susep', c), sitCvm = situacaoCVM(c), partes = [];
   let tom = 'info', preenchidos = null, respondeu = false;
   const R = await fichaReceita(c);
   if (R.ficha) { respondeu = true; if (UI.atual === alvo) preenchidos = aplicarCNPJ(R.ficha); }
@@ -8780,8 +8786,10 @@ async function consultarCNPJ() {
     partes.push(R.naoExiste ? 'A Receita Federal não encontrou este CNPJ. Os números podem estar errados.'
       : `Não foi possível consultar a Receita Federal agora (BrasilAPI, Minha Receita e OpenCNPJ). Os campos podem ser preenchidos à mão (<a href="${esc(PAIS.linkConsultaCnpj)}" target="_blank" rel="noopener">Consulta CNPJ da Receita</a>).`);
   }
-  const e = await cvm, f = await ifd, a = await ans, g = await sus;
+  const e = await cvm, f = await ifd, a = await ans, g = await sus, sc = await sitCvm;
   if (UI.atual !== alvo) return;
+  // a situação vem antes de tudo: empresa baixada ou em falência dificilmente interessa
+  if (R.ficha) { const st = d.cnpjInfo.situacao = situacaoEmpresa(R.ficha, sc); if (st && st.tom !== 'ok') { tom = 'warn'; partes.push(`Situação: ${st.rotulo}${st.desde ? ' desde ' + st.desde : ''} (${st.fonte}).`); } }
   if (respondeu) d.cnpjBuscado = c; // sem resposta, o botão continua verde para tentar de novo
   if (preenchidos) {
     if (preenchidos.length) partes.push('Preenchido pela Receita Federal' + (R.fonte !== 'BrasilAPI' ? ` (via ${R.fonte})` : '') + ': ' + juntarE(preenchidos) + '. Os valores podem ser corrigidos.');
@@ -8798,6 +8806,41 @@ async function consultarCNPJ() {
     partes.push(`Funcionários (${nf(n, 0)}${ext ? `, ${nf(ext, 0)} no exterior` : ''}) do Formulário de Referência de ${String(ref).slice(0, 4)} na CVM.`); }
   UI.cnpjMsg = msgCNPJ(partes.join(' '), tom);
   marcarAlterado(); if (UI.rota.tela === 'analise') rerenderAnalise();
+}
+// situação da empresa: a da Receita Federal (ativa, suspensa, inapta, baixada, nula), a situação especial, o nome ("EM RECUPERACAO JUDICIAL",
+// "MASSA FALIDA") e a situação do emissor na CVM (a Receita quase nunca registra a recuperação judicial). Vale a pior; o rótulo é a que decide o tom.
+// O mesmo critério do Webb: verde ativa; amarelo suspensa, inapta, recuperação, paralisada; vermelho baixada, nula, falência, liquidação
+let situacoesCvm = null;
+async function situacaoCVM(c) {
+  if (!PAIS.arqSituacaoCvm) return null;
+  if (!situacoesCvm) situacoesCvm = fetch(location.protocol === 'file:' ? PAIS.urlSituacaoCvm : PAIS.arqSituacaoCvm).then(r => { if (!r.ok) throw new Error('http'); return r.json(); }).catch(() => { situacoesCvm = null; return null; });
+  const j = await situacoesCvm; return j && j.empresas ? j.empresas[c.slice(0, 8)] || null : null;
+}
+function situacaoEmpresa(j, cvm) {
+  const sem = t => String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const ACENTO = { RECUPERACAO: 'recuperação', LIQUIDACAO: 'liquidação', FALENCIA: 'falência', EXTINCAO: 'extinção', INTERVENCAO: 'intervenção', OPERACAO: 'operação' };
+  const frase = t => { const x = sem(t).split(/\s+/).map(w => ACENTO[w] || w.toLowerCase()).join(' ').replace(/ ou equivalente$/, '').replace(/^em /, ''); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
+  const tomDe = t => /FALEN|FALID|LIQUIDA|EXTINC|ENCERRA|BAIXADA|NULA/.test(sem(t)) ? 'crit' : 'warn', PIOR = { ok: 0, warn: 1, crit: 2 };
+  const data = x => x ? dataBR(String(x).slice(0, 10) + 'T12:00') : '';
+  const desc = sem(j.descricao_situacao_cadastral), cod = +j.situacao_cadastral;
+  let st = { tom: cod === 2 || desc === 'ATIVA' ? 'ok' : cod === 1 || cod === 8 || /BAIXADA|NULA/.test(desc) ? 'crit' : desc || cod ? 'warn' : 'ok', rotulo: frase(desc) || 'Sem situação', desde: data(j.data_situacao_cadastral), fonte: 'Receita Federal' };
+  st.receita = st.rotulo;
+  const alertas = [];
+  if (String(j.situacao_especial || '').trim()) alertas.push({ rotulo: frase(j.situacao_especial), desde: data(j.data_situacao_especial), fonte: 'Receita Federal' });
+  const m = sem(j.razao_social).match(/RECUPERACAO (JUDICIAL|EXTRAJUDICIAL)|MASSA FALIDA|FALID[AO]|EM FALENCIA|EM LIQUIDACAO( JUDICIAL| EXTRAJUDICIAL)?/);
+  if (m) alertas.push({ rotulo: frase(m[0]), desde: '', fonte: 'nome da empresa' });
+  if (cvm && cvm[0]) alertas.push({ rotulo: frase(cvm[0]), desde: data(cvm[1]), fonte: 'CVM' });
+  if (!desc && !cod) Object.assign(st, { rotulo: '', receita: '' }); // a base não trouxe a situação
+  for (const a of alertas) { const t = tomDe(a.rotulo); if (PIOR[t] > PIOR[st.tom] || !st.rotulo || (PIOR[t] === PIOR[st.tom] && st.tom !== 'ok' && st.fonte === 'Receita Federal' && st.rotulo === st.receita)) st = Object.assign({}, st, a, { tom: PIOR[t] > PIOR[st.tom] || !st.rotulo ? t : st.tom }); }
+  return st.rotulo ? st : null;
+}
+// o selo da situação, no cabeçalho da análise e na lista de empresas
+const seloSituacao = d => { const st = d.cnpjInfo && d.cnpjInfo.situacao; return st ? `<span class="badge ${st.tom}" title="${esc(st.fonte + (st.desde ? ', desde ' + st.desde : ''))}">${ico(st.tom === 'ok' ? 'check' : 'alerta')}${esc(st.rotulo)}</span>` : ''; };
+// no alto do passo Receita: a empresa que não opera normalmente aparece antes de qualquer número
+function avisoSituacao(d) {
+  const st = d.cnpjInfo && d.cnpjInfo.situacao; if (!st || st.tom === 'ok') return '';
+  const txt = st.tom === 'crit' ? 'A empresa não opera: receita e investimento em TI valem só como referência.' : 'Receita e investimento em TI podem estar fora do normal da empresa.';
+  return `<div class="alerta alert ${st.tom} aviso-situacao">${ico('alerta')}<p><b>${esc(st.rotulo)}${st.desde ? ' desde ' + st.desde : ''}</b> (${esc(st.fonte)}). ${txt}</p></div>`;
 }
 // receita das operadoras de saúde (ANS) e das seguradoras (SUSEP), pelo CNPJ exato: { n, r: { ano: receita } }, {} fora da base ou null sem o arquivo
 const basesReceita = {};
@@ -8934,6 +8977,7 @@ async function consultarId() {
     aplicarNatSetor({ natureza: r.natureza, tipoPublico: r.tipoPublico ?? (r.natureza === 'publico' ? '' : undefined), setor: r.setor }, via, feitos);
     if (r.funcionarios > 0) { d.funcionarios = { v: r.funcionarios, o: 'oficial' }; via.funcionarios = true; feitos.push('funcionários'); if (d.semDado) delete d.semDado.funcionarios; }
     const partes = [];
+    if (r.situacao) { d.cnpjInfo = Object.assign(d.cnpjInfo || {}, { situacao: r.situacao }); if (r.situacao.tom !== 'ok') { tom = 'warn'; partes.push(`Situação: ${r.situacao.rotulo}${r.situacao.desde ? ' desde ' + r.situacao.desde : ''} (${r.situacao.fonte}).`); } }
     if (feitos.length) partes.push(`Preenchido pel${r.fonte}: ${juntarE(feitos)}. Os valores podem ser corrigidos.`);
     if (r.receita && Object.keys(r.receita).length) partes.push(`Receita de ${aplicarReceitaOficial(r.receita, false, a => ({ f: r.fRec, ...(r.consolidado && r.consolidado[a] ? { c: 1 } : {}) }))} preenchida com ${r.fonteRec}.`);
     else partes.push(r.semRec);
@@ -9006,6 +9050,12 @@ async function consultaNIT(nit) {
     out.natureza = sug.natureza || (org.includes('sin animo') || org.includes('esal') ? 'terceiro' : org.includes('persona natural') ? 'pequena' : org.includes('extranjera') ? 'subsidiaria' : undefined);
   }
   if (tipo && /sucursal/i.test(tipo.valor) && /extranjer/i.test(tipo.valor)) out.natureza = 'subsidiaria';
+  // situação pela matrícula no RUES e pelo nome (como no Webb): cancelada é vermelho (menos por traslado); em liquidação, vermelho; em reorganização, amarelo
+  if (reg) {
+    const em = norm(reg.estado_matricula), nm = norm(reg.razon_social), cancel = em.startsWith('cancelada') && !em.includes('traslado');
+    out.situacao = /en liquidacion/.test(nm) ? { tom: 'crit', rotulo: 'Em liquidação', fonte: 'nome no RUES', desde: '' } : cancel ? { tom: 'crit', rotulo: 'Matrícula cancelada', fonte: 'RUES', desde: reg.fecha_cancelacion ? dataBR(String(reg.fecha_cancelacion).slice(0, 10) + 'T12:00') : '' }
+      : /en reorganizacion/.test(nm) ? { tom: 'warn', rotulo: 'Em reorganização', fonte: 'nome no RUES', desde: '' } : { tom: 'ok', rotulo: 'Ativa', fonte: 'RUES', desde: '' };
+  }
   // departamento do domicílio na Supersociedades; sem ele, o da câmara de comércio da matrícula, quando o nome o traz
   out.uf = (dep && ufPorNome(dep.valor)) || (reg && ufPorNome(reg.camara_comercio)) || undefined;
   // por ano: o consolidado, ou o separado/individual para quem não consolida; valores em milhares de pesos
@@ -9544,7 +9594,7 @@ function listaEmpresasHtml() {
     const d = e.dados, ur = ultimoReal(d), aberta = UI.atual && UI.atual.id === e.id && UI.sujo;
     return `<tr>
       <td><input type="checkbox" data-sel="${e.id}" ${UI.sel.has(e.id) ? 'checked' : ''} aria-label="Selecionar ${esc(d.nome)}"></td>
-      <td><a class="emp-nome" href="#/analise/${encodeURIComponent(e.id)}">${esc(d.nome || '(sem nome)')}</a>${aberta ? ' <span class="selo pend badge warn">alterações não salvas</span>' : ''}<div class="emp-sub">${d.cnpj ? (paisDe(d) === 'MX' ? 'RFC ' : 'CNPJ ') + esc(d.cnpj) : paisDe(d) === 'MX' ? 'Sem RFC' : 'Sem CNPJ'}</div></td>
+      <td><a class="emp-nome" href="#/analise/${encodeURIComponent(e.id)}">${esc(d.nome || '(sem nome)')}</a>${aberta ? ' <span class="selo pend badge warn">alterações não salvas</span>' : ''}${d.cnpjInfo && d.cnpjInfo.situacao && d.cnpjInfo.situacao.tom !== 'ok' ? ' ' + seloSituacao(d) : ''}<div class="emp-sub">${d.cnpj ? (paisDe(d) === 'MX' ? 'RFC ' : 'CNPJ ') + esc(d.cnpj) : paisDe(d) === 'MX' ? 'Sem RFC' : 'Sem CNPJ'}</div></td>
       <td>${esc(nomeSetor(d))}<div class="emp-sub">${esc(lugarTxt(d)) || '&nbsp;'}</div></td>
       <td class="n numeric">${r.receita && r.receita.usada ? `<b>${fmtRS(r.receita.usada.v)}</b><div class="emp-sub">${esc(rotOrigem(origemReceita(r.receita), true))}</div>` : '<span class="text-secondary">—</span>'}</td>
       <td class="n numeric">${r.vazio ? '<span class="text-secondary">sem estimativa</span>' : `<div class="emp-val"><b>${fmtRS(r.F)}</b>${miniRegua(r)}<span class="emp-sub">${fmtRS(r.p10)} a ${fmtRS(r.p90)}</span></div>`}</td>
@@ -9614,7 +9664,7 @@ function tabelaEmpresas(ids) {
     { t: 'Gasto real (R$)', tipo: 'rs', l: 18 }, { t: 'Ano do gasto real', tipo: 'ano', l: 10 }, { t: 'Data da análise', l: 16 }, { t: 'Usada na calibração', l: 12 },
     { t: 'Receita líquida usada (R$)', tipo: 'rs', l: 22 }, { t: 'Natureza da receita', l: 26 }, { t: 'Estimativa conservadora (R$)', tipo: 'rs', l: 22 }, { t: 'Geral sem salários de TI (R$)', tipo: 'rs', l: 22 },
     { t: 'Conservadora sem salários de TI (R$)', tipo: 'rs', l: 24 }, { t: 'Salários de TI no resumo', l: 12 }, { t: 'Método', l: 20 }, { t: 'Ano de referência', tipo: 'ano', l: 10 },
-    { t: 'País', l: 12 }, { t: 'Moeda', l: 8 }, { t: 'Confiança da receita', tipo: 'int', l: 12 }, { t: 'Tipo do investimento', l: 16 }];
+    { t: 'País', l: 12 }, { t: 'Moeda', l: 8 }, { t: 'Confiança da receita', tipo: 'int', l: 12 }, { t: 'Tipo do investimento', l: 16 }, { t: 'Situação', l: 22 }];
   const emps = S.empresas.filter(x => !ids || ids.has(x.id));
   // com empresas de outro país, os valores ficam na moeda de cada uma (coluna Moeda), sem o símbolo do real
   if (emps.some(e => paisDe(e.dados) !== 'BR')) colunas.forEach(c => { if (c.tipo === 'rs') { c.tipo = 'int'; c.t = c.t.replace('(R$)', '(moeda da empresa)'); } });
@@ -9622,7 +9672,7 @@ function tabelaEmpresas(ids) {
     const d = e.dados, r = calc(d), u = ultimoReal(d), nat = PAIS.naturezas.find(x => x.id === d.natureza), rec = r.receita && r.receita.usada;
     return [d.nome, d.cnpj, nat ? nat.nome : 'Sem informação', nomeSetor(d), d.uf, d.municipio, r.vazio ? '' : r.F, r.vazio ? '' : r.p10, r.vazio ? '' : r.p90, r.vazio ? '' : r.ic, u ? +u.v : '', u ? +u.ano : '', dataBR(e.alteradoEm), e.foraCalibracao ? 'não' : 'sim',
       rec ? rec.v : '', rec ? rotOrigem(origemReceita(r.receita), true) : '', r.vazio ? '' : r.resumo.conservadora, r.vazio ? '' : r.resumo.geralSem, r.vazio ? '' : r.resumo.conservadoraSem, d.salariosTI === 'sem' ? 'sem' : 'com', nomeModo(r.modoCalc).toLowerCase(), anoDe(d), PAIS.nome, PAIS.moeda,
-      rec ? rec.ic : '', r.vazio ? '' : (ESCOPOS.find(x => x[0] === r.escopo) || ESCOPOS[0])[1]];
+      rec ? rec.ic : '', r.vazio ? '' : (ESCOPOS.find(x => x[0] === r.escopo) || ESCOPOS[0])[1], d.cnpjInfo && d.cnpjInfo.situacao ? d.cnpjInfo.situacao.rotulo : ''];
   }));
   return { colunas, linhas };
 }
@@ -10594,6 +10644,7 @@ const MANUTENCAO = [
   { tipo: 'auto', o: 'Receita líquida das companhias abertas (CVM, demonstrações financeiras dos três últimos anos)', onde: 'Busca pelo CNPJ, receita da empresa', ano: 'Sempre o último publicado', quando: 'Toda segunda-feira, tarefa automática' },
   { tipo: 'auto', o: 'Receita dos bancos (Banco Central, IF.data)', onde: 'Busca pelo CNPJ, receita da empresa', ano: 'Sempre o último publicado', quando: 'Toda segunda-feira, na mesma tarefa' },
   { tipo: 'auto', o: 'Funcionários das companhias abertas (CVM, Formulário de Referência)', onde: 'Busca pelo CNPJ, funcionários da empresa', ano: 'Sempre o último entregue', quando: 'Toda segunda-feira, na mesma tarefa' },
+  { tipo: 'auto', o: 'Situação das companhias abertas (CVM: recuperação judicial, falência, liquidação)', onde: 'Busca pelo CNPJ, situação da empresa', ano: 'Sempre a do cadastro', quando: 'Toda segunda-feira, na mesma tarefa' },
   { tipo: 'auto', o: 'Receita das operadoras de planos de saúde (ANS) e prêmios das seguradoras (SUSEP)', onde: 'Busca pelo CNPJ, receita da empresa', ano: 'Os três últimos anos fechados', quando: 'Toda segunda-feira, na mesma tarefa' },
   { tipo: 'auto', o: 'Empresas do Chile (SII, nómina de empresas)', onde: 'Busca pelo RUT', ano: 'Sempre a última nómina', quando: 'Todo dia 5, tarefa automática' },
   { tipo: 'auto', o: 'Cadastro da empresa (BrasilAPI) e câmbio do dia', onde: 'Busca pelo CNPJ e receita em outra moeda', ano: 'Na hora da consulta', quando: 'A cada consulta' },
