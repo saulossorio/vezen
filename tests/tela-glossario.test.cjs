@@ -122,7 +122,7 @@ const PERMITIDAS = new Set([
 
   // 6. janelinhas de ajuda também ganham os links
   await p.evaluate(() => { location.hash = '#/empresas'; }); await p.waitForTimeout(300);
-  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.click('button.ajuda[data-chave=natureza]'); await p.waitForTimeout(250);
   check('Ajuda do campo: empresa listada, subsidiária e terceiro setor viram link', await p.locator('#pop .gl-link').count() >= 3 && await p.locator('#pop .gl-link[data-gl="subsidiaria"]').count() === 1 && await p.locator('#pop .gl-link[data-gl="terceiro-setor"]').count() === 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);

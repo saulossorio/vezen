@@ -32,7 +32,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const metodo = async v => { if (await p.locator('.comecos-met').count()) await p.click(`[data-acao=escolher-modo][data-v=${v}]`); else await p.click(`#form label.modo-op:has(input[data-modo][value=${v}])`); await p.waitForTimeout(350); };
 
   // 1. receita bruta antiga, oficial: conversão, ano e comparação (caso E da Metodologia)
-  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Nova análise: depois do país, o passo Receita, com a receita no cartão e sem escolha de método', await p.locator('#sec-objetivo').count() === 0 && await p.locator('.etapas-analise .step[data-etapa=receita][data-state=current]').count() === 1 && await p.locator('#painel .cr-saida').count() === 1 && await p.locator('.comecos-met').count() === 0 && (await motor(() => UI.atual.dados.fatEstimar)) === true);
   ok('Barra lateral: a escada Receita e Investimento em TI, com o passo aberto marcado', await p.locator('#nav a[href="#/receita"][aria-current=page]').count() === 1 && await p.locator('#nav a[href="#/ti"]').count() === 1 && await p.locator('#nav a[href="#/financeiro"]').count() === 0);
   ok('Foco no nome da empresa', await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome'));
@@ -272,8 +272,10 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   ok('Expandir de novo', await p.evaluate(() => !document.querySelector('#lateral').classList.contains('collapsed') && document.querySelector('#lateral').getBoundingClientRect().width > 200 && localStorage.getItem('grin-sidebar') === 'expanded'));
   // nova análise pela barra lateral, de qualquer tela; recolhida, vira só o ícone
-  await p.click('#lateral .app-logo'); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
-  ok('Logo: abre uma análise nova a partir de qualquer tela', (await p.evaluate(() => location.hash)).startsWith('#/analise/') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome') && await p.locator('#lateral .app-logo').isVisible() && await p.locator('#nav .lat-nova').count() === 0);
+  await p.click('#lateral .app-logo'); await p.waitForTimeout(300);
+  ok('Logo: leva ao início, com um card por passo da escada (Receita e Investimento em TI)', (await p.evaluate(() => location.hash)) === '#/inicio' && (await p.$$eval('.option-screen .option-card', xs => xs.map(x => x.getAttribute('href') + ' ' + x.querySelector('b').textContent).join())) === '#/receita Receita,#/ti Investimento em TI');
+  await p.evaluate(() => novaAnalise()); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  ok('Nova análise a partir de qualquer tela', (await p.evaluate(() => location.hash)).startsWith('#/analise/') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome') && await p.locator('#lateral .app-logo').isVisible() && await p.locator('#nav .lat-nova').count() === 0);
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   // área estreita: o cartão fica preso embaixo da tela, com os valores à vista sem rolar
@@ -325,7 +327,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const tok = t => p.evaluate(t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }, t);
   ok('Empresa modelo completa: nada faltando, motivo só no que os documentos não trazem', (await motor(() => { const d = UI.atual.dados; return pendentes(d).join() + '|' + Object.keys(d.semDado).sort().join(); })) === '|contratos,profTI,usuarios' && await p.locator('.chip-falta').count() === 0);
   // sem nome e sem nenhum dado, salvar também funciona: o nome fica vermelho e o aviso conta o que falta
-  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await ir('#/empresas'); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Nome vazio fica vermelho no próprio campo', await p.locator('#f-nome').evaluate(e => getComputedStyle(e).borderTopColor) === await tok('--crit'));
   const nAntes = await motor(() => S.empresas.length);
   await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(300);
@@ -333,7 +335,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await ir('#/empresas');
   ok('Na lista, a empresa sem nome aparece como “(sem nome)”', (await txt('.lista-emp')).includes('(sem nome)'));
   await p.evaluate(() => { S.empresas = S.empresas.filter(e => e.dados.nome); salvar(); });
-  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await ir('#/empresas'); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.fill('#f-nome', 'Teste Sem Dado'); await p.selectOption('#f-natureza', 'privada'); await p.selectOption('#f-setor', 'leve/'); await p.fill('#f-funcionarios', '500'); await p.waitForTimeout(300);
   const vis = async c => (await p.abrir(`.sem-dado[data-campo=${c}]`), true) && await p.locator(`.sem-dado[data-campo=${c}]`).count() === 1 && await p.locator(`.sem-dado[data-campo=${c}]`).isVisible();
   const campoCor = async (c, prop) => (await p.abrir(`#f-${c}`), p.locator(`#f-${c}`).evaluate((e, k) => getComputedStyle(e.closest('.input-group') || e)[k], prop));

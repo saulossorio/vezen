@@ -25,7 +25,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     check(`${nomeTela}: primeira visita abre o tour`, await p.locator('.tour.show').count() === 1 && await esperaTit(titulos[0]));
     check(`${nomeTela}: o primeiro passo oferece Começar e Agora não`, (await p.textContent('[data-tour="next"]')) === 'Começar o tour' && (await p.textContent('[data-tour="skip"]')) === 'Agora não');
     await p.mouse.click(5, viewport.height - 5); await p.waitForTimeout(250);
-    check(`${nomeTela}: clique fora do cartão é segurado e explicado`, await p.locator('.tour-msg.show').count() === 1 && await p.evaluate(() => location.hash) === '#/empresas');
+    check(`${nomeTela}: clique fora do cartão é segurado e explicado`, await p.locator('.tour-msg.show').count() === 1 && await p.evaluate(() => location.hash) === '#/inicio');
     // o que a pessoa faz em cada passo de clique ou de tarefa, sempre com clique de verdade (o véu não pode tapar)
     const FAZER = {
       'País': async () => p.click('#app .mapa-p[data-p="BR"]'),
@@ -86,6 +86,8 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } }), p = await ctx.newPage();
   await p.goto(URL); await p.waitForTimeout(500);
   check('sem tour automático para navegador automatizado', await p.locator('.tour').count() === 0);
+  check('a primeira tela é o Início, com os cards Receita e Investimento em TI', await p.evaluate(() => location.hash) === '#/inicio' && await p.locator('#app .option-screen .option-card').count() === 2);
+  await p.evaluate(() => { location.hash = '#/empresas'; }); await p.waitForTimeout(400);
   check('a tela vazia de Empresas não repete o tour ao lado da empresa modelo', await p.locator('#app .empty-state [data-acao="tour"]').count() === 0 && await p.locator('#app .empty-state [data-acao="modelo"]').count() === 1);
   check('sem assinatura no fim da tela', await p.locator('.app-footer').count() === 0);
   await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-acao="tour"]'); await p.waitForTimeout(400);

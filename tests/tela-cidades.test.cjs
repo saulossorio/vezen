@@ -44,7 +44,7 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   check('análise no CR1 sem ajuste por lugar nem campo de município', await p.evaluate(() => { const d = Object.assign(dadosVazios(), { nome: 'X', natureza: 'privada', setor: 'leve', uf: 'SP', municipio: 'Campinas', faturamento: { v: 1e9, o: 'oficial' }, fatAno: '2025' }); d.modo = 'padrao'; const r = calc(d); return r.modoCalc === 'padrao' && r.modelo.local === null && !entraNaConta(d, 'municipio'); }));
 
   // 2. CNPJ: a busca só pela lupa, e o município vem com o nome oficial
-  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await ir('#/empresas'); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.fill('#f-cnpj', '11.222.333/0001-81'); await p.press('#f-cnpj', 'Tab'); await p.waitForTimeout(400);
   check('CNPJ: sair do campo não busca', await p.evaluate(() => UI.atual.dados.municipio) === '' && await p.locator('[data-acao=buscar-cnpj] use[href="#i-busca"]').count() === 1);
   await p.click('[data-acao=buscar-cnpj]'); await p.waitForTimeout(1200);

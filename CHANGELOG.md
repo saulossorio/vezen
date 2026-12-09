@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.42.0] - 2026-12-09
+
+### Adicionado
+- **Início, como no Webb** (`#/inicio`, pedido do dono do produto): a tela de opções do Grin, com o nome, uma linha sobre a ferramenta e um card por passo da escada, Receita e Investimento em TI, cada um levando à mesma entrada da barra lateral. É a primeira tela, e o logo da barra lateral leva a ela (antes abria uma análise nova).
+
 ## [4.41.1] - 2026-12-09
 
 ### Alterado

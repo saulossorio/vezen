@@ -4650,7 +4650,7 @@ details[open]::details-content { block-size: auto; }
 </defs></svg>
 <div class="app">
   <aside class="sidebar" id="lateral" aria-label="Navegação">
-    <a class="app-logo" role="button" tabindex="0" data-acao="nova" aria-label="Vezen, nova análise"><svg class="app-logo-mark" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-marca"/></svg><span>Vezen</span><span class="tag" id="lat-ver"></span></a>
+    <a class="app-logo" href="#/inicio" aria-label="Vezen, início"><svg class="app-logo-mark" viewBox="0 0 28 28" aria-hidden="true"><use href="#i-marca"/></svg><span>Vezen</span><span class="tag" id="lat-ver"></span></a>
     <nav class="lat-nav" id="nav" aria-label="Telas"></nav>
     <div class="lat-pe sidebar-footer" id="lat-pe"></div>
   </aside>
@@ -4694,7 +4694,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.41.1';
+const VERSAO_APP = '4.42.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -9214,6 +9214,16 @@ TELAS.analise = {
     if (e.key === 'Enter' && e.target.id === 'f-cnpj' && UI.atual) { e.preventDefault(); if (paisDe(UI.atual.dados) === 'BR') consultarCNPJ(); else if (PAIS.consulta) { UI.atual.dados.cnpj = e.target.value.trim(); consultarId(); } }
   }
 };
+// Início (logo da barra lateral e primeira tela, como no Webb): a tela de opções do Grin, um card por passo da escada,
+// na ordem em que se faz. Cada card leva à mesma entrada da barra lateral
+TELAS.inicio = {
+  titulo: '',
+  render: () => `<section class="option-screen"><h1>Vezen</h1><p class="page-description">Receita líquida e investimento em TI de empresas, estimados com dados públicos.</p>
+    <div class="option-cards">
+      <a class="option-card" href="#/receita">${ico('moeda')}<b>Receita</b><span>Receita líquida da empresa</span></a>
+      <a class="option-card" href="#/ti">${ico('chip')}<b>Investimento em TI</b><span>CAPEX, OPEX ou os dois</span></a>
+    </div></section>`
+};
 // as entradas da escada na barra lateral: o passo da análise aberta; sem análise aberta, uma análise nova, que começa pelo país
 for (const et of ['receita', 'ti']) TELAS[et] = {
   titulo: '', render: () => '',
@@ -12482,7 +12492,7 @@ $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e
 /* início */
 $('#aviso-armaz').hidden = persistente;
 if (leituraFalhou) { const av = $('#aviso-armaz'); av.textContent = 'Os dados salvos neste navegador não puderam ser abertos. Uma cópia deles ficou guardada; nada foi apagado.'; av.hidden = false; }
-if (!location.hash || !TELAS[lerRota().tela] || lerRota().tela !== location.hash.replace(/^#\/?/, '').split('/')[0]) history.replaceState(null, '', '#/empresas');
+if (!location.hash || !TELAS[lerRota().tela] || lerRota().tela !== location.hash.replace(/^#\/?/, '').split('/')[0]) history.replaceState(null, '', '#/inicio');
 aoMudarRota();
 setTimeout(tourInicial, 500);
 </script>

@@ -50,7 +50,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
 
   // 2. análise nova: o passo Receita primeiro; o método fica no passo Investimento em TI, com o valor de cada um
   const passo = async et => { await p.evaluate(e => navegar(hashEtapa(UI.atual, e)), et); await p.waitForTimeout(450); };
-  await ir(p, '#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await ir(p, '#/empresas'); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.fill('#f-nome', 'Teste Serviços'); await p.selectOption('#f-setor', 'administrativo/'); await p.selectOption('#f-uf', 'SP');
   await p.fill('#f-faturamento', '300.000.000'); await p.fill('#f-funcionarios', '600'); await p.waitForTimeout(400);
   await passo('ti');
@@ -144,7 +144,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
     localStorage.setItem('estimador-ti.v1', JSON.stringify({ versao: 3, empresas: [{ id: 'x1', criadoEm: '2026-11-10T10:00:00Z', alteradoEm: '2026-11-10T10:00:00Z', dados: d }],
       calibracao: { aplicada: { data: '2026-11-10', N: 12, kg: 0.5, ks: {}, lambda: 1.2, acerto: 9, base: 'base-2026-11-10' }, historico: [null], base: null, semBase: false, mapaUlt: null } }));
   });
-  await p2.reload(); await p2.waitForTimeout(400);
+  await p2.goto(URL + '#/empresas'); await p2.reload(); await p2.waitForTimeout(400);
   check('migração: calibrada → CR1', /CR1/.test(await txt(p2, '#app table tbody')), await txt(p2, '#app table tbody'));
   await ir(p2, '#/metodos');
   check('migração: Personalizado vazio', /Sem lista enviada/.test(await txt(p2, '#pers-dados')));

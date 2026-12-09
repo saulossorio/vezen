@@ -19,6 +19,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   const linhas = () => p.locator('#lote-tab tbody tr').count();
 
   // 1. telas vazias
+  await ir('#/empresas');
   check('empresas vazia é um estado vazio como o de Listas: sem países, métodos nem cards, com Nova análise', await p.locator('#app .empty-state').count() === 1 && await p.locator('#app .action-card, #app .pais-op').count() === 0 && await p.locator('#app .empty-state [data-acao=nova]').count() === 1);
   check('empresas vazia oferece a empresa modelo', await p.locator('#app .empty-state [data-acao=modelo]').count() === 1);
   await ir('#/listas');
