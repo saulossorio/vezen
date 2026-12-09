@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.41.1] - 2026-12-09
+
+### Alterado
+- **Hierarquia das ações: um botão principal (verde) por vez.** Com uma etapa aberta, é o Continuar dela; com todas fechadas, o botão do passo seguinte no fim do formulário (Investimento em TI, Ver resultado). O Salvar do cabeçalho e o botão do cartão da receita ficam secundários nos passos Receita e Investimento em TI; no Resultado, o Salvar volta a ser o principal.
+
 ## [4.41.0] - 2026-12-09
 
 ### Alterado

@@ -85,7 +85,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Aviso: oficial fora da faixa estimada', caixa.includes('fora da faixa'));
   ok('Valor oficial continua no cálculo', (await motor(() => calc(UI.atual.dados).receita.modo)) === 'informada');
   // passo Investimento em TI: primeiro o método, depois os dados de TI, com o cartão do investimento
-  await p.click('#form .rodape-form a.primary'); await p.waitForTimeout(400);
+  await p.click('#form .rodape-form a[href$="/ti"]'); await p.waitForTimeout(400);
   ok('Investimento em TI sem método: os cartões dos métodos do país, sem termos técnicos', await p.locator('.comecos-met .comeco').count() === 4 && !/CAPEX|Gasto total/.test(await txt('.comecos-met')) && await p.locator('#nav a[href="#/ti"][aria-current=page]').count() === 1 && await p.locator('.etapas-analise .step[data-etapa=receita][data-state=done]').count() === 1);
   await metodo('base');
   ok('Gasto de TI real: a primeira linha sugere o ano de referência, com valor e período', (await p.inputValue('[data-real="0"][data-parte="ano"]')) === String(REF) && await p.locator('[data-real="0"][data-parte="meses"]').count() === 1 && await p.locator('#f-gastoDeclarado').count() === 0);

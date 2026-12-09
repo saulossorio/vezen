@@ -4694,7 +4694,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.41.0';
+const VERSAO_APP = '4.41.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -7777,7 +7777,7 @@ function acoesAnalise() {
   // o país da análise nova se troca no cartão do país, no passo Receita; os passos ficam embaixo do cabeçalho
   return `<button type="button" class="btn" data-acao="prompt-ia">${ico('ia')}Pesquisar com IA</button>
     ${btnIco('mais-v', 'Mais ações', 'data-acao="menu-analise" aria-haspopup="menu" aria-expanded="false"')}
-    <button type="button" class="btn primary" data-acao="salvar" ${limpo ? 'disabled' : ''}>${ico(limpo ? 'check' : 'salvar')}${limpo ? 'Salva' : 'Salvar'}</button>`;
+    <button type="button" class="btn${etapaAbertaAgora() ? '' : ' primary'}" data-acao="salvar" ${limpo ? 'disabled' : ''}>${ico(limpo ? 'check' : 'salvar')}${limpo ? 'Salva' : 'Salvar'}</button>`;
 }
 // cabeçalho, título e barra lateral acompanham o nome e o estado de salvamento
 function atualizarCabecalho() {
@@ -8336,6 +8336,12 @@ function secao(id, icone, tit, desc, corpo, prog = '') {
 // Cada passo (Receita, Investimento em TI) é dividido em etapas, as seções do formulário. Só uma fica aberta; as já vistas viram uma linha
 // com o resumo e Editar; as que faltam não aparecem. Continuar só passa quando a etapa não tem campo sem valor e sem motivo.
 // As opcionais (valor padrão, só registro) vêm por último. O estado fica em UI.etapasForm (por análise e passo), fora dos dados salvos
+// hierarquia da ação: com uma etapa aberta, o Continuar dela é o único botão principal; o do passo seguinte, no fim do formulário,
+// fica secundário e só vira o principal quando todas as etapas estão fechadas
+const seguirPrimario = passo => { const st = UI.etapasForm[chaveEtapas(passo)]; return st && st.atual ? '' : ' primary'; };
+// nos passos Receita e Investimento em TI, a ação principal é seguir a escada (Continuar ou o passo seguinte): o Salvar do cabeçalho
+// fica secundário; no Resultado, ele volta a ser o principal
+const etapaAbertaAgora = () => UI.rota.tela === 'analise' && !!UI.atual && etapaDe(UI.rota) !== 'resultado';
 const resumoValor = (d, c, txt) => txt || ((d.semDado || {})[c] ? SEM_DADO[d.semDado[c]].rot : 'Sem valor');
 const chaveEtapas = passo => UI.atual.id + '|' + passo;
 const etapaIncompleta = (d, e) => (e.campos.includes('nome') && !d.nome.trim()) || e.campos.some(c => estadoSemDado(d, c) === 'pendente');
@@ -8389,7 +8395,7 @@ function etapaSeguinte(passo, id) {
   }
   const st = UI.etapasForm[chaveEtapas(passo)], todas = st.todas, i = todas.indexOf(id), prox = todas.slice(i + 1).find(x => !st.vistas.has(x)) || todas[i + 1] || null;
   abrirEtapaForm(passo, prox);
-  if (!prox) { const r = $('.rodape-form a.primary'); if (r) { r.scrollIntoView({ block: 'center', behavior: reduzMov() ? 'auto' : 'smooth' }); r.focus({ preventScroll: true }); } }
+  if (!prox) { const r = $('.rodape-form a:last-child'); if (r) { r.scrollIntoView({ block: 'center', behavior: reduzMov() ? 'auto' : 'smooth' }); r.focus({ preventScroll: true }); } }
 }
 // a etapa de um campo, para levar a ele (Como aumentar a confiança, campos que faltam)
 const ETAPA_DO_CAMPO = { nome: 'sec-ident', cnpj: 'sec-ident', natureza: 'sec-ident', setor: 'sec-ident', uf: 'sec-ident', enquadramento: 'sec-ident', faturamento: 'sec-rec', funcionarios: 'sec-est', globalRec: 'sec-global', globalPart: 'sec-global', globalFunc: 'sec-global',
@@ -8434,7 +8440,7 @@ function formReceita() {
       est && { id: 'sec-est', ico: 'calc', tit: R.estimavel && vz('faturamento') ? 'Estimativa da receita' : R.func, desc: descEst, html: est, campos: ['funcionarios'], resumo: () => resumoValor(d, 'funcionarios', valorPos(d.funcionarios) ? plural(+d.funcionarios.v, 'funcionário', 'funcionários') : '') },
       n === 'subsidiaria' && vz('faturamento') && R.estimavel && { id: 'sec-global', ico: 'globo', tit: 'Receita global do grupo', opcional: true, desc: 'Opcional: com a receita do grupo no mundo e a participação do país, a estimativa da receita ganha um segundo caminho.', html: blocoGlobal(d), campos: [], resumo: () => valorPos(d.globalRec) ? fmtRS(+d.globalRec.v).replace(PAIS.simbolo, d.globalMoeda || 'USD') + (d.globalAno ? ' de ' + d.globalAno : '') : 'Não informada' }
     ])
-    + `<div class="rodape-form"><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn primary" href="${hashEtapa(emp, 'ti')}">Investimento em TI${ico('seta')}</a></div>`;
+    + `<div class="rodape-form"><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn${seguirPrimario('receita')}" href="${hashEtapa(emp, 'ti')}">Investimento em TI${ico('seta')}</a></div>`;
 }
 // passo Investimento em TI: o método, o que estimar e os dados de TI da empresa, do mais confiável ao menos: gasto conhecido,
 // equipe de TI e uso de tecnologia. Os métodos por tabela (CR1, FGV, Personalizado) usam só a receita e o percentual do segmento
@@ -8472,7 +8478,7 @@ function formTI() {
         resumo: () => ['Intensidade digital ' + (d.digital ? ({ baixa: 'baixa', media: 'média', alta: 'alta' })[d.digital] : nivelDigitalAuto(d) + ' (automática)'), d.tiMatriz === 'matriz' ? 'TI na matriz' : ''].filter(Boolean).join(' · ') });
   }
   return notaModelo(d) + etapasForm('ti', etapas)
-    + `<div class="rodape-form"><a class="btn" href="${hashEtapa(emp, 'receita')}">${ico('voltar')}Receita</a><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn primary" href="${hashEtapa(emp, 'resultado')}">Ver resultado${ico('seta')}</a></div>`;
+    + `<div class="rodape-form"><a class="btn" href="${hashEtapa(emp, 'receita')}">${ico('voltar')}Receita</a><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn${seguirPrimario('ti')}" href="${hashEtapa(emp, 'resultado')}">Ver resultado${ico('seta')}</a></div>`;
 }
 
 // RFC mexicano: 3 letras (pessoa moral) ou 4 (pessoa física), data AAMMDD e homoclave de 3 caracteres. Só avisa, nunca bloqueia
@@ -8669,7 +8675,7 @@ const rotRecLiq = R => R.tipo ? R.fat.replace(/^Receita\b/, 'Receita líquida') 
 function painelReceita(el, emp, r) {
   const d = emp.dados, rc = r.receita, u = rc && rc.usada, R = Object.assign({}, rotulos(d)), orgao = ehOrgaoPublico(d), vezen = ehVezen(modoDe(d)), abrir = botaoCartao(!!UI.cartaoAberto);
   R.fat = rotRecLiq(R);
-  const seguir = `<div class="cr-acoes"><a class="btn primary" href="${hashEtapa(emp, 'ti')}">Investimento em TI${ico('seta')}</a></div>`;
+  const seguir = `<div class="cr-acoes"><a class="btn" href="${hashEtapa(emp, 'ti')}">Investimento em TI${ico('seta')}</a></div>`;
   const ano = `<div class="cr-bloco cr-ano"><h3><label for="f-anoRef">Ano de referência</label></h3>${seletorAno(d)}</div>`;
   if (!u) {
     ANIM.mostrado = null;
@@ -9187,11 +9193,13 @@ TELAS.analise = {
     const emp = UI.atual, d = emp.dados, et = etapaDe(r);
     if (UI.paisPendente) return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div></header>
     <div class="escolha-metodo">${escolhaPais()}</div>`;
+    // o formulário vem antes do cabeçalho: ele decide as etapas, e o Salvar do cabeçalho depende da etapa aberta
+    const form = et === 'resultado' || (et === 'ti' && d.modo === '') ? '' : et === 'ti' ? formTI() : formReceita();
     const cab = `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(tituloAnalise())}</h1><div class="ws-meta page-meta" id="ws-meta">${metaEmpresa(d)}</div></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>
     <nav class="etapas-analise" id="etapas" aria-label="Passos da análise">${etapasAnalise(emp, et)}</nav>`;
     if (et === 'resultado') return cab + corpoResultado(emp);
     if (et === 'ti' && d.modo === '') return cab + `<div class="escolha-metodo escolha-ti">${escolhaMetodoTI(d)}</div>`;
-    return cab + `<div class="ws-corpo"><div class="grade-ws"><form class="form-ws" id="form" autocomplete="off" onsubmit="return false" novalidate>${et === 'ti' ? formTI() : formReceita()}</form><aside class="resumo-lado" aria-label="${et === 'ti' ? 'Investimento em TI' : 'Receita'}"><div class="cartao-res" id="painel"></div><p class="sr sr-only" id="anuncio" aria-live="polite"></p></aside></div></div>`;
+    return cab + `<div class="ws-corpo"><div class="grade-ws"><form class="form-ws" id="form" autocomplete="off" onsubmit="return false" novalidate>${form}</form><aside class="resumo-lado" aria-label="${et === 'ti' ? 'Investimento em TI' : 'Receita'}"><div class="cartao-res" id="painel"></div><p class="sr sr-only" id="anuncio" aria-live="polite"></p></aside></div></div>`;
   },
   depois(r) {
     if (UI.paisPendente || (etapaDe(r) === 'ti' && UI.atual.dados.modo === '')) return;
