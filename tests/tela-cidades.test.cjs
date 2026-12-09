@@ -15,6 +15,7 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } });
   const p = await ctx.newPage(), erros = [];
+  require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
   p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
   // consulta de CNPJ respondida com o município em caixa alta e sem acento, como vem da Receita
   await p.route('**/brasilapi.com.br/api/cnpj/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
@@ -51,20 +52,24 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   check('CNPJ: município oficial', await p.evaluate(() => UI.atual.dados.municipio) === 'São José dos Campos' && await p.inputValue('#f-uf') === 'SP', await p.evaluate(() => UI.atual.dados.municipio));
   check('CNPJ: receita da DRE na CVM, com ano, origem DRE e link', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 1234567000 && d.faturamento.o === 'oficial' && d.fatAno === '2025' && d.receitasAnos.length === 1 && +d.receitasAnos[0].ano === 2024; })
     && await p.inputValue('#f-faturamento') === '1.234.567.000' && await p.locator('.campo-rec a[href="https://exemplo.invalid/dfp-2025"]').count() === 1 && await p.locator('.campo-rec .selo', { hasText: 'via CVM' }).count() === 1);
+  await p.abrir('#f-funcionarios');
   check('CNPJ: funcionários do Formulário de Referência da CVM, oficiais, com o selo via CVM', await p.evaluate(() => { const f = UI.atual.dados.funcionarios; return f.v === 1500 && f.o === 'oficial' && UI.atual.dados.viaCNPJ.funcionarios === 'CVM'; }) && await p.locator('#f-funcionarios').evaluate(e => e.closest('.campo').querySelector('.selo').textContent) === 'via CVM' && /20 no exterior/.test(await txt(p, '#v-cnpj')));
   check('CNPJ: o cartão do passo Receita mostra a busca oficial em uso', /Busca oficial/.test(await txt(p, '#painel .escada-rec li.usa')) && /CVM, 2025/.test(await txt(p, '#painel .escada-rec li.usa')));
   await p.fill('#f-faturamento', '1.300.000.000'); await p.waitForTimeout(300); await p.click('#f-cnpj'); await p.waitForTimeout(300);
   check('CNPJ: editar a receita tira o selo da CVM', await p.evaluate(() => !UI.atual.dados.viaCVM));
   await p.fill('#f-cnpj', '33.444.555/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.viaCVM, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
+  await p.abrir('.campo-rec .selo');
   check('CNPJ fora da CVM: receita do IF.data, com os três anos e o selo', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 777000000 && d.fatAno === '2025' && d.receitasAnos.length === 2 && d.viaCVM.f === 'ifdata' && d.viaCVM.c === 1; })
     && await p.locator('.campo-rec .selo', { hasText: 'via IF.data' }).count() === 1 && /do conglomerado/.test(await txt(p, '.campo-rec .dica-cvm')), await txt(p, '.campo-rec .dica-cvm'));
   await p.fill('#f-cnpj', '55.666.777/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.viaCVM && UI.atual.dados.viaCVM.f === 'ans', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
   check('Situação: ativa na Receita, mas em recuperação judicial na CVM: o selo, o aviso no alto do passo e a mensagem dizem a pior', await p.evaluate(() => { const st = UI.atual.dados.cnpjInfo.situacao; return st.tom === 'warn' && st.rotulo === 'Recuperação judicial' && st.fonte === 'CVM'; }) && /Recuperação judicial/.test(await txt(p, '#ws-meta .badge.warn')) && /Recuperação judicial desde 10\/03\/2025/.test(await txt(p, '.aviso-situacao')) && /Situação: Recuperação judicial/.test(await txt(p, '#v-cnpj')));
+  await p.abrir('.campo-rec .selo');
   check('CNPJ de operadora de saúde: receita da ANS, com o selo e o link das demonstrações', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 880000000 && d.fatAno === '2025' && d.receitasAnos.length === 1 && d.viaCVM.f === 'ans'; }) && await p.locator('.campo-rec .selo', { hasText: 'via ANS' }).count() === 1 && /ANS/.test(await txt(p, '#v-cnpj')));
   await p.fill('#f-cnpj', '77.888.999/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.viaCVM && UI.atual.dados.viaCVM.f === 'susep', null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
+  await p.abrir('.campo-rec .selo');
   check('CNPJ de seguradora: prêmios da SUSEP como receita, com o selo', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 450000000 && d.viaCVM.f === 'susep'; }) && await p.locator('.campo-rec .selo', { hasText: 'via SUSEP' }).count() === 1);
   // reserva: sem a BrasilAPI, a busca usa a Minha Receita (o mesmo formato)
   await p.unroute('**/brasilapi.com.br/api/cnpj/**'); await p.route('**/brasilapi.com.br/api/cnpj/**', r => r.fulfill({ status: 503, body: '' }));

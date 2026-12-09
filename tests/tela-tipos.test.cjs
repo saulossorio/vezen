@@ -15,6 +15,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage(), erros = [];
+  require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
   p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
   await p.route('**/brasilapi.com.br/**', r => r.abort());
   await p.goto(URL);
@@ -55,24 +56,32 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await passo('ti');
   check('Investimento em TI: os quatro métodos do Brasil em cartões, o Personalizado por último', (await p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v).join())) === 'base,padrao,fgv,propria');
   await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(500);
+  await p.abrir('#form .modo-op');
   check('o método escolhido fica marcado no passo', await p.evaluate(() => document.querySelector('#form input[data-modo]:checked').value) === 'base');
   const dis = await p.evaluate(() => [...document.querySelectorAll('#form input[data-modo]')].map(i => i.value + ':' + i.disabled).join(','));
   check('Personalizado pode ser escolhido sem dados (pede a lista)', dis === 'base:false,padrao:false,fgv:false,propria:false', dis);
   const v0 = await txt(p, '#cr-valor');
   check('o passo mostra quanto daria o CR1', /R\$/.test(await txt(p, '#form .modo-op:has(input[value=padrao]) .mo-val')), await txt(p, '#form .modo-op:has(input[value=padrao])'));
   check('nomes e descrições dos métodos', (await txt(p, '#form .modo-op:has(input[value=base]) b')) === 'Vezen BR' && /^Só investimento \(CAPEX\), por segmento e estado/.test(await txt(p, '#form .modo-op:has(input[value=padrao]) small')) && /^Sem lista enviada/.test(await txt(p, '#form .modo-op:has(input[value=propria]) small')));
+  await p.abrir('#form .modo-op');
   await p.click('#form label.modo-op:has(input[data-modo][value=padrao])'); await p.waitForTimeout(900);
   const v1 = await txt(p, '#cr-valor');
   // só os campos que entram na conta: nos métodos por percentual somem usuários e a equipe; com gasto de TI do ano, também no Vezen
   const campos = () => p.evaluate(() => ['f-funcionarios', 'f-usuarios', 'sec-ti', 'sec-gasto'].filter(id => document.getElementById(id)).join());
+  await p.abrir('#sec-pct .pct-uso');
   check('CR1: o passo mostra o percentual do segmento, sem campos de TI', await campos() === '' && await p.locator('#sec-pct').count() === 1 && /3,00%/.test(await txt(p, '#sec-pct')));
   await passo('receita');
-  check('CR1: no passo Receita, o segmento da lista única, estado, receita e funcionários', await campos() === 'f-funcionarios' && await p.locator('#f-setor').count() === 1 && await p.locator('#f-segCR, #f-segFGV, #f-municipio').count() === 0 && await p.inputValue('#f-setor') === 'administrativo/' && await p.evaluate(() => !pendentes(UI.atual.dados).some(c => SO_VEZEN.includes(c))), await campos());
+  await p.abrir('#f-funcionarios');
+  const camposCR1 = await campos();
+  await p.abrir('#f-setor');
+  check('CR1: no passo Receita, o segmento da lista única, estado, receita e funcionários', camposCR1 === 'f-funcionarios' && await p.locator('#f-setor').count() === 1 && await p.locator('#f-segCR, #f-segFGV, #f-municipio').count() === 0 && await p.inputValue('#f-setor') === 'administrativo/' && await p.evaluate(() => !pendentes(UI.atual.dados).some(c => SO_VEZEN.includes(c))), await campos());
   check('Vezen: todos os campos, e eles somem com gasto de TI do ano', await p.evaluate(() => { const d = JSON.parse(JSON.stringify(UI.atual.dados)); d.modo = 'base'; const antes = SO_VEZEN.filter(c => entraNaConta(d, c)).length; d.gastoDeclarado = { v: 1e6, o: 'oficial' }; return antes === SO_VEZEN.length && !SO_VEZEN.some(c => entraNaConta(d, c)) && entraNaConta(d, 'funcionarios'); }));
   await passo('ti');
+  await p.abrir('#form .modo-op');
   check('CR1 muda o valor e usa só o caminho do percentual', v0 !== v1 && await p.evaluate(() => document.querySelector('#form input[data-modo]:checked').value === 'padrao' && calc(UI.atual.dados).ests.map(e => e.cod).join() === 'EP'), `${v0} → ${v1}`);
   check('CR1: receita informada × percentual do segmento no estado, rótulo CAPEX', await p.evaluate(() => { const r = calc(UI.atual.dados); return Math.abs(r.F / (r.receita.usada.v * 0.03) - 1) < 1e-9 && r.receita.modo === 'informada'; }) && /Investimento em TI \(CAPEX\)/.test(await txt(p, '#painel .cr-rot')));
   check('confiança do CR1: percentual do estudo, com a variação entre empresas das pesquisas', /Percentual do estudo/.test(await txt(p, '#painel .cr-conf')), await txt(p, '#painel .cr-conf'));
+  await p.abrir('#form .modo-op');
   check('CR1: o que estimar é fixo (CAPEX), sem escolha', await p.locator('#form .escopo input').count() === 0 && /CAPEX: o estudo CR1 mede só o investimento/.test(await txt(p, '#form .escopo')));
   await passo('receita');
   await p.selectOption('#f-setor', 'tecnologia/'); await p.waitForTimeout(500);
@@ -83,18 +92,25 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   check('CR1: órgão público informa a despesa empenhada total', await p.evaluate(() => rotulos({ natureza: 'publico', modo: 'padrao' }).fat === 'Despesa empenhada total' && rotulos({ natureza: 'publico', modo: 'base' }).fat === 'Orçamento total'));
   // Vezen BR: CAPEX e OPEX, só CAPEX ou só OPEX
   await passo('ti');
+  await p.abrir('#form .modo-op');
   await p.click('#form label.modo-op:has(input[data-modo][value=base])'); await p.waitForTimeout(700);
+  await p.abrir('#form .modo-op');
   await p.click('#form .escopo .seg-op:has(#f-escopo-capex)'); await p.waitForTimeout(700);
   check('Vezen só CAPEX: gasto total × 32% e rótulo CAPEX', await p.evaluate(() => { const d = UI.atual.dados, r = calc(d), t = calc(Object.assign({}, d, { escopo: '' })); return d.escopo === 'capex' && r.capex && Math.abs(r.F / t.F - 0.32) < 1e-9 && Math.abs(r.p90 / t.p90 - 0.32) < 1e-9 && r.ests.every(e => /CAPEX/.test(e.partes[e.partes.length - 1].rot)); }) && /Investimento em TI \(CAPEX\)/.test(await txt(p, '#painel .cr-rot')));
+  await p.abrir('#form .modo-op');
   await p.click('#form .escopo .seg-op:has(#f-escopo-opex)'); await p.waitForTimeout(700);
   check('Vezen só OPEX: gasto total × 68% e rótulo OPEX', await p.evaluate(() => { const d = UI.atual.dados, r = calc(d), t = calc(Object.assign({}, d, { escopo: '' })); return d.escopo === 'opex' && r.opex && Math.abs(r.F / t.F - 0.68) < 1e-9; }) && /Investimento em TI \(OPEX\)/.test(await txt(p, '#painel .cr-rot')));
+  await p.abrir('#form .modo-op');
   await p.click('#form .escopo .seg-op:has(#f-escopo-total)'); await p.waitForTimeout(600);
   check('Vezen volta ao gasto total, CAPEX e OPEX', await p.evaluate(() => !calc(UI.atual.dados).capex && !calc(UI.atual.dados).opex) && /Investimento em TI \(CAPEX e OPEX\)/.test(await txt(p, '#painel .cr-rot')));
+  await p.abrir('#form .modo-op');
   await p.click('#form label.modo-op:has(input[data-modo][value=fgv])'); await p.waitForTimeout(700);
+  await p.abrir('#form .modo-op');
   check('FGV: receita × Índice G de Serviços (14,5%), CAPEX e OPEX, e também só CAPEX', await p.evaluate(() => { const r = calc(UI.atual.dados); return r.modoCalc === 'fgv' && !r.capex && Math.abs(r.F / (r.receita.usada.v * 0.145) - 1) < 1e-9; }) && await p.locator('#form .escopo input[name=escopo]').count() === 3);
   await passo('receita');
   check('FGV: o mesmo campo Segmento, sem estado', await p.locator('#f-setor').count() === 1 && await p.inputValue('#f-setor') === 'administrativo/' && await p.locator('#f-uf, #f-segCR, #f-segFGV').count() === 0);
   await passo('ti');
+  await p.abrir('#form .modo-op');
   await p.click('#form label.modo-op:has(input[data-modo][value=padrao])'); await p.waitForTimeout(700);
   // gasto real de 2024: no CR1 não entra (o método é só o percentual); no Vezen, entra como dado real
   await p.evaluate(() => { UI.atual.dados.gastosReais = [{ ano: '2024', v: 4000000, o: 'oficial', meses: '12' }]; marcarAlterado(); });

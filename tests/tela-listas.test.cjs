@@ -11,6 +11,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 }, acceptDownloads: true });
   const p = await ctx.newPage(), erros = [];
+  require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
   p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
   await p.route('**/brasilapi.com.br/**', r => r.abort());
   await p.goto(URL);

@@ -2,6 +2,18 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.41.0] - 2026-12-09
+
+### Alterado
+- **Etapas dentro de cada passo, uma aberta por vez.** O passo Receita (Empresa, Receita, Estimativa da receita e, nas subsidiárias, Receita global do grupo) e o passo Investimento em TI (Método, Gasto de TI conhecido, Equipe de TI, Usuários de computador e Ajustes do perfil) deixam de mostrar todas as seções de uma vez. Só a etapa em uso fica aberta, com "Etapa N de M"; Continuar passa à seguinte quando a etapa está preenchida ou com o motivo da falta (o aviso diz o que falta e o cursor vai ao campo). As etapas feitas viram uma linha com o resumo e Editar; as que faltam não aparecem, e uma linha diz quais vêm.
+- **Opcionais por último:** Receita global do grupo e Ajustes do perfil (intensidade digital, TI na matriz), com o selo Opcional e o botão Pular as opcionais.
+- **Transições:** a etapa nova surge com a entrada do Grin e a tela desce até ela; com menos animação pedida, troca direto.
+- Análise nova abre na primeira etapa; análise salva reabre na primeira etapa incompleta ou, completa, com todas fechadas. Como aumentar a confiança e Faltam N campos abrem a etapa do campo.
+- Tour guiado com os Continuar das etapas.
+
+### Adicionado
+- Teste `tela-etapas`; `tests/etapas.cjs` abre a etapa de um campo nos outros testes de tela.
+
 ## [4.40.0] - 2026-12-09
 
 ### Adicionado

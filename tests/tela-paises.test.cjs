@@ -11,6 +11,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   for (const largura of [1360, 375]) {
     const ctx = await b.newContext({ viewport: { width: largura, height: 900 } });
     const p = await ctx.newPage(), erros = [], suf = largura < 500 ? ' (celular)' : '';
+  require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
     p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
     await p.route('**/brasilapi.com.br/**', r => r.abort());
     await p.goto(URL);
@@ -30,7 +31,8 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Personalizado escolhido no México: a análise continua do México' + suf, await p.evaluate(() => UI.atual.dados.pais === 'MX' && UI.atual.dados.modo === 'propria') && await p.locator('#f-pais').count() === 0);
     await passo('receita');
     await p.click('#form [data-acao=outro-pais]'); await p.waitForTimeout(400); await p.click('.pais-lista .pais-op[data-p=BR]'); await p.waitForTimeout(400);
-    check('Trocar país para o Brasil traz R$ e UF, e o Personalizado continua' + suf, (await txt(p, '.campo-rec .input-addon')) === 'R$' && (await p.$$eval('#f-uf option', os => os.map(o => o.textContent))).includes('SP') && await p.locator('label[for=f-cnpj]').innerText() === 'CNPJ' && await p.evaluate(() => UI.atual.dados.modo === 'propria'));
+    await p.abrir('label[for=f-cnpj]'); const cnpjRot = await p.locator('label[for=f-cnpj]').innerText(), ufs = await p.$$eval('#f-uf option', os => os.map(o => o.textContent));
+    check('Trocar país para o Brasil traz R$ e UF, e o Personalizado continua' + suf, (await txt(p, '.campo-rec .input-addon')) === 'R$' && ufs.includes('SP') && cnpjRot === 'CNPJ' && await p.evaluate(() => UI.atual.dados.modo === 'propria'));
     await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(400);
     await p.waitForTimeout(100);
     if (!suf) { await p.hover('.pais-op[data-p=BR]'); await p.waitForTimeout(400); }
@@ -127,6 +129,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   // Colômbia: a busca pelo NIT preenche sozinha, com o selo da origem (RUES e Supersociedades simulados)
   {
     const p = await b.newPage(), erros = [];
+  require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
     p.on('pageerror', e => erros.push(e.message));
     await p.route('**/www.datos.gov.co/resource/**', r => {
       const u = r.request().url(), j = x => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(x) });
@@ -144,8 +147,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     await p.click('[data-acao=buscar-id]'); await p.waitForTimeout(800);
     const r = await p.evaluate(() => { const d = UI.atual.dados; return [d.nome, d.setor, d.uf, d.faturamento.v, d.fatAno, d.receitasAnos.length, Object.keys(d.viaCNPJ).sort().join(), d.viaCVM.f].join('|'); });
     check('Colômbia: nome, segmento, departamento e receita consolidada entram sozinhos', r === 'EMPRESA TESTE S.A.S.|leve|CO-NSA|3000000|2025|1|nome,setor,uf|supersoc', r);
-    const selos = await p.$$eval('.selo.cnpj', xs => xs.map(x => x.textContent).join());
-    check('Colômbia: selos via NIT e via Supersociedades', selos === 'via NIT,via NIT,via NIT,via Supersociedades', selos);
+    const selosEmp = await p.$$eval('#sec-ident .selo.cnpj', xs => xs.map(x => x.textContent).join()); await p.abrir('.campo-rec .selo');
+    const selos = selosEmp + ',' + await p.$$eval('.campo-rec .selo.cnpj', xs => xs.map(x => x.textContent).join());
+    check('Colômbia: selos via NIT na empresa e via Supersociedades na receita', selos === 'via NIT,via NIT,via NIT,via Supersociedades', selos);
     check('Colômbia: a mensagem diz de onde veio cada campo', /Preenchido pelo RUES e pela Supersociedades: nome, departamento e segmento/.test(await p.textContent('#v-cnpj')));
     await p.selectOption('#f-setor', 'administrativo/'); await p.waitForTimeout(200);
     check('Colômbia: mudar o segmento à mão tira o selo', !(await p.evaluate(() => UI.atual.dados.viaCNPJ.setor)));
@@ -155,6 +159,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   // Chile: a busca pelo RUT lê o bloco da nómina do SII (dados/cl, servido do disco)
   {
     const fs = require('fs'), p = await b.newPage(), erros = [];
+  require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
     p.on('pageerror', e => erros.push(e.message));
     await p.route('**/vezen/dados/cl/**', r => { const f = path.join(__dirname, '..', 'dados', 'cl', r.request().url().split('/').pop());
       return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
@@ -170,7 +175,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Chile: RUT conferido acende a busca', verde);
     check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||financas|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
     check('Chile: a mensagem diz a fonte e a faixa de vendas', /Preenchido pela nómina de empresas do SII/.test(msg) && /mais de 1 milhão de UF/.test(msg), msg);
-    check('Chile: selos via RUT', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via RUT').length)) >= 5);
+    check('Chile: selos via RUT', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via RUT').length)) >= 4);
     [verde, r] = await buscar('61.704.000-K');
     check('Chile: Codelco é estatal de mineração', r.startsWith('CORP NACIONAL DEL COBRE DE CHILE|publico|estatal|oleo|CL-RM|16898'), r);
     [verde, r, msg] = await buscar('11.111.111-1');
