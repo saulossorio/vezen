@@ -16,6 +16,8 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     p.on('pageerror', e => erros.push(nomeTela + ': ' + e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(nomeTela + ': ' + m.text()); });
     // a Receita responde como para o Banco do Brasil; a receita vem da CVM ou do IF.data quando eles carregam, senão a pessoa digita
     await p.route('**/brasilapi.com.br/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ razao_social: 'BANCO DO BRASIL SA', uf: 'DF', municipio: 'BRASILIA', porte: 'DEMAIS', codigo_natureza_juridica: 2038, cnae_fiscal: 6422100 }) }));
+    // os arquivos de receita e funcionários (CVM, IF.data, ANS, SUSEP) vêm da cópia local: o exercício não depende da internet
+    await p.route('**/vezen/dados/*.json', r => { const f = path.join(__dirname, '..', 'dados', r.request().url().split('?')[0].split('/').pop()); return require('fs').existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: require('fs').readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
     await p.goto(URL); await p.waitForTimeout(1000);
     const tit = () => p.textContent('#tour-title').catch(() => '');
     const esperaTit = async t => { for (let i = 0; i < 60; i++) { if ((await tit()) === t) return true; await p.waitForTimeout(100); } return false; };

@@ -27,11 +27,13 @@ for (const [nome, d] of [['Banco do Brasil', BB], ['Santander Brasil', SANT]]) {
   ok(`${nome}: sem alerta de divergência e confiança de 80 ou mais`, !r.alerta && r.ic >= 80, r.ic);
 }
 
-// 2. em cada setor, os dois caminhos de mercado dão valores próximos numa empresa típica (receita por funcionário do setor)
-for (const [id, linha] of [['banco', 'bancos'], ['seguradora', 'seguros'], ['tecnologia', 'tecnologia'], ['servicos', 'servicos'], ['saude', 'saude'], ['educacao', 'educacao'], ['industria', 'industria'], ['varejo', 'comercio'], ['logistica', 'logistica']]) {
-  const L = P.setores[linha], n = 400, r = calc({ natureza: 'privada', setor: id, funcionarios: { v: n, o: 'oficial' }, faturamento: { v: n * L.rpe, o: 'oficial' }, fatAno: '2026' });
+// 2. em cada setor, os dois caminhos de mercado dão valores próximos numa empresa típica (receita por funcionário do setor ou, quando o
+// segmento tem a própria, a do segmento: o gasto por usuário acompanha); inclui os segmentos com receita por funcionário das companhias abertas
+for (const [id, linha] of [['banco', 'bancos'], ['seguradora', 'seguros'], ['tecnologia', 'tecnologia'], ['servicos', 'servicos'], ['saude', 'saude'], ['educacao', 'educacao'], ['industria', 'industria'], ['varejo', 'comercio'], ['logistica', 'logistica'], ['utility', 'industria'], ['leve/textil', 'industria'], ['pesada/quimica', 'industria']]) {
+  const [seg, sub] = id.split('/'), rs = M.rpeSegmento({ setor: seg, subseg: sub || '' }), L = P.setores[linha], rpe = rs ? rs.v : L.rpe, n = 400;
+  const r = calc({ natureza: 'privada', setor: seg, subseg: sub || '', funcionarios: { v: n, o: 'oficial' }, faturamento: { v: n * rpe, o: 'oficial' }, fatAno: '2026' });
   const q = caminho(r, 'E1').v / caminho(r, 'E2').v;
-  ok(`${L.nome}: caminho pela receita e por usuários a menos de 1,35 vez um do outro`, q > 1 / 1.35 && q < 1.35, q.toFixed(2));
+  ok(`${rs ? 'Segmento ' + rs.nome : L.nome}: caminho pela receita e por usuários a menos de 1,35 vez um do outro`, q > 1 / 1.35 && q < 1.35, q.toFixed(2));
 }
 
 // 3. o nível cabe no mercado: indústria, comércio e serviços somados ficam abaixo do mercado brasileiro de TI

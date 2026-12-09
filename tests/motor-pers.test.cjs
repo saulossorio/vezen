@@ -21,13 +21,13 @@ ok('estado com menos de 3: Comércio no RJ cai para o segmento', T.comercio.uf.R
 ok('segmento com menos de 3: Finanças cai para o estado (SP)', perto(T.financas.uf.SP, 0.02) && T.financas.orgUf.SP === 'uf', T.financas.uf.SP);
 ok('segmento sem empresas, fora dos estados da lista: geral', perto(T.saude.nac, cal.pg) && T.saude.org === 'geral');
 ok('valor muito fora do padrão fica na conta, marcado', cal.atipicas === 0 || cal.empresas === 10);
-ok('tipo do gasto dá o nome do resultado', cal.ti.rotTI === 'Gasto corrente de TI (OPEX)' && !cal.ti.capex);
+ok('tipo do gasto dá o nome do resultado', cal.ti.rotTI === 'Investimento em TI (OPEX)' && !cal.ti.capex);
 ok('receita por funcionário da lista (1 milhão)', perto(cal.receita.rpeGeral, 1e6));
 // na análise
 const d = { nome: 'X', natureza: 'privada', setor: 'comercio', subseg: 'varejo', uf: 'SP', fatAno: '2025', fatMeses: '12', fatTipo: 'liquida', faturamento: { v: 2e9, o: 'oficial' }, modo: 'propria' };
 const r = calcular(d, parametrosCalibrados(P, cal), { ano: 2025, calib: fatoresCalibrados(cal, P) });
 ok('análise: receita × percentual do grupo (2 bi × 1,5%)', perto(r.F, 2e9 * 0.015), r.F);
-ok('análise: só o caminho do percentual, com o nome do tipo de gasto', r.ests.map(e => e.cod).join() === 'EP' && r.rotTI === 'Gasto corrente de TI (OPEX)');
+ok('análise: só o caminho do percentual, com o nome do tipo de gasto', r.ests.map(e => e.cod).join() === 'EP' && r.rotTI === 'Investimento em TI (OPEX)');
 const d2 = Object.assign({}, d, { setor: 'saude', subseg: '', uf: 'BA' });
 ok('análise: segmento fora da lista usa o geral', perto(calcular(d2, parametrosCalibrados(P, cal), { ano: 2025, calib: fatoresCalibrados(cal, P) }).F, 2e9 * cal.pg));
 // atípica

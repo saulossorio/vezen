@@ -1,5 +1,6 @@
-// Análise de uma empresa: o que estimar, receita líquida (tipo, ano, estimativa, receita global e câmbio), cartão do resultado, resumo para copiar, prompt, CNPJ (filial e busca só pela lupa),
-// resultado detalhado, barra lateral recolhida, cartão preso embaixo na área estreita, altura dos campos e dados de versões anteriores.
+// Análise de uma empresa, em passos (Receita, Investimento em TI, Resultado): receita líquida (tipo, ano, estimativa, receita global e câmbio, confiança e origem em
+// escada), método e o que estimar (CAPEX, OPEX), cartão de cada passo, resumo para copiar, prompt, CNPJ (filial e busca só pela lupa), resultado detalhado,
+// barra lateral recolhida, cartão preso embaixo na área estreita, altura dos campos e dados de versões anteriores.
 const { chromium } = require('playwright-core');
 const fs = require('fs'), path = require('path'), os = require('os');
 const URL = 'file://' + path.join(__dirname, '..', 'index.html');
@@ -13,6 +14,9 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   let pedidosCambio = [];
   let pedidosCnpj = 0;
   await p.route('**/brasilapi.com.br/api/cnpj/**', r => { pedidosCnpj++; r.abort(); });
+  await p.route('**/minhareceita.org/**', r => r.abort()); await p.route('**/api.opencnpj.org/**', r => r.abort()); // as reservas da busca também ficam sem resposta
+  // os arquivos de receita do GitHub Pages vêm da cópia local (o teste não depende da internet)
+  await p.route('**/vezen/dados/*.json', r => { const f = path.join(__dirname, '..', 'dados', r.request().url().split('?')[0].split('/').pop()); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
   await p.route('**/brasilapi.com.br/api/cambio/**', r => { pedidosCambio.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ cotacoes: [{ cotacao_compra: 3.3074, cotacao_venda: 3.308, data_hora_cotacao: '2017-12-29 13:11:00', tipo_boletim: 'FECHAMENTO PTAX' }], moeda: 'USD', data: '2017-12-31' }) }); });
   await p.goto(URL);
   const ir = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(250); };
@@ -23,10 +27,14 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   // campo vazio sem motivo fica em âmbar: nos testes que não são do marcador, todos os pendentes recebem um motivo
   const explicar = () => p.evaluate(() => { const d = UI.atual.dados; d.semDado = d.semDado || {}; for (const c of pendentes(d)) d.semDado[c] = CAMPOS_SEM_DADO[c].ops[0]; atualizarSemDado(); atualizarCabecalho(); });
   const salvarOk = async (espera = 200) => { await explicar(); await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(espera); };
+  // os passos da análise: Receita e Investimento em TI; o método se escolhe no passo Investimento em TI
+  const passo = async et => { await p.evaluate(e => navegar(hashEtapa(UI.atual, e)), et); await p.waitForTimeout(350); };
+  const metodo = async v => { if (await p.locator('.comecos-met').count()) await p.click(`[data-acao=escolher-modo][data-v=${v}]`); else await p.click(`#form label.modo-op:has(input[data-modo][value=${v}])`); await p.waitForTimeout(350); };
 
   // 1. receita bruta antiga, oficial: conversão, ano e comparação (caso E da Metodologia)
-  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
-  ok('Nova análise abre direto no formulário, com os dois resultados no cartão', await p.locator('#sec-objetivo').count() === 0 && await p.locator('#painel .cr-saida').count() === 2 && (await motor(() => UI.atual.dados.fatEstimar)) === true);
+  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  ok('Nova análise: depois do país, o passo Receita, com a receita no cartão e sem escolha de método', await p.locator('#sec-objetivo').count() === 0 && await p.locator('.etapas-analise .step[data-etapa=receita][data-state=current]').count() === 1 && await p.locator('#painel .cr-saida').count() === 1 && await p.locator('.comecos-met').count() === 0 && (await motor(() => UI.atual.dados.fatEstimar)) === true);
+  ok('Barra lateral: a escada Receita e Investimento em TI, com o passo aberto marcado', await p.locator('#nav a[href="#/receita"][aria-current=page]').count() === 1 && await p.locator('#nav a[href="#/ti"]').count() === 1 && await p.locator('#nav a[href="#/financeiro"]').count() === 0);
   ok('Foco no nome da empresa', await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome'));
   ok('Sem a caixa antiga de estimar a receita', await p.locator('[data-chk=fatEstimar]').count() === 0);
   ok('Alturas iguais: campos, listas e seletores com a altura de controle do Grin (--control-h)', await p.evaluate(() => { const h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--control-h')); return h > 0 && [...document.querySelectorAll('#form input[type=text], #form select, #form .seg')].filter(e => e.offsetParent).every(e => Math.round(e.getBoundingClientRect().height) === h); }));
@@ -65,28 +73,43 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('[data-acao=del-rec]'); await p.waitForTimeout(250);
   ok('Remover o ano volta à receita de antes', await p.locator('.campo-rec .rec-linha').count() === 1 && igual(await recUsada(), REC) && (await motor(() => UI.atual.dados.receitasAnos.length)) === 0);
   // ano de referência: os dois resultados são dele; trocar refaz a conta
-  ok('Cartão: receita e investimento do ano de referência, o último ano fechado', (await txt('#painel .cr-topo')).includes(`Receita líquida, ${REF}`) && (await txt('#painel .cr-topo')).includes(`Investimento em TI, ${REF}`) && (await p.inputValue('#f-anoRef')) === String(REF));
-  ok('Gasto de TI real: a primeira linha sugere o ano de referência, com valor e período', (await p.inputValue('[data-real="0"][data-parte="ano"]')) === String(REF) && await p.locator('[data-real="0"][data-parte="meses"]').count() === 1 && await p.locator('#f-gastoDeclarado').count() === 0);
+  ok('Cartão do passo Receita: receita líquida do ano de referência, o último ano fechado', (await txt('#painel .cr-topo')).includes(`Receita líquida, ${REF}`) && (await p.inputValue('#f-anoRef')) === String(REF));
   await p.selectOption('#f-anoRef', String(REF - 1)); await p.waitForTimeout(300);
-  ok('Trocar o ano de referência refaz a conta e os rótulos', (await motor(() => UI.atual.dados.anoRef)) === String(REF - 1) && igual(await recUsada(), 500e6 * 0.82 * Math.pow(1.07, REF - 1 - 2024)) && (await txt('#painel .cr-topo')).includes(`Investimento em TI, ${REF - 1}`) && (await p.inputValue('[data-real="0"][data-parte="ano"]')) === String(REF - 1));
+  ok('Trocar o ano de referência refaz a conta e os rótulos', (await motor(() => UI.atual.dados.anoRef)) === String(REF - 1) && igual(await recUsada(), 500e6 * 0.82 * Math.pow(1.07, REF - 1 - 2024)) && (await txt('#painel .cr-topo')).includes(`Receita líquida, ${REF - 1}`));
   await p.selectOption('#f-anoRef', String(REF)); await p.waitForTimeout(300);
   ok('O cartão mostra a receita informada, com a origem', (await txt('#cr-receita')) === await p.evaluate(() => fmtRS(calc(UI.atual.dados).receita.usada.v)) && (await txt('#painel .cr-topo')).includes('Valor informado') && (await txt('#painel .cr-topo')).includes('DRE'));
-  ok('Receita e TI: o cartão mostra a receita líquida usada', (await txt('#cr-receita')) === await p.evaluate(() => fmtRS(calc(UI.atual.dados).receita.usada.v)) && (await txt('#painel .cr-topo')).includes('Valor informado'));
+  ok('Cartão: confiança da própria receita, alta com a DRE', /Alta/.test(await txt('#painel .cr-conf .conf')) && (await motor(() => calc(UI.atual.dados).receita.usada.ic)) >= 80);
+  ok('Cartão: a escada da receita, com o valor informado em uso e a estimativa só para comparação', /Valor publicado ou informado/.test(await txt('#painel .escada-rec li.usa')) && /só para comparação/.test(await txt('#painel .escada-rec')) && await p.locator('#painel .escada-rec li').count() === 3);
   const caixa = await p.textContent('#rec-est');
   ok('Estimar com receita oficial: só comparação', /só para comparação/i.test(caixa) && caixa.includes('Receita líquida estimada'), caixa.slice(0, 120));
   ok('Aviso: oficial fora da faixa estimada', caixa.includes('fora da faixa'));
   ok('Valor oficial continua no cálculo', (await motor(() => calc(UI.atual.dados).receita.modo)) === 'informada');
+  // passo Investimento em TI: primeiro o método, depois os dados de TI, com o cartão do investimento
+  await p.click('#form .rodape-form a.primary'); await p.waitForTimeout(400);
+  ok('Investimento em TI sem método: os cartões dos métodos do país, sem termos técnicos', await p.locator('.comecos-met .comeco').count() === 4 && !/CAPEX|Gasto total/.test(await txt('.comecos-met')) && await p.locator('#nav a[href="#/ti"][aria-current=page]').count() === 1 && await p.locator('.etapas-analise .step[data-etapa=receita][data-state=done]').count() === 1);
+  await metodo('base');
+  ok('Gasto de TI real: a primeira linha sugere o ano de referência, com valor e período', (await p.inputValue('[data-real="0"][data-parte="ano"]')) === String(REF) && await p.locator('[data-real="0"][data-parte="meses"]').count() === 1 && await p.locator('#f-gastoDeclarado').count() === 0);
+  ok('Os dados de TI vêm do mais confiável ao menos: gasto conhecido, equipe e uso', await p.evaluate(() => [...document.querySelectorAll('#form > section')].map(x => x.id).join()) === 'sec-metodo,sec-gasto,sec-ti,sec-uso');
+  ok('Cartão do investimento: ano de referência e a parte da receita', (await txt('#painel .cr-topo')).includes(`Investimento em TI (CAPEX e OPEX), ${REF}`) && /da receita líquida de R\$/.test(await txt('#painel .cr-da-rec')));
   ok('Cartão: geral e conservadora', await p.locator('#painel .cr-dois > div').count() === 2 && (await txt('#painel .cr-dois')).includes('Conservadora'));
   const z = await motor(() => calc(UI.atual.dados).resumo);
   ok('Cartão: conservadora = motor', (await txt('#painel .cr-dois div:nth-child(2) b')) === await p.evaluate(v => fmtRS(v), z.conservadora));
   await p.waitForTimeout(700); // o valor do cartão anima até o novo
   ok('Cartão: valor central = motor', (await txt('#cr-valor')).startsWith(await p.evaluate(() => fmtRS(calc(UI.atual.dados).F))));
   ok('Sem salários = 64% do geral', Math.abs(z.geralSem / z.geral - 0.64) < 1e-9);
-  ok('Cartão: tipo de estimativa com o valor de cada opção', await p.locator('#painel .modo-op').count() === 4 && /R\$/.test(await txt('#painel .modo-op:has(input[value=padrao]) .mo-val')));
+  ok('Método: cada opção com o valor desta empresa, no passo', await p.locator('#form .modo-op').count() === 4 && /R\$/.test(await txt('#form .modo-op:has(input[value=padrao]) .mo-val')));
+  // o que estimar: CAPEX e OPEX (o total), só CAPEX ou só OPEX, pela parte de investimento da FGV
+  const Ftot = await motor(() => calc(UI.atual.dados).F);
+  ok('O que estimar: CAPEX e OPEX, CAPEX e OPEX separados', await p.locator('#form .escopo input[name=escopo]').count() === 3 && await p.locator('#f-escopo-total').isChecked());
+  await p.click('#form .escopo .seg-op:has(#f-escopo-capex)'); await p.waitForTimeout(700);
+  ok('Só CAPEX: o total × 32% (FGV), com o nome no cartão', (await txt('#painel .cr-topo')).includes('Investimento em TI (CAPEX)') && Math.abs(await motor(() => calc(UI.atual.dados).F) / (Ftot * 0.32) - 1) < 1e-9);
+  await p.click('#form .escopo .seg-op:has(#f-escopo-opex)'); await p.waitForTimeout(700);
+  ok('Só OPEX: o resto do gasto (68%)', (await txt('#painel .cr-topo')).includes('Investimento em TI (OPEX)') && Math.abs(await motor(() => calc(UI.atual.dados).F) / (Ftot * 0.68) - 1) < 1e-9);
+  await p.click('#form .escopo .seg-op:has(#f-escopo-total)'); await p.waitForTimeout(700);
   ok('Cartão: o que falta para a confiança, num acordeão fechado', await p.locator('#painel details.cr-dicas:not([open]) .pmd button').count() >= 1);
-  await p.click('#painel details.cr-dicas > summary'); await p.fill('#f-funcionarios', '2.001'); await p.waitForTimeout(150);
+  await p.click('#painel details.cr-dicas > summary'); await p.fill('#f-usuarios', '1.700'); await p.waitForTimeout(150);
   ok('Acordeão continua aberto quando o cartão se redesenha', await p.locator('#painel details.cr-dicas[open]').count() === 1);
-  await p.click('#painel details.cr-dicas > summary'); await p.fill('#f-funcionarios', '2.000'); await p.waitForTimeout(150);
+  await p.click('#painel details.cr-dicas > summary'); await p.fill('#f-usuarios', ''); await p.waitForTimeout(150);
   ok('Desktop: cartão preso no topo ao rolar', await p.evaluate(() => getComputedStyle(document.querySelector('.resumo-lado')).position === 'sticky' && getComputedStyle(document.querySelector('.cr-abrir')).display === 'none'));
   // resumo para copiar
   await explicar();
@@ -115,19 +138,21 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   // 2. subsidiária com receita estimada pela receita global (caso D)
   await p.click('[data-acao=menu-analise]'); await p.click('#pop [data-acao=nova]'); await p.waitForTimeout(150);
   if (await p.locator('#dlg[open]').count()) await p.click('#dlg button:has-text("Descartar")');
-  await p.waitForTimeout(150);
-  ok('Nova análise começa pela escolha do país; o país mostra só os métodos dele, sem termos técnicos', await p.locator('.pais-lista .pais-op').count() === 7 && await p.locator('.comecos-met').count() === 0 && await p.locator('#form').count() === 0 && (await p.click('[data-acao=escolher-pais][data-p=BR]'), await p.waitForSelector('.comecos-met .comeco'), await p.locator('.comecos-met .comeco').count() === 4) && !/CAPEX|Gasto total/.test(await txt('.comecos-met')));
-  await p.click('[data-acao=escolher-modo][data-v=fgv]'); await p.waitForTimeout(150);
-  ok('Análise nova tem Voltar, que leva de volta à escolha do método', await p.locator('#ws-acoes [data-acao=voltar-metodo]').count() === 1);
-  await p.click('#ws-acoes [data-acao=voltar-metodo]'); await p.waitForTimeout(150);
-  ok('Voltar mostra os métodos do mesmo país de novo; Trocar país fica no cartão do país, sem Voltar no cabeçalho', await p.locator('.comecos-met .comeco').count() === 4 && await p.locator('#form').count() === 0 && await p.locator('.ws-cab [data-acao="outro-pais"]').count() === 0 && await p.locator('.pais-escolhido [data-acao="outro-pais"]').count() === 1);
-  await p.click('[data-acao=escolher-modo][data-v=propria]'); await p.waitForTimeout(200);
-  ok('Personalizado sem lista: a seção do método vem primeiro, com o link para enviar a lista, e o resto fica bloqueado', await p.locator('#form > #sec-pers, #form > .nota-modelo + #sec-pers').count() === 1 && await p.locator('#sec-pers a[href="#/personalizado"]').count() === 1 && await p.locator('fieldset.bloqueado[disabled] #f-nome').count() === 1);
-  await motor(() => { S.calibracao.lista = { arquivo: 'teste.csv', data: '2026-12-08T10:00:00Z', pais: 'BR', tipo: 'capex', fora: {}, emps: [1, 2, 3, 4].map(i => ({ n: 'E' + i, seg: 'comercio', sub: '', uf: 'SP', receita: 1e9, ti: 1e7 * (1 + i / 10), func: 1000, ano: 2025 })) }; cacheMinha = null; salvar(); UI.atual.dados.modo = ''; renderAqui(); }); await p.waitForTimeout(150);
-  await p.click('[data-acao=escolher-modo][data-v=propria]'); await p.waitForTimeout(200);
-  ok('Com a lista do país, o formulário libera e a seção diz a lista em uso', await p.locator('fieldset.bloqueado').count() === 0 && /Em uso: a lista teste\.csv, 4 empresas/.test(await txt('#sec-pers')) && await motor(() => scrollY === 0 && document.activeElement.id === 'f-nome'));
-  await motor(() => { S.calibracao.lista = null; cacheMinha = null; salvar(); UI.atual.dados.modo = ''; renderAqui(); }); await p.waitForTimeout(150);
-  await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(150);
+  await p.waitForTimeout(250);
+  ok('Nova análise começa pela escolha do país, sem o formulário', await p.locator('.pais-lista .pais-op').count() === 7 && await p.locator('.comecos-met').count() === 0 && await p.locator('#form').count() === 0);
+  await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  ok('O país fica num cartão no passo Receita, com Trocar país; sem Voltar no cabeçalho', await p.locator('#form .pais-escolhido [data-acao="outro-pais"]').count() === 1 && await p.locator('.ws-cab [data-acao="outro-pais"], #ws-acoes [data-acao="voltar-metodo"]').count() === 0);
+  await p.click('#form .pais-escolhido [data-acao="outro-pais"]'); await p.waitForTimeout(300);
+  ok('Trocar país volta ao mapa', await p.locator('.pais-lista .pais-op').count() === 7 && await p.locator('#form').count() === 0);
+  await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await passo('ti'); await metodo('fgv');
+  ok('Métodos por tabela: o passo mostra o percentual do segmento, sem campos de TI', await p.locator('#sec-pct').count() === 1 && await p.locator('#sec-gasto, #sec-ti, #sec-uso').count() === 0);
+  await metodo('propria');
+  ok('Personalizado sem lista: a seção da lista com o link para enviar', await p.locator('#sec-pers a[href="#/personalizado"]').count() === 1 && /Sem lista enviada|Enviar lista/.test(await txt('#sec-pers')));
+  await motor(() => { S.calibracao.lista = { arquivo: 'teste.csv', data: '2026-12-08T10:00:00Z', pais: 'BR', tipo: 'capex', fora: {}, emps: [1, 2, 3, 4].map(i => ({ n: 'E' + i, seg: 'comercio', sub: '', uf: 'SP', receita: 1e9, ti: 1e7 * (1 + i / 10), func: 1000, ano: 2025 })) }; cacheMinha = null; salvar(); renderAqui(); }); await p.waitForTimeout(200);
+  ok('Com a lista do país, a seção diz a lista em uso e o tipo do gasto', /Em uso: a lista teste\.csv, 4 empresas/.test(await txt('#sec-pers')) && /CAPEX: o tipo do gasto da lista/.test(await txt('#sec-metodo')));
+  await motor(() => { S.calibracao.lista = null; cacheMinha = null; salvar(); renderAqui(); }); await p.waitForTimeout(150);
+  await metodo('base'); await passo('receita');
   await p.fill('#f-nome', 'Subsidiária Teste'); await p.selectOption('#f-natureza', 'subsidiaria'); await p.selectOption('#f-setor', 'leve/'); await p.selectOption('#f-uf', 'SP');
   ok('Rótulo da receita para subsidiária', (await p.textContent('label[for=f-faturamento]')).includes('Receita no Brasil'));
   await p.fill('#f-funcionarios', '1.200'); await orig('funcionarios', 'terceiros');
@@ -138,8 +163,8 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Dica do câmbio mostra a PTAX da tabela', (await p.textContent('#dica-taxa')).includes('31/12/2025') && (await p.textContent('#dica-taxa')).includes('5,5024'), await p.textContent('#dica-taxa'));
   await p.fill('#f-fatAno', '2026'); await p.selectOption('#f-anoRef', '2026'); await p.waitForTimeout(300); // o caso D da aceitação é de 2026
   const rD = await motor(() => { const r = calc(UI.atual.dados); return { rec: r.receita.usada.v, F: r.F }; });
-  ok('Receita estimada = caso D (912,67 mi)', Math.abs(rD.rec / 912.67e6 - 1) < 0.001, rD.rec);
-  ok('F = caso D sem equipe de TI (15,12 mi)', Math.abs(rD.F / 15.12e6 - 1) < 0.001, rD.F);
+  ok('Receita estimada = caso D (763,63 mi)', Math.abs(rD.rec / 763.63e6 - 1) < 0.001, rD.rec);
+  ok('F = caso D sem equipe de TI (11,03 mi)', Math.abs(rD.F / 11.03e6 - 1) < 0.001, rD.F);
   ok('Caixa mostra os dois caminhos', (await p.textContent('#rec-est')).includes('Pelos funcionários') && (await p.textContent('#rec-est')).includes('Pela receita global do grupo'));
   // câmbio de ano fora da tabela: busca na API
   await p.fill('#f-globalAno', '2017'); await p.waitForTimeout(100);
@@ -157,8 +182,8 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.selectOption('#f-globalMoeda', 'USD'); await p.waitForTimeout(150); await p.fill('#f-globalTaxa', ''); await p.fill('#f-globalAno', '2025'); await p.locator('#f-globalAno').blur(); await p.waitForTimeout(150);
 
   // 3. resultado detalhado
-  await p.click('.abas a:nth-child(2)'); await p.waitForTimeout(400);
-  ok('Resultado: endereço próprio', (await p.evaluate(() => location.hash)).endsWith('/resultado'));
+  await p.click('.etapas-analise .step[data-etapa=resultado] a'); await p.waitForTimeout(500);
+  ok('Resultado: endereço próprio, terceiro passo', (await p.evaluate(() => location.hash)).endsWith('/resultado') && await p.locator('.etapas-analise .step[data-etapa=resultado][data-state=current]').count() === 1);
   ok('Resultado: índice com as seções', await p.locator('.indice-lado button').count() >= 9);
   ok('Resultado: estimativas para o resumo', await p.locator('#res-resumo .est-b.sem').count() === 2);
   await p.click('#res-resumo .seg-sal .seg-op:has(input[value=sem])'); await p.waitForTimeout(300);
@@ -182,7 +207,8 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('#dlg button:has-text("Fechar")');
   // como aumentar a confiança: o botão leva ao campo, na aba de dados
   await p.click('#res-faixa .mel button >> nth=0'); await p.waitForTimeout(300);
-  ok('Resultado: dado que falta leva ao campo', !(await p.evaluate(() => location.hash)).endsWith('/resultado') && (await p.evaluate(() => document.activeElement && document.activeElement.closest('#form') !== null)));
+  ok('Resultado: dado que falta leva ao campo, no passo dele', !(await p.evaluate(() => location.hash)).endsWith('/resultado') && (await p.evaluate(() => document.activeElement && document.activeElement.closest('#form') !== null)));
+  await passo('receita');
 
   // 4. CNPJ de filial
   await p.fill('#f-cnpj', cnpjCom('112223330002')); await p.waitForTimeout(100);
@@ -243,7 +269,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   ok('Expandir de novo', await p.evaluate(() => !document.querySelector('#lateral').classList.contains('collapsed') && document.querySelector('#lateral').getBoundingClientRect().width > 200 && localStorage.getItem('grin-sidebar') === 'expanded'));
   // nova análise pela barra lateral, de qualquer tela; recolhida, vira só o ícone
-  await p.click('#lateral .app-logo'); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(150);
+  await p.click('#lateral .app-logo'); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Logo: abre uma análise nova a partir de qualquer tela', (await p.evaluate(() => location.hash)).startsWith('#/analise/') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome') && await p.locator('#lateral .app-logo').isVisible() && await p.locator('#nav .lat-nova').count() === 0);
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
@@ -253,10 +279,12 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(150);
   const caixaCartao = await p.evaluate(() => { const r = document.querySelector('#painel').getBoundingClientRect(); return { topo: r.top, base: r.bottom, h: innerHeight }; });
   ok('Área estreita: cartão visível embaixo sem rolar', caixaCartao.base <= caixaCartao.h + 1 && caixaCartao.topo < caixaCartao.h && caixaCartao.topo > caixaCartao.h / 2, JSON.stringify(caixaCartao));
-  ok('Área estreita: só os valores, detalhes recolhidos', await p.locator('#painel .cr-resto').isHidden() && await p.locator('#painel #cr-valor').isVisible() && await p.locator('#painel #cr-receita').isVisible());
+  ok('Área estreita: só o valor, detalhes recolhidos', await p.locator('#painel .cr-resto').isHidden() && await p.locator('#painel #cr-receita').isVisible());
   await p.click('[data-acao=cartao-abrir]'); await p.waitForTimeout(150);
   ok('Área estreita: Detalhes abre o resto', await p.locator('#painel .cr-resto').isVisible() && (await p.getAttribute('[data-acao=cartao-abrir]', 'aria-expanded')) === 'true');
   await p.click('[data-acao=cartao-abrir]'); await p.waitForTimeout(100);
+  await passo('ti');
+  ok('Área estreita, passo Investimento em TI: o valor do investimento à vista', await p.locator('#painel #cr-valor').isVisible());
   await p.setViewportSize({ width: 1360, height: 900 }); await p.waitForTimeout(200);
 
   // 7. dados salvos numa versão anterior (sem os campos novos) continuam funcionando
@@ -271,8 +299,8 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Versão anterior: parâmetros completados', await p.evaluate(() => S.parametros.setores.industria.rpe === 703000 && S.parametros.porte[2].fr === 1.133 && S.parametros.receita.g === 0.07 && Array.isArray(S.listas)));
   ok('Versão anterior: lista abre', await p.locator('.lista-emp tbody tr').count() >= 1);
   await p.click('.lista-emp .emp-nome >> nth=0'); await p.waitForTimeout(300);
-  ok('Versão anterior: análise abre sem erro', await p.locator('#painel #cr-valor').count() === 1);
-  ok('Versão anterior: abre com os dois resultados, sem passo de escolha', (await motor(() => UI.atual.dados.fatEstimar)) === true && await p.locator('#sec-objetivo').count() === 0 && await p.locator('#painel .cr-saida').count() === 2);
+  ok('Versão anterior: análise abre sem erro, no passo Receita', await p.locator('#painel #cr-receita').count() === 1);
+  ok('Versão anterior: abre sem passo de escolha, e o investimento no passo seguinte', (await motor(() => UI.atual.dados.fatEstimar)) === true && await p.locator('#sec-objetivo').count() === 0 && (await passo('ti'), await p.locator('#painel #cr-valor').count() === 1));
   ok('Recarregar com a análise no endereço reabre a empresa', await (async () => { const h = await p.evaluate(() => location.hash); await p.reload(); await p.waitForTimeout(300); return (await p.evaluate(() => location.hash)) === h && await p.locator('#tit-emp').count() === 1; })());
 
   // empresa modelo: o Banco do Brasil com dados oficiais, confiança alta e as fontes à vista
@@ -282,7 +310,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Empresa modelo abre como análise nova, sem alterações pendentes', mod.nome === 'Banco do Brasil' && !mod.salva && !mod.sujo, JSON.stringify(mod));
   ok('Empresa modelo: confiança de 80 ou mais, sem aviso nem alerta de divergência sobre os dados', mod.ic >= 80 && mod.avisos === 0 && !mod.alerta, String(mod.ic));
   ok('Empresa modelo: aviso com as fontes oficiais, só os dois documentos', await p.locator('.nota-modelo a[href*="api.mziq.com"]').count() === 2 && await p.locator('.nota-modelo li').count() === 2 && (await txt('#ws-meta')).includes('Empresa modelo'));
-  ok('Receita de banco pede a linha do IF.data sem falar em ano fechado, e o Porte não traz texto explicativo', (await txt('label[for=f-faturamento]')) === 'Receita (IF.data)' && await p.locator('#sec-porte .sf-desc').count() === 0, await txt('label[for=f-faturamento]'));
+  ok('Receita de banco pede a linha do IF.data sem falar em ano fechado', (await txt('label[for=f-faturamento]')) === 'Receita (IF.data)', await txt('label[for=f-faturamento]'));
   ok('Empresa modelo: dados com origem oficial', (await motor(() => [UI.atual.dados.funcionarios, ...UI.atual.dados.gastosReais].every(x => x.o === 'oficial'))));
   await salvarOk(300);
   const idModelo = await p.evaluate(() => UI.atual.id);
@@ -294,7 +322,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const tok = t => p.evaluate(t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }, t);
   ok('Empresa modelo completa: nada faltando, motivo só no que os documentos não trazem', (await motor(() => { const d = UI.atual.dados; return pendentes(d).join() + '|' + Object.keys(d.semDado).sort().join(); })) === '|contratos,profTI,usuarios' && await p.locator('.chip-falta').count() === 0);
   // sem nome e sem nenhum dado, salvar também funciona: o nome fica vermelho e o aviso conta o que falta
-  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
+  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Nome vazio fica vermelho no próprio campo', await p.locator('#f-nome').evaluate(e => getComputedStyle(e).borderTopColor) === await tok('--crit'));
   const nAntes = await motor(() => S.empresas.length);
   await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(300);
@@ -302,17 +330,19 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await ir('#/empresas');
   ok('Na lista, a empresa sem nome aparece como “(sem nome)”', (await txt('.lista-emp')).includes('(sem nome)'));
   await p.evaluate(() => { S.empresas = S.empresas.filter(e => e.dados.nome); salvar(); });
-  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(200);
+  await ir('#/empresas'); await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.fill('#f-nome', 'Teste Sem Dado'); await p.selectOption('#f-natureza', 'privada'); await p.selectOption('#f-setor', 'leve/'); await p.fill('#f-funcionarios', '500'); await p.waitForTimeout(300);
   const vis = async c => await p.locator(`.sem-dado[data-campo=${c}]`).count() === 1 && await p.locator(`.sem-dado[data-campo=${c}]`).isVisible();
   const campoCor = (c, prop) => p.locator(`#f-${c}`).evaluate((e, k) => getComputedStyle(e.closest('.input-group') || e)[k], prop);
   const faltaCor = async c => await campoCor(c, 'borderTopStyle') === 'dashed' && await campoCor(c, 'borderTopColor') === await tok('--warn-solid') && await campoCor(c, 'backgroundColor') === await tok('--warn-bg');
-  ok('Campos vazios que entram na conta têm o botão “Sem dado?” desde o início', (await Promise.all(['faturamento', 'usuarios', 'profTI', 'gastosReais'].map(vis))).every(Boolean) && (await txt('.sem-dado[data-campo=usuarios]')) === 'Sem dado?');
-  ok('O próprio campo que falta fica âmbar com borda tracejada, como o data-state="missing" do Grin, e o botão fica neutro', await faltaCor('usuarios') && await p.locator('.sem-dado[data-campo=usuarios]').evaluate(e => getComputedStyle(e).color) === await tok('--cinza'));
+  ok('Passo Receita: a receita vazia tem o botão “Sem dado?” desde o início', await vis('faturamento') && (await txt('.sem-dado[data-campo=faturamento]')) === 'Sem dado?');
   ok('Campo com valor segue com a cor normal', !(await faltaCor('funcionarios')) && await campoCor('funcionarios', 'borderTopStyle') === 'solid');
   const faltam0 = await pend();
-  ok('O topo da análise diz quantos campos faltam', (await txt('.chip-falta')) === 'Faltam ' + faltam0.length + ' campos', await txt('#ws-meta'));
+  ok('O topo da análise diz quantos campos faltam, nos dois passos', (await txt('.chip-falta')) === 'Faltam ' + faltam0.length + ' campos', await txt('#ws-meta'));
   ok('Campo com valor mostra a origem, não o motivo', !(await vis('funcionarios')) && await p.locator('.origem[data-alvo="campo:funcionarios"]').isVisible());
+  await passo('ti'); await metodo('base');
+  ok('Passo Investimento em TI: usuários, equipe e gasto real com o botão “Sem dado?” desde o início', (await Promise.all(['usuarios', 'profTI', 'gastosReais'].map(vis))).every(Boolean) && (await txt('.sem-dado[data-campo=usuarios]')) === 'Sem dado?');
+  ok('O próprio campo que falta fica âmbar com borda tracejada, como o data-state="missing" do Grin, e o botão fica neutro', await faltaCor('usuarios') && await p.locator('.sem-dado[data-campo=usuarios]').evaluate(e => getComputedStyle(e).color) === await tok('--cinza'));
   ok('Salário só pede motivo quando há equipe de TI; adições e contratos só em listada e público', !(await vis('salarioTI')) && await p.locator('.sem-dado[data-campo=adicoes], .sem-dado[data-campo=contratos]').count() === 0);
   ok('Registro e grupo ficam sem o botão', await p.locator('.sem-dado[data-campo=vagasTI], .sem-dado[data-campo=digital], .sem-dado[data-campo=grupo]').count() === 0);
   await p.click('.sem-dado[data-campo=usuarios]'); await p.waitForTimeout(100);
@@ -323,11 +353,13 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await p.click('#pop [data-s=nao-se-aplica]'); await p.waitForTimeout(150);
   ok('Motivo escolhido fica no botão e nos dados', (await txt('.sem-dado[data-campo=profTI]')) === 'Não se aplica' && (await motor(() => UI.atual.dados.semDado.profTI)) === 'nao-se-aplica' && await p.evaluate(() => document.activeElement.dataset.campo === 'profTI'));
   const antes = await p.locator('#painel .pmd button[data-campo=faturamento]').count();
-  await p.click('.sem-dado[data-campo=faturamento]'); await p.click('#pop [data-s=nao-divulga]'); await p.waitForTimeout(200);
+  await passo('receita'); await p.click('.sem-dado[data-campo=faturamento]'); await p.click('#pop [data-s=nao-divulga]'); await p.waitForTimeout(450);
+  const cor = c => p.locator(`.sem-dado[data-campo=${c}]`).evaluate(e => getComputedStyle(e).color);
+  const corFat = await cor('faturamento');
+  await passo('ti');
   ok('O cartão deixa de sugerir o que a pessoa já explicou', antes === 1 && await p.locator('#painel .pmd button[data-campo=faturamento]').count() === 0, String(antes));
   await p.click('.sem-dado[data-campo=usuarios]'); await p.click('#pop [data-s=nao-encontrado]'); await p.waitForTimeout(450); // as cores mudam aos poucos
-  const cor = c => p.locator(`.sem-dado[data-campo=${c}]`).evaluate(e => getComputedStyle(e).color);
-  ok('As cores seguem o sentido: âmbar para o que falta e foi explicado, verde para o que não se aplica', (await cor('usuarios')) === await tok('--aviso') && (await cor('faturamento')) === await tok('--aviso') && (await cor('profTI')) === await tok('--ok'));
+  ok('As cores seguem o sentido: âmbar para o que falta e foi explicado, verde para o que não se aplica', (await cor('usuarios')) === await tok('--aviso') && corFat === await tok('--aviso') && (await cor('profTI')) === await tok('--ok'));
   await p.click('.sem-dado[data-campo=profTI]'); await p.click('#pop [data-s=nao-se-aplica]'); await p.waitForTimeout(150);
   await p.fill('#f-profTI', '12'); await p.waitForTimeout(200);
   ok('Digitar um valor tira o motivo e mostra a origem', (await motor(() => UI.atual.dados.semDado.profTI)) === undefined && await p.locator('.origem[data-alvo="campo:profTI"]').isVisible() && !(await vis('profTI')));
@@ -338,26 +370,27 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const faltam = await pend();
   await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(300);
   ok('Salvar com campo faltando salva, e o aviso diz quantos faltam', (await motor(() => !!empresaSalva())) && (await txt('.toasts .toast:last-child .toast-text')).includes(`Empresa salva. Faltam ${faltam.length} campos`) && await p.locator('#dlg[open]').count() === 0, await txt('.toasts .toast:last-child .toast-text'));
-  ok('Depois de salvar, os campos que faltam continuam em âmbar', await p.locator('.campo:has(.sem-dado[data-estado="pendente"])').count() === faltam.length);
+  ok('Depois de salvar, os campos que faltam neste passo continuam em âmbar', await p.locator('.campo:has(.sem-dado[data-estado="pendente"])').count() === faltam.filter(c => !['faturamento', 'funcionarios'].includes(c)).length);
   const focoNoPendente = () => p.evaluate(() => { const a = document.activeElement; return a.tagName === 'INPUT' && !!a.closest('.campo').querySelector('.sem-dado[data-estado="pendente"]'); });
   await p.click('#painel [data-acao=resumo]'); await p.locator('#dlg[open]').waitFor();
   ok('Copiar o resumo com campo faltando abre e lista o que falta', /Dados não informados: /.test(await p.inputValue('#txt-resumo')));
   await p.click('#dlg button:has-text("Fechar")');
-  await p.click('.chip-falta'); await p.waitForTimeout(300);
-  ok('O aviso no topo leva ao primeiro campo que falta, que já está em âmbar', await focoNoPendente() && await p.evaluate(() => getComputedStyle(document.activeElement.closest('.input-group') || document.activeElement).borderTopStyle) === 'dashed');
-  for (const c of faltam) { await p.click(`.sem-dado[data-campo=${c}]`); await p.click(c === 'profTI' ? '#pop [data-s=nao-se-aplica]' : '#pop [data-s]:first-of-type'); await p.waitForTimeout(100); }
+  await p.click('.chip-falta'); await p.waitForTimeout(400);
+  ok('O aviso no topo leva ao primeiro campo que falta, no passo dele, que já está em âmbar', await focoNoPendente() && await p.evaluate(() => getComputedStyle(document.activeElement.closest('.input-group') || document.activeElement).borderTopStyle) === 'dashed');
+  for (const c of faltam) { await passo(await motor(`etapaDoCampo('${c}')`)); await p.click(`.sem-dado[data-campo=${c}]`); await p.click(c === 'profTI' ? '#pop [data-s=nao-se-aplica]' : '#pop [data-s]:first-of-type'); await p.waitForTimeout(100); }
   ok('Tudo explicado: nada falta, nenhum campo em âmbar e o aviso do topo some', (await pend()).length === 0 && await p.locator('.chip-falta').count() === 0 && await p.locator('.sem-dado[data-estado="pendente"]').count() === 0 && await p.locator('.campo:has(.sem-dado[data-estado="pendente"])').count() === 0);
   await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(300);
   ok('Sem nada faltando, salva direto', await p.locator('#dlg[open]').count() === 0 && (await txt('#ws-meta')).includes('Salva em'));
   ok('Os motivos ficam salvos com a empresa', await p.evaluate(() => { const e = JSON.parse(localStorage.getItem('estimador-ti.v1')).empresas.find(x => x.dados.nome === 'Teste Sem Dado'); return e.dados.semDado.faturamento === 'nao-divulga'; }));
+  await passo('ti');
   await p.click('#painel [data-acao=resumo]'); await p.locator('#dlg[open]').waitFor();
   ok('Sem nada faltando, o resumo abre, com a linha dos dados sem informação', /Dados sem informação: .*Receita \(não divulga\)/.test(await p.inputValue('#txt-resumo')));
   await p.click('#dlg button:has-text("Fechar")');
-  await p.click('.abas a:nth-child(2)'); await p.waitForTimeout(500);
+  await passo('resultado');
   ok('Resultado: dados usados dizem por que faltam, com a cor do motivo', /não divulga/i.test(await txt('#res-dados')) && /não se aplica/i.test(await txt('#res-dados')) && await p.locator('#res-dados .o-chip.sdc-nao-divulga').count() >= 1);
 
   // ajuda dos campos: diz o que o campo é; como entra na conta fica na Metodologia
-  await p.click('.abas a:nth-child(1)'); await p.waitForTimeout(400);
+  await passo('ti');
   const ajudas = await motor(() => Object.keys(AJUDA).map(k => [k, textoAjuda(k, dadosVazios())]));
   ok('Ajudas sem fórmula nem multiplicadores, curtas', ajudas.every(([k, t]) => t && !/[×÷]|multiplic/i.test(t) && t.length < 260), ajudas.filter(([k, t]) => /[×÷]|multiplic/i.test(t) || t.length >= 260).map(x => x[0]).join());
   await p.click('button.ajuda[data-chave=digital]'); await p.waitForTimeout(150);
@@ -371,7 +404,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Metodologia: nenhuma fórmula dentro de frase: os blocos de texto não têm sinal de igual', await p.evaluate(() => [...document.querySelectorAll('#app .met-sec p, #app .met-sec .notas li')].every(e => !/\s=\s/.test(e.innerText))));
   ok('Metodologia: expoentes com o sinal de menos tipográfico', !/e-\d/.test(await p.evaluate(() => [...document.querySelectorAll('#app .fx')].map(f => f.innerText).join(' '))));
   await ir('#/empresas'); await p.click('.lista-emp .emp-nome >> nth=-1'); await p.waitForTimeout(500);
-  await p.click('.abas a:nth-child(2)'); await p.waitForTimeout(200); await p.click('.abas a:nth-child(1)'); await p.waitForTimeout(300);
+  await passo('resultado'); await passo('receita');
 
 
   // 8. celular

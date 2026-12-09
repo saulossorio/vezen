@@ -2,6 +2,36 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.39.0] - 2026-12-09
+
+### Alterado
+- **A análise virou uma escada de passos: Receita, Investimento em TI e Resultado.** Sai Dados financeiros da barra lateral; no lugar, a escada, na ordem em que se faz: **Receita** e **Investimento em TI**. Cada item abre o passo da análise aberta ou, sem análise aberta, começa uma nova pelo país. Os passos aparecem embaixo do cabeçalho (componente de passos do Grin), com o atual e os já feitos marcados, e cada formulário termina com o botão do passo seguinte.
+- **Passo Receita.** A empresa (a busca pelo CNPJ preenche a identificação e a receita oficial), a receita publicada por ano e, sem ela, a estimativa pelos funcionários. O cartão mostra só a receita líquida do ano de referência, com a confiança dela (a mesma escala do investimento: a DRE dá 100, a estimativa pelos funcionários fica baixa) e a escada da origem: busca oficial, valor informado ou estimativa, com o degrau em uso marcado. O país fica num cartão no alto, com Trocar país, enquanto a análise não é salva.
+- **Passo Investimento em TI.** O método é escolhido aqui, em cartões, e depois numa seção do próprio passo, com o valor de cada método para a empresa. Os dados de TI vêm do mais confiável ao menos: gasto de TI conhecido, equipe de TI e uso de tecnologia. Nos métodos por tabela (CR1, FGV, Personalizado), o passo mostra o percentual que a análise usa. O cartão mostra o investimento e quanto ele é da receita do passo anterior.
+- **O que estimar: CAPEX e OPEX, só CAPEX ou só OPEX.** No Vezen BR e no FGV, pela parte de investimento da FGV (32%) e da FEBRABAN nos bancos (36%). O CR1 é só CAPEX, o Personalizado é o tipo da lista e o Vezen dos outros países fica no total, sem fonte local para separar. Os nomes passam a ser Investimento em TI (CAPEX e OPEX), (CAPEX) e (OPEX), também no Personalizado.
+- **Confiança do Vezen BR revista.** Com receita e funcionários, a confiança ficava sempre perto de 40 ou abaixo, porque cada média de mercado levava uma incerteza fixa, chutada, e a equipe de TI e o balanço eram tratados como mais uma média correlacionada. Agora:
+  - a incerteza dos caminhos de mercado de cada setor junta a variação entre empresas do mesmo setor (0,60, pelos quartis publicados do gasto de TI ÷ receita: Avasant e ISV Co-Sell) e a dúvida sobre o nível do setor, pela distância entre a referência internacional e a brasileira. Bancos, tecnologia, comércio e indústria ficam mais precisos; serviços, com referências de 0,8% a 5,2% da receita, continua incerto, e o resultado diz isso;
+  - só os dois caminhos de mercado (receita e usuários) erram juntos; equipe de TI, adições do balanço e gasto real medem a própria empresa e entram como independentes, e por isso sobem a confiança;
+  - uma empresa típica com receita e funcionários oficiais fica com confiança média, perto de 53; com a equipe de TI, perto de 60; com as adições do balanço, quase alta; com o gasto real, alta;
+  - o CR1, o FGV e o Personalizado com menos de 10 empresas usam a mesma variação entre empresas no lugar do 0,5 fixo (o CR1 e o FGV com receita oficial passam de 61 para 52).
+- **Receita por funcionário medida nas companhias abertas.** Oito segmentos ganham a receita por funcionário medida em 329 companhias abertas (receita da DFP ÷ empregados do Formulário de Referência da CVM): Utility (energia, cerca de 5 vezes a da indústria), Finanças, Trânsito, Comércio, Saúde, Indústria Leve e Têxtil; Saneamento e Alimentos ficam com a da linha. O gasto por usuário do segmento acompanha. `tools/calibrar-rpe.cjs` refaz a medida todo ano.
+- **Casos de aceitação A a E** com os valores da revisão (por exemplo, o caso A passa de confiança 36 para 53, e o C de 90 para 84, com a faixa um pouco maior pela distância entre o gasto real e as médias).
+- Empresas: coluna Receita líquida, com a origem; o Excel ganha a confiança da receita e o tipo do investimento.
+- Tour guiado na ordem da escada: Receita pela barra lateral, país, CNPJ, receita e funcionários; Investimento em TI pelo botão do formulário, método e gasto real; Resultado.
+
+### Adicionado
+- **Busca pelo CNPJ com mais fontes**, do estudo de APIs do Webb (cada uma com script e arquivo do próprio Vezen):
+  - reservas da Receita Federal: Minha Receita e OpenCNPJ, quando a BrasilAPI falha (a mensagem diz a base usada);
+  - funcionários das companhias abertas, do Formulário de Referência da CVM, com o selo via CVM;
+  - receita das operadoras de planos de saúde (ANS, receitas com operações de assistência à saúde) e prêmios das seguradoras (SUSEP, SES), com selo e link, quando a CVM e o IF.data não têm a empresa.
+  A tarefa semanal que já atualizava a CVM e o IF.data passa a rodar também `tools/receitas-ans.cjs` e `tools/receitas-susep.cjs`, e avisa quando uma fonte falha.
+- Métodos: a incerteza dos caminhos de mercado por setor (Setores), a correlação só entre E1 e E2 (Média ponderada), a receita por funcionário dos segmentos e a receita oficial pela busca, base por base (Receita); Atualização dos dados com os funcionários, a ANS, a SUSEP, a receita por funcionário dos segmentos e a variação entre empresas.
+- Glossário: DFP, Formulário de Referência e SES.
+- Teste `motor-confianca`.
+
+### Removido
+- A tela de opções Dados financeiros (`#/financeiro` abre o passo Receita).
+
 ## [4.38.0] - 2026-12-08
 
 ### Adicionado

@@ -37,7 +37,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('sugestão para Bancos: Finanças', await p.evaluate(() => [...document.querySelectorAll('.valores-pers tbody tr')].find(r => r.cells[0].textContent.trim() === 'Bancos').querySelector('select').value.startsWith('financas/')));
   await foto('pers-conferir');
   await p.click('input[data-pers-tipo][value=opex]'); await p.waitForTimeout(300);
-  check('tipo OPEX muda o nome do resultado', /Gasto corrente de TI \(OPEX\)/.test(await txt(p, '#app')));
+  check('tipo OPEX muda o nome do resultado', /Investimento em TI \(OPEX\)/.test(await txt(p, '#app')));
   await p.click('input[data-pers-tipo][value=capex]'); await p.waitForTimeout(300);
   const nUsar = await txt(p, '[data-acao=pers-usar]');
   await p.click('[data-acao=pers-usar]'); await p.waitForTimeout(400);
@@ -49,9 +49,13 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   passo('análise');
   // análise com o Personalizado
   await p.evaluate(() => { novaAnalise(); }); await p.waitForTimeout(350);
-  await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(250);
+  const etapa = async et => { await p.evaluate(e => navegar(hashEtapa(UI.atual, e)), et); await p.waitForTimeout(450); };
+  await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await etapa('ti');
   check('cartão do Personalizado diz a lista', /Lista própria: 53 empresas, CAPEX/.test(await txt(p, '[data-acao=escolher-modo][data-v=propria]')));
   await p.click('[data-acao=escolher-modo][data-v=propria]'); await p.waitForTimeout(350);
+  check('passo Investimento em TI: a seção da lista em uso e o tipo do gasto, sem escolha de CAPEX', /Em uso: a lista/.test(await txt(p, '#sec-pers')) && await p.locator('#form .escopo input').count() === 0 && /CAPEX: o tipo do gasto da lista/.test(await txt(p, '#form .escopo')));
+  await etapa('receita');
   await p.fill('#f-nome', 'Teste Pers'); await p.selectOption('#f-setor', 'comercio/varejo'); await p.selectOption('#f-uf', 'SP');
   await p.fill('#f-faturamento', '1.000.000.000'); await p.locator('#f-faturamento').evaluate(e => e.dispatchEvent(new Event('input', { bubbles: true }))); await p.waitForTimeout(400);
   const r = await p.evaluate(() => { const r = calc(UI.atual.dados); return { F: r.F, p: r.ests[0] && r.ests[0].p, rot: rotuloTI(r) }; });
@@ -59,7 +63,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   await foto('pers-analise');
   // outro país sem lista
   await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(350);
-  await p.click('[data-acao=escolher-pais][data-p=MX]'); await p.waitForTimeout(250);
+  await p.click('[data-acao=escolher-pais][data-p=MX]'); await p.waitForTimeout(300); await etapa('ti');
   check('México: Personalizado sem lista deste país', /Lista de outro país/.test(await txt(p, '[data-acao=escolher-modo][data-v=propria]')));
 
   check('sem erros de JavaScript', !erros.length, erros.join(' | '));

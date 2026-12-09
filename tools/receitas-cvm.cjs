@@ -1,10 +1,12 @@
-// Gera dados/receitas-cvm.json: a receita da DRE de cada companhia aberta, por CNPJ, dos dados abertos da CVM (DFP, anual).
+// Gera dados/receitas-cvm.json: a receita da DRE de cada companhia aberta, por CNPJ, dos dados abertos da CVM (DFP, anual),
+// e o número de empregados do Formulário de Referência (FRE) mais recente (soma das regiões do Brasil e do exterior).
 // O site da CVM não deixa o navegador baixar esses arquivos, e cada ano tem uns 13 MB; por isso uma tarefa do GitHub
 // (.github/workflows/receitas-cvm.yml) roda este script toda semana e publica o arquivo pequeno junto do Vezen.
+// Formato: empresas[cnpj] = { n, r: { ano: [receita, link] }, b (banco), f: [empregados, data do FRE, no exterior] }
 // Uso: node tools/receitas-cvm.cjs [anos]      ex.: node tools/receitas-cvm.cjs 3   (padrão: os 3 últimos anos fechados)
 // Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
-const BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/';
+const BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/', FRE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/';
 const nAnos = +process.argv[2] || 3, hoje = new Date(), ultimo = hoje.getFullYear() - 1;
 const saida = path.join(__dirname, '..', 'dados', 'receitas-cvm.json');
 
@@ -36,6 +38,19 @@ function receitaDaDRE(c) {
     else if (/prestacao de servic|tarifa/.test(d)) v += x.v;
   }
   return { v, banco: true };
+}
+
+// empregados no FRE mais recente de cada companhia: a soma das regiões (liderança e não liderança), com a parte no exterior
+function lerEmpregados(zip, ano, emp) {
+  const buf = lerDoZip(zip, `fre_cia_aberta_empregado_posicao_local_${ano}.csv`); if (!buf) return;
+  for (const l of linhas(buf)) {
+    const k = (l.CNPJ_Companhia || '').replace(/\D/g, ''), ref = l.Data_Referencia, v = +l.Versao;
+    if (k.length !== 14) continue;
+    const n = ['Norte', 'Nordeste', 'Centro_Oeste', 'Sudeste', 'Sul', 'Exterior'].reduce((s, r) => s + (+l['Quantidade_' + r] || 0), 0), ext = +l.Quantidade_Exterior || 0;
+    const e = emp[k];
+    if (!e || ref > e.ref || (ref === e.ref && v > e.v)) emp[k] = { ref, v, n, ext, doc: l.ID_Documento };
+    else if (ref === e.ref && v === e.v && l.ID_Documento === e.doc) { e.n += n; e.ext += ext; }
+  }
 }
 
 async function baixar(url, dest) {
@@ -82,12 +97,22 @@ async function baixar(url, dest) {
       }
       console.log(ano, ':', n, 'companhias com receita');
     }
+    // empregados: o FRE do ano corrente e o do anterior (a companhia entrega um por ano)
+    const emp = {};
+    for (const ano of [ultimo + 1, ultimo]) {
+      const zip = path.join(tmp, `fre_${ano}.zip`);
+      if (!(await baixar(`${FRE}fre_cia_aberta_${ano}.zip`, zip))) { console.log('FRE', ano, ': sem arquivo na CVM'); continue; }
+      lerEmpregados(zip, ano, emp);
+    }
+    let nf = 0;
+    for (const [k, x] of Object.entries(emp)) if (empresas[k] && x.n > 0) { empresas[k].f = x.ext ? [x.n, x.ref, x.ext] : [x.n, x.ref]; nf++; }
+    console.log('FRE :', nf, 'companhias com receita e empregados');
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   if (!Object.keys(empresas).length) { console.error('Nenhuma receita lida: o arquivo não foi alterado.'); process.exit(1); }
   // a data só muda quando os números mudam: assim a tarefa semanal não grava nada à toa
   let antes = null; try { antes = JSON.parse(fs.readFileSync(saida, 'utf8')); } catch (e) { /* primeira vez */ }
   const igual = antes && JSON.stringify(antes.empresas) === JSON.stringify(empresas);
-  const json = { fonte: 'CVM, dados abertos: DFP (demonstrações financeiras anuais)', atualizado: igual ? antes.atualizado : hoje.toISOString().slice(0, 10), empresas };
+  const json = { fonte: 'CVM, dados abertos: DFP (demonstrações financeiras anuais) e FRE (empregados)', atualizado: igual ? antes.atualizado : hoje.toISOString().slice(0, 10), empresas };
   fs.mkdirSync(path.dirname(saida), { recursive: true });
   fs.writeFileSync(saida, JSON.stringify(json) + '\n');
   console.log('gravado:', Object.keys(empresas).length, 'companhias,', (fs.statSync(saida).size / 1024).toFixed(0), 'KB');

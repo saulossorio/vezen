@@ -1,5 +1,7 @@
-# Atualiza dados/receitas-cvm.json (receita da DRE das companhias abertas, dados abertos da CVM) e dados/receitas-ifdata.json
-# (receita dos bancos e financeiras no IF.data do Banco Central) toda segunda de manhã.
+# Atualiza toda segunda de manhã os arquivos que a busca pelo CNPJ lê: dados/receitas-cvm.json (receita da DRE e empregados do
+# Formulário de Referência das companhias abertas, CVM), dados/receitas-ifdata.json (bancos e financeiras, IF.data do Banco Central),
+# dados/receitas-ans.json (operadoras de planos de saúde, ANS) e dados/receitas-susep.json (prêmios das seguradoras, SUSEP).
+# Se uma fonte falhar, as outras seguem e o arquivo dela fica como estava; o GitHub avisa o dono do repositório por e-mail.
 # Também roda à mão, em Actions > Receitas da CVM e do IF.data > Run workflow.
 name: Receitas da CVM e do IF.data
 on:
@@ -11,16 +13,35 @@ permissions:
 jobs:
   atualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: node tools/receitas-cvm.cjs
-      - run: node tools/receitas-ifdata.cjs
+      - name: Receita e empregados das companhias abertas (CVM)
+        id: cvm
+        run: node tools/receitas-cvm.cjs
+        continue-on-error: true
+      - name: Receita dos bancos (Banco Central, IF.data)
+        id: ifdata
+        run: node tools/receitas-ifdata.cjs
+        continue-on-error: true
+      - name: Receita das operadoras de planos de saúde (ANS)
+        id: ans
+        run: node tools/receitas-ans.cjs
+        continue-on-error: true
+      - name: Prêmios das seguradoras (SUSEP)
+        id: susep
+        run: node tools/receitas-susep.cjs
+        continue-on-error: true
       - name: Publicar se mudou
         run: |
-          git add dados/receitas-cvm.json dados/receitas-ifdata.json
-          if git diff --cached --quiet; then echo "Sem mudança"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Receitas da CVM e do IF.data atualizadas"
-          git push
+          git add dados/receitas-cvm.json dados/receitas-ifdata.json dados/receitas-ans.json dados/receitas-susep.json
+          if git diff --cached --quiet; then echo "Sem mudança"; else
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Receitas da CVM, do IF.data, da ANS e da SUSEP atualizadas"
+            git push
+          fi
+      - name: Avisar se alguma fonte falhou
+        if: steps.cvm.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.ans.outcome == 'failure' || steps.susep.outcome == 'failure'
+        run: echo "Alguma fonte falhou; o arquivo dela ficou como estava." && exit 1

@@ -10,7 +10,8 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 const PERMITIDAS = new Set([
   'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
   'SAP', 'AWS', 'TOTVS', 'VTEX', 'ADP', 'MV', 'EUA', 'USD', 'HTML', 'ID', 'OK', 'TV',
-  'N0', 'IUF', 'TIUF', 'BR', 'MX', 'BBVA', 'AR', 'CL', 'CO', 'US', 'COL', 'PDF'
+  'N0', 'IUF', 'TIUF', 'BR', 'MX', 'BBVA', 'AR', 'CL', 'CO', 'US', 'COL', 'PDF',
+  'ISV', 'Q1', 'Q3' // ISV Co-Sell (empresa de pesquisa); Q1 e Q3, os quartis na fórmula da variação entre empresas
 ]);
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
@@ -120,7 +121,7 @@ const PERMITIDAS = new Set([
 
   // 6. janelinhas de ajuda também ganham os links
   await p.evaluate(() => { location.hash = '#/empresas'; }); await p.waitForTimeout(300);
-  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(300);
+  await p.click('#lateral .app-logo'); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.click('button.ajuda[data-chave=natureza]'); await p.waitForTimeout(250);
   check('Ajuda do campo: empresa listada, subsidiária e terceiro setor viram link', await p.locator('#pop .gl-link').count() >= 3 && await p.locator('#pop .gl-link[data-gl="subsidiaria"]').count() === 1 && await p.locator('#pop .gl-link[data-gl="terceiro-setor"]').count() === 1);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250);
