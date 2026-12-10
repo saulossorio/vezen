@@ -49,7 +49,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   passo('análise');
   // análise com o Personalizado
-  await p.evaluate(() => { novaAnalise(); }); await p.waitForTimeout(350);
+  await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(350);
   const etapa = async et => { await p.evaluate(e => navegar(hashEtapa(UI.atual, e)), et); await p.waitForTimeout(450); };
   await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await etapa('ti');
@@ -63,7 +63,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('análise: receita × percentual da lista, CAPEX', r.F > 0 && Math.abs(r.F - 1e9 * r.p) < 1 && r.rot === 'Investimento em TI (CAPEX)', JSON.stringify(r));
   await foto('pers-analise');
   // outro país sem lista
-  await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(350);
+  await p.evaluate(() => { UI.sujo = false; localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(350);
   await p.click('[data-acao=escolher-pais][data-p=MX]'); await p.waitForTimeout(300); await etapa('ti');
   check('México: Personalizado sem lista deste país', /Lista de outro país/.test(await txt(p, '[data-acao=escolher-modo][data-v=propria]')));
 

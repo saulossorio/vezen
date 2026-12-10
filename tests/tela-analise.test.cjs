@@ -32,7 +32,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const metodo = async v => { if (await p.locator('.comecos-met').count()) await p.click(`[data-acao=escolher-modo][data-v=${v}]`); else await p.click(`#form label.modo-op:has(input[data-modo][value=${v}])`); await p.waitForTimeout(350); };
 
   // 1. receita bruta antiga, oficial: conversão, ano e comparação (caso E da Metodologia)
-  await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Nova análise: depois do país, o passo Receita, com a receita no cartão e sem escolha de método', await p.locator('#sec-objetivo').count() === 0 && await p.locator('.etapas-analise .step[data-etapa=receita][data-state=current]').count() === 1 && await p.locator('#painel .cr-saida').count() === 1 && await p.locator('.comecos-met').count() === 0 && (await motor(() => UI.atual.dados.fatEstimar)) === true);
   ok('Barra lateral: a escada Receita e Investimento em TI, com o passo aberto marcado', await p.locator('#nav a[href="#/receita"][aria-current=page]').count() === 1 && await p.locator('#nav a[href="#/ti"]').count() === 1 && await p.locator('#nav a[href="#/financeiro"]').count() === 0);
   ok('Foco no nome da empresa', await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome'));
@@ -85,7 +85,8 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Aviso: oficial fora da faixa estimada', caixa.includes('fora da faixa'));
   ok('Valor oficial continua no cálculo', (await motor(() => calc(UI.atual.dados).receita.modo)) === 'informada');
   // passo Investimento em TI: primeiro o método, depois os dados de TI, com o cartão do investimento
-  await p.click('#form .rodape-form a[href$="/ti"]'); await p.waitForTimeout(400);
+  ok('Com uma etapa aberta, o pé do passo (Salvar, Investimento em TI) não aparece: a ação é o Continuar da etapa', await p.locator('#form .sf-aberta').count() === 0 || await p.locator('#form .rodape-form').count() === 0);
+  await p.click('.etapas-analise a.step-title[href$="/ti"]'); await p.waitForTimeout(400);
   ok('Investimento em TI sem método: os cartões dos métodos do país, sem termos técnicos', await p.locator('.comecos-met .comeco').count() === 4 && !/CAPEX|Gasto total/.test(await txt('.comecos-met')) && await p.locator('#nav a[href="#/ti"][aria-current=page]').count() === 1 && await p.locator('.etapas-analise .step[data-etapa=receita][data-state=done]').count() === 1);
   await metodo('base');
   ok('Gasto de TI real: a primeira linha sugere o ano de referência, com valor e período', (await p.inputValue('[data-real="0"][data-parte="ano"]')) === String(REF) && await p.locator('[data-real="0"][data-parte="meses"]').count() === 1 && await p.locator('#f-gastoDeclarado').count() === 0);
@@ -137,15 +138,25 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Fechar o resumo atualiza o cartão', (await txt('#painel .cr-dois div:nth-child(1) b')) === await p.evaluate(v => fmtRS(v), z.geral));
 
   // 2. subsidiária com receita estimada pela receita global (caso D)
+  await p.evaluate(() => localStorage.removeItem('vezen.pais'));
   await p.click('[data-acao=menu-analise]'); await p.click('#pop [data-acao=nova]'); await p.waitForTimeout(150);
   if (await p.locator('#dlg[open]').count()) await p.click('#dlg button:has-text("Descartar")');
   await p.waitForTimeout(250);
   ok('Nova análise começa pela escolha do país, sem o formulário', await p.locator('.pais-lista .pais-op').count() === 7 && await p.locator('.comecos-met').count() === 0 && await p.locator('#form').count() === 0);
   await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
-  ok('O país fica num cartão no passo Receita, com Trocar país; sem Voltar no cabeçalho', await p.locator('#form .pais-escolhido [data-acao="outro-pais"]').count() === 1 && await p.locator('.ws-cab [data-acao="outro-pais"], #ws-acoes [data-acao="voltar-metodo"]').count() === 0);
-  await p.click('#form .pais-escolhido [data-acao="outro-pais"]'); await p.waitForTimeout(300);
-  ok('Trocar país volta ao mapa', await p.locator('.pais-lista .pais-op').count() === 7 && await p.locator('#form').count() === 0);
-  await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  ok('O país fica num botão no cabeçalho, com Trocar país; sem cartão no passo Receita nem Voltar', await p.locator('#ws-meta .chip-pais[data-acao="outro-pais"]').count() === 1 && /Brasil/.test(await p.locator('#ws-meta .chip-pais').innerText()) && await p.locator('#form [data-acao="outro-pais"], #ws-acoes [data-acao="voltar-metodo"]').count() === 0);
+  ok('O país escolhido fica lembrado neste navegador', await p.evaluate(() => localStorage.getItem('vezen.pais')) === 'BR');
+  await p.click('[data-acao=menu-analise]');
+  ok('Ver empresa modelo fica no menu da análise nova', await p.locator('#pop [data-acao=modelo][data-p=BR]').count() === 1);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  await p.fill('#f-nome', 'Empresa País'); await p.waitForTimeout(100);
+  await p.click('#ws-meta .chip-pais'); await p.waitForTimeout(300);
+  ok('Trocar país abre o mapa numa janela, com o país atual marcado, e o formulário fica', await p.locator('#dlg[open] .pais-lista .pais-op').count() === 7 && await p.locator('#dlg .pais-op.sel[data-p=BR]').count() === 1 && await p.locator('#form').count() === 1);
+  await p.click('#dlg .pais-op[data-p=MX]'); await p.waitForTimeout(400);
+  ok('Outro país na janela: a janela fecha, a análise passa ao país e o nome digitado fica', await p.locator('#dlg[open]').count() === 0 && await p.evaluate(() => paisDe(UI.atual.dados) === 'MX' && UI.atual.dados.nome === 'Empresa País' && UI.sujo) && /México/.test(await p.locator('#ws-meta .chip-pais').innerText()));
+  await p.click('#ws-meta .chip-pais'); await p.waitForTimeout(300); await p.click('#dlg .pais-op[data-p=BR]'); await p.waitForTimeout(400);
+  await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(400);
+  ok('Análise nova seguinte começa no país lembrado, sem o mapa', await p.locator('#app .pais-lista').count() === 0 && await p.locator('#form').count() === 1 && await p.evaluate(() => paisDe(UI.atual.dados)) === 'BR');
   await passo('ti'); await metodo('fgv');
   await p.abrir('#sec-pct .pct-uso');
   ok('Métodos por tabela: o passo mostra o percentual do segmento, sem campos de TI', await p.locator('#sec-pct').count() === 1 && await p.locator('#sec-gasto, #sec-ti, #sec-uso').count() === 0);
@@ -274,7 +285,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   // nova análise pela barra lateral, de qualquer tela; recolhida, vira só o ícone
   await p.click('#lateral .app-logo'); await p.waitForTimeout(300);
   ok('Logo: leva ao início, com um card por passo da escada (Receita e Investimento em TI)', (await p.evaluate(() => location.hash)) === '#/inicio' && (await p.$$eval('.option-screen .option-card', xs => xs.map(x => x.getAttribute('href') + ' ' + x.querySelector('b').textContent).join())) === '#/receita Receita,#/ti Investimento em TI');
-  await p.evaluate(() => novaAnalise()); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(300); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Nova análise a partir de qualquer tela', (await p.evaluate(() => location.hash)).startsWith('#/analise/') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'f-nome') && await p.locator('#lateral .app-logo').isVisible() && await p.locator('#nav .lat-nova').count() === 0);
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
   await p.click('.sidebar-toggle'); await p.waitForTimeout(250);
@@ -327,7 +338,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   const tok = t => p.evaluate(t => { const e = document.createElement('i'); e.style.color = `var(${t})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }, t);
   ok('Empresa modelo completa: nada faltando, motivo só no que os documentos não trazem', (await motor(() => { const d = UI.atual.dados; return pendentes(d).join() + '|' + Object.keys(d.semDado).sort().join(); })) === '|contratos,profTI,usuarios' && await p.locator('.chip-falta').count() === 0);
   // sem nome e sem nenhum dado, salvar também funciona: o nome fica vermelho e o aviso conta o que falta
-  await ir('#/empresas'); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await ir('#/empresas'); await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   ok('Nome vazio fica vermelho no próprio campo', await p.locator('#f-nome').evaluate(e => getComputedStyle(e).borderTopColor) === await tok('--crit'));
   const nAntes = await motor(() => S.empresas.length);
   await p.click('#ws-acoes [data-acao=salvar]'); await p.waitForTimeout(300);
@@ -335,7 +346,7 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   await ir('#/empresas');
   ok('Na lista, a empresa sem nome aparece como “(sem nome)”', (await txt('.lista-emp')).includes('(sem nome)'));
   await p.evaluate(() => { S.empresas = S.empresas.filter(e => e.dados.nome); salvar(); });
-  await ir('#/empresas'); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
+  await ir('#/empresas'); await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(200); await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await p.fill('#f-nome', 'Teste Sem Dado'); await p.selectOption('#f-natureza', 'privada'); await p.selectOption('#f-setor', 'leve/'); await p.fill('#f-funcionarios', '500'); await p.waitForTimeout(300);
   const vis = async c => (await p.abrir(`.sem-dado[data-campo=${c}]`), true) && await p.locator(`.sem-dado[data-campo=${c}]`).count() === 1 && await p.locator(`.sem-dado[data-campo=${c}]`).isVisible();
   const campoCor = async (c, prop) => (await p.abrir(`#f-${c}`), p.locator(`#f-${c}`).evaluate((e, k) => getComputedStyle(e.closest('.input-group') || e)[k], prop));

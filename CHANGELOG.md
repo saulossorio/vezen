@@ -2,6 +2,15 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.43.0] - 2026-12-09
+
+### Alterado
+- **País no cabeçalho.** Na análise não salva, o país sai do cartão no alto do passo Receita e passa a um botão pequeno no cabeçalho, ao lado da situação; ele abre o mapa numa janela, com o país atual marcado. A troca guarda o que já foi digitado; saem o estado, o município e o documento.
+- **País lembrado.** O país escolhido fica guardado neste navegador: as análises novas seguintes já começam nele, sem o mapa. O tour continua pedindo o mapa.
+- **Ver empresa modelo** passa ao menu Mais ações da análise nova.
+- **Rodapé do passo só com as etapas fechadas.** Com uma etapa aberta, o Salvar e o botão do passo seguinte no fim do formulário não aparecem: a ação é o Continuar da etapa, e a etapa cabe na tela sem rolagem.
+- Tour guiado: passo novo, Concluir o investimento, antes do Resultado.
+
 ## [4.42.0] - 2026-12-09
 
 ### Adicionado

@@ -17,30 +17,31 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     await p.goto(URL);
     const ir = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(350); };
     // nova análise: primeiro o país, depois só os métodos dele
-    await p.evaluate(() => novaAnalise()); await p.waitForTimeout(400);
+    await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(400);
     const paises = await p.$$eval('.pais-lista .pais-op', cs => cs.map(c => c.dataset.p + ':' + c.title).join('|'));
     check('escolha do país: os sete em ordem alfabética, cada um com os métodos que valem nele' + suf, paises === 'AR:Vezen AR e Personalizado|BR:Vezen BR, CR1, FGV e Personalizado|CL:Vezen CL e Personalizado|CO:Vezen CO e Personalizado|US:Vezen US e Personalizado|MX:Vezen MX e Personalizado|PE:Vezen PE e Personalizado', paises);
     const metodos = () => p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v).join());
     const passo = async et => { await p.evaluate(e => navegar(hashEtapa(UI.atual, e)), et); await p.waitForTimeout(450); };
     await p.click('.pais-lista .pais-op[data-p=MX]'); await p.waitForTimeout(400);
-    check('México: o passo Receita com o país no cartão, marcado no mapa pequeno, e a empresa modelo do país' + suf, await p.locator('#form .pais-escolhido').count() === 1 && /México/.test(await txt(p, '#form .pais-escolhido')) && await p.locator('.mapa-p.sel[data-p=MX]').count() === 1 && await p.locator('#form [data-acao=modelo][data-p=MX]').count() === 1);
+    await p.click('[data-acao=menu-analise]'); const modeloMX = await p.locator('#pop [data-acao=modelo][data-p=MX]').count(); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    check('México: o passo Receita com o país no cabeçalho e a empresa modelo do país no menu' + suf, /México/.test(await txt(p, '#ws-meta .chip-pais')) && modeloMX === 1);
     check('México no passo Receita: estados do México e MX$' + suf, (await p.$$eval('#f-uf option', os => os.map(o => o.textContent))).includes('Jalisco') && (await txt(p, '.campo-rec .input-addon')) === 'MX$');
     await passo('ti');
     check('México: no passo Investimento em TI, só o Vezen MX e o Personalizado' + suf, (await metodos()) === 'mx,propria');
     await p.click('.comecos-met .comeco[data-v=propria]'); await p.waitForTimeout(500);
     check('Personalizado escolhido no México: a análise continua do México' + suf, await p.evaluate(() => UI.atual.dados.pais === 'MX' && UI.atual.dados.modo === 'propria') && await p.locator('#f-pais').count() === 0);
     await passo('receita');
-    await p.click('#form [data-acao=outro-pais]'); await p.waitForTimeout(400); await p.click('.pais-lista .pais-op[data-p=BR]'); await p.waitForTimeout(400);
+    await p.click('#ws-meta [data-acao=outro-pais]'); await p.waitForTimeout(400); await p.click('#dlg .pais-lista .pais-op[data-p=BR]'); await p.waitForTimeout(400);
     await p.abrir('label[for=f-cnpj]'); const cnpjRot = await p.locator('label[for=f-cnpj]').innerText(), ufs = await p.$$eval('#f-uf option', os => os.map(o => o.textContent));
     check('Trocar país para o Brasil traz R$ e UF, e o Personalizado continua' + suf, (await txt(p, '.campo-rec .input-addon')) === 'R$' && ufs.includes('SP') && cnpjRot === 'CNPJ' && await p.evaluate(() => UI.atual.dados.modo === 'propria'));
-    await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(400);
+    await p.evaluate(() => { UI.sujo = false; localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(400);
     await p.waitForTimeout(100);
-    if (!suf) { await p.hover('.pais-op[data-p=BR]'); await p.waitForTimeout(400); }
-    check('o mapa tem os sete países, que acendem junto com a lista' + suf, await p.locator('.mapa-pais .mapa-p').count() === 7 && (!!suf || await p.evaluate(() => getComputedStyle(document.querySelector('.mapa-p[data-p=BR]')).fill !== getComputedStyle(document.querySelector('.mapa-p[data-p=AR]')).fill)));
+    if (!suf) { await p.hover('#app .pais-op[data-p=BR]'); await p.waitForTimeout(400); }
+    check('o mapa tem os sete países, que acendem junto com a lista' + suf, await p.locator('#app .mapa-pais .mapa-p').count() === 7 && (!!suf || await p.evaluate(() => getComputedStyle(document.querySelector('#app .mapa-p[data-p=BR]')).fill !== getComputedStyle(document.querySelector('#app .mapa-p[data-p=AR]')).fill)));
     await p.click('.mapa-p[data-p=BR]'); await p.waitForTimeout(400); await passo('ti');
     check('O Brasil clicado no mapa: no passo Investimento em TI, os quatro métodos do Brasil' + suf, (await metodos()) === 'base,padrao,fgv,propria');
     // análise nova no Vezen MX
-    await p.evaluate(() => novaAnalise()); await p.waitForTimeout(300);
+    await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(300);
     await p.click('[data-acao=escolher-pais][data-p=MX]'); await p.waitForTimeout(400);
     check('sem campo País: o país vem do método' + suf, await p.locator('#f-pais').count() === 0 && await p.evaluate(() => UI.atual.dados.pais === 'MX' && modoDe(UI.atual.dados) === 'mx'));
     check('México: campo RFC no lugar do CNPJ, sem lupa' + suf, await p.locator('label[for=f-cnpj]').innerText() === 'RFC' && await p.locator('[data-acao=buscar-cnpj]').count() === 0);
@@ -90,7 +91,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
       { v: 'pe', c: 'PE', id: 'RUC', ruim: '20100047219', bom: '20100047218', sim: 'S/', uf: 'PE-ARE', nomeUf: 'Arequipa' },
       { v: 'us', c: 'US', id: 'EIN', ruim: '13-49946', bom: '13-4994650', sim: 'US\\$', uf: 'US-CA', nomeUf: 'Califórnia' }];
     for (const o of OUTROS) {
-      await p.evaluate(() => { UI.sujo = false; novaAnalise(); }); await p.waitForTimeout(300);
+      await p.evaluate(() => { UI.sujo = false; localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(300);
       await p.click(`[data-acao=escolher-pais][data-p=${o.c}]`); await p.waitForTimeout(400);
       check(`${o.c}: país do método, campo ${o.id}, ${o.nomeUf} na lista` + suf, await p.evaluate(x => UI.atual.dados.pais === x.c && modoDe(UI.atual.dados) === x.v, o) && await p.locator('label[for=f-cnpj]').innerText() === o.id
         && (await p.$$eval('#f-uf option', os => os.map(x => x.textContent))).includes(o.nomeUf) && await p.locator('#f-enquadramento').count() === 0);
@@ -138,7 +139,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
       if (u.includes('prwj-nzxa')) return j([{ fecha_corte: '2025-12-31T00:00:00.000', punto_entrada: '20 NIIF Plenas - Separado Grupo 1', valor: '1000' }, { fecha_corte: '2025-12-31T00:00:00.000', punto_entrada: '30 NIIF Plenas - Consolidado Grupo 1', valor: '3000' }, { fecha_corte: '2024-12-31T00:00:00.000', punto_entrada: '20 NIIF Plenas - Separado Grupo 1', valor: '900' }]);
       return j([]);
     });
-    await p.goto(URL + '#/empresas'); await p.waitForTimeout(400); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(400);
+    await p.goto(URL + '#/empresas'); await p.waitForTimeout(400); await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(400);
     await p.click('.pais-lista .pais-op[data-p=CO]'); await p.waitForTimeout(400);
     await p.fill('#f-cnpj', '860025900-1'); await p.waitForTimeout(100);
     check('Colômbia: NIT com dígito errado não acende a busca', !(await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'))));
@@ -164,7 +165,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     await p.route('**/vezen/dados/cl/**', r => { const f = path.join(__dirname, '..', 'dados', 'cl', r.request().url().split('/').pop());
       return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
     const buscar = async rut => {
-      await p.goto(URL + '#/empresas'); await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => novaAnalise()); await p.waitForTimeout(400);
+      await p.goto(URL + '#/empresas'); await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(400);
       await p.click('.pais-lista .pais-op[data-p=CL]'); await p.waitForTimeout(400);
       await p.fill('#f-cnpj', rut); await p.waitForTimeout(100);
       const verde = await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'));

@@ -3869,20 +3869,11 @@ li { margin: 3px 0; }
 .escolha-pais:has(.mapa-p[data-p=BR]:hover) .pais-op[data-p=BR], .escolha-pais:has(.mapa-p[data-p=MX]:hover) .pais-op[data-p=MX], .escolha-pais:has(.mapa-p[data-p=AR]:hover) .pais-op[data-p=AR],
 .escolha-pais:has(.mapa-p[data-p=CL]:hover) .pais-op[data-p=CL], .escolha-pais:has(.mapa-p[data-p=CO]:hover) .pais-op[data-p=CO], .escolha-pais:has(.mapa-p[data-p=PE]:hover) .pais-op[data-p=PE],
 .escolha-pais:has(.mapa-p[data-p=US]:hover) .pais-op[data-p=US] { border-color: var(--primary); background: var(--brand-bg); }
-/* com os métodos: o país escolhido num cartão com o mapa pequeno (só mostra, sem clique) e Trocar país */
-.pais-escolhido { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-xs); }
-.pais-mini { width: 72px; flex: none; }
-.pais-mini .mapa-pais { max-width: 72px; }
-.pais-mini .mapa-p { stroke-width: 2; pointer-events: none; }
-.pais-escolhido-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.pais-escolhido-txt span { color: var(--muted-foreground); font-size: var(--text-sm); }
-.pais-escolhido-txt b { font-size: var(--text-lg); }
 .mapa-p.sel { fill: var(--primary); }
 @media (max-width: 760px) {
   .escolha-pais { grid-template-columns: 1fr; }
   .mapa-pais { grid-row: 1; max-width: 300px; max-height: 190px; }
 }
-.escolha-metodo .vazio-modelo { margin: 16px 0 0; color: var(--muted-foreground); font-size: var(--text-base); }
 @media (max-width: 760px) {
   #app { padding: 20px 16px 64px; }
   .aviso-armaz { padding-inline: 16px; }
@@ -4047,7 +4038,6 @@ textarea.prompt { min-height: 260px; font-size: var(--text-sm); }
 .etapas-analise a.step-title:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .escolha-desc { color: var(--muted-foreground); font-size: var(--text-sm); margin: -4px 0 12px; max-width: var(--size-prose); }
 .escolha-ti { padding-top: 0; }
-.pais-form { margin-bottom: 16px; }
 .aviso-situacao { margin-bottom: 4px; }
 /* etapas de cada passo: uma aberta; as vistas viram uma linha com o resumo e Editar; as que faltam não aparecem */
 .etapas-form { display: flex; flex-direction: column; gap: 12px; }
@@ -4067,7 +4057,11 @@ textarea.prompt { min-height: 260px; font-size: var(--text-sm); }
 .sf-editar { display: inline-flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: var(--text-sm); }
 .sf-proximas { margin: 0; padding: 0 4px; color: var(--muted-foreground); font-size: var(--text-sm); }
 .ws-meta > .badge { flex: 0 0 auto; }
-.form-ws > .vazio-modelo { margin: -4px 0 4px; color: var(--muted-foreground); }
+/* análise não salva: o país é um botão pequeno no cabeçalho, que abre o mapa numa janela */
+.ws-meta > .chip-pais { flex: 0 0 auto; }
+.ws-meta > .chip-pais + *::before { content: none; } /* o botão já separa pelo próprio espaço */
+.pais-op.sel { border-color: var(--primary); background: var(--brand-bg); } /* o país atual, na janela de Trocar país */
+.dlg-pais { margin-top: 16px; }
 .form-ws .modos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .escopo .seg { margin-top: 6px; }
 .escopo-fixo { margin: 4px 0 0; color: var(--muted-foreground); font-size: var(--text-sm); }
@@ -4694,7 +4688,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.42.0';
+const VERSAO_APP = '4.43.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -7768,13 +7762,15 @@ function estadoAtual() {
 function chipEstado() { const e = estadoAtual(); return `<span class="estado ${e.cls}"><i aria-hidden="true"></i>${esc(e.txt)}</span>`; }
 function metaEmpresa(d) {
   // na linha de uma só altura, só o segmento (o texto longo) se encurta com reticências
-  const partes = [d.modelo ? 'Empresa modelo' : '', d.setor || d.natureza ? `<span class="meta-seg" title="${esc(nomeSetor(d))}">${esc(nomeSetor(d))}</span>` : '', esc(lugarTxt(d)), d.cnpj ? CONFIG.paises[paisDe(d)].termos.idFiscal + ' ' + esc(d.cnpj) : ''].filter(Boolean).map(x => x.startsWith('<span') ? x : `<span>${x}</span>`);
+  // análise não salva: o país é um botão pequeno, que abre o mapa numa janela; salva, o país fica no lugar (fora do Brasil)
+  const chip = !empresaSalva() && !d.modelo, lugar = chip ? [d.municipio, siglaUf(d.uf)].filter(Boolean).join('/') : lugarTxt(d);
+  const partes = [d.modelo ? 'Empresa modelo' : '', d.setor || d.natureza ? `<span class="meta-seg" title="${esc(nomeSetor(d))}">${esc(nomeSetor(d))}</span>` : '', esc(lugar), d.cnpj ? CONFIG.paises[paisDe(d)].termos.idFiscal + ' ' + esc(d.cnpj) : ''].filter(Boolean).map(x => x.startsWith('<span') ? x : `<span>${x}</span>`);
   const salva = empresaSalva(); // só a data da última gravação: "não salva" sai, o botão Salvar já mostra se há algo a salvar
-  return seloSituacao(d) + partes.join('') + (salva && !UI.sujo ? `<span>Salva em ${dataHoraBR(salva.alteradoEm)}</span>` : '') + chipFaltam(d);
+  return (chip ? `<button type="button" class="btn ghost sm chip-pais" data-acao="outro-pais" aria-label="País da empresa: ${CONFIG.paises[paisDe(d)].nome}. Trocar país">${ico('globo')}${CONFIG.paises[paisDe(d)].nome}</button>` : '') + seloSituacao(d) + partes.join('') + (salva && !UI.sujo ? `<span>Salva em ${dataHoraBR(salva.alteradoEm)}</span>` : '') + chipFaltam(d);
 }
 function acoesAnalise() {
   const salvo = empresaSalva(), limpo = !!salvo && !UI.sujo;
-  // o país da análise nova se troca no cartão do país, no passo Receita; os passos ficam embaixo do cabeçalho
+  // o país da análise nova se troca no botão do país, no cabeçalho; os passos ficam embaixo do cabeçalho
   return `<button type="button" class="btn" data-acao="prompt-ia">${ico('ia')}Pesquisar com IA</button>
     ${btnIco('mais-v', 'Mais ações', 'data-acao="menu-analise" aria-haspopup="menu" aria-expanded="false"')}
     <button type="button" class="btn${etapaAbertaAgora() ? '' : ' primary'}" data-acao="salvar" ${limpo ? 'disabled' : ''}>${ico(limpo ? 'check' : 'salvar')}${limpo ? 'Salva' : 'Salvar'}</button>`;
@@ -7835,10 +7831,10 @@ function brevePers(p) {
 }
 // análise nova: primeiro o país (lista e mapa, como no Webb), porque ele define a moeda, as regiões e a busca pelo documento.
 // O método é do passo Investimento em TI; os nomes dos métodos de cada país ficam no tooltip e no leitor de tela
-function escolhaPais() {
+function escolhaPais(sel = '') {
   const metodos = p => listaE(metodosDoPais(p).map(v => METODOS[v].curto || nomeModo(v)));
-  const lista = PAISES_METODO.map(([p, n]) => `<li><button type="button" class="action-card pais-op" data-acao="escolher-pais" data-p="${p}" title="${metodos(p)}" aria-label="${n}: ${metodos(p)}"><span class="pais-sigla" aria-hidden="true">${p}</span><b>${n}</b><span class="pais-n">${plural(metodosDoPais(p).length, 'método', 'métodos')}</span></button></li>`).join('');
-  return `<div class="escolha-topo"><h2>País da empresa</h2></div><div class="escolha-pais"><ul class="pais-lista">${lista}</ul>${mapaPaises()}</div>`;
+  const lista = PAISES_METODO.map(([p, n]) => `<li><button type="button" class="action-card pais-op${p === sel ? ' sel' : ''}" data-acao="escolher-pais" data-p="${p}" ${p === sel ? 'aria-current="true" ' : ''}title="${metodos(p)}" aria-label="${n}: ${metodos(p)}"><span class="pais-sigla" aria-hidden="true">${p}</span><b>${n}</b><span class="pais-n">${plural(metodosDoPais(p).length, 'método', 'métodos')}</span></button></li>`).join('');
+  return `${sel ? '' : '<div class="escolha-topo"><h2>País da empresa</h2></div>'}<div class="escolha-pais"><ul class="pais-lista">${lista}</ul>${mapaPaises(sel)}</div>`;
 }
 // passo Investimento em TI sem método escolhido: os métodos do país da análise, em cartões (o Personalizado por último)
 function escolhaMetodoTI(d) {
@@ -7847,8 +7843,6 @@ function escolhaMetodoTI(d) {
   return `<div class="escolha-topo topo-metodo"><h2>Método</h2></div><p class="escolha-desc">O método define como o investimento em TI sai da receita e dos outros dados. Pode ser trocado depois, no próprio passo.</p>
     <div class="comecos comecos-met action-cards">${cartoes}</div>`;
 }
-// o país da análise ainda não salva fica num cartão no passo Receita, com Trocar país (como no Webb); salva, o país fica no cabeçalho
-const cartaoPais = d => `<div class="pais-escolhido pais-form"><div class="pais-mini">${mapaPaises(paisDe(d))}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${CONFIG.paises[paisDe(d)].nome}</b></div><button type="button" class="btn" data-acao="outro-pais">${ico('globo')}Trocar país</button></div>`;
 // trocar de país apaga o que só vale no outro (estado, cidade, CNPJ ou RFC, enquadramento, dados da Receita Federal, câmbio); o método do outro país sai
 function trocarPais(d, p) {
   if (paisDe(d) === p) return;
@@ -7863,9 +7857,20 @@ function abrirComMetodo(v) {
   const o = $('#form input[data-modo]:checked'); if (o) o.focus({ preventScroll: true });
 }
 // análise nova: começa pelo país e abre no passo pedido (Receita, ou Investimento em TI quando a pessoa veio por ele)
+// o país escolhido fica guardado neste navegador: as análises novas seguintes já começam nele, sem o mapa
+const CHAVE_PAIS = 'vezen.pais';
+function paisLembrado() { try { const p = localStorage.getItem(CHAVE_PAIS); return p && CONFIG.paises[p] ? p : ''; } catch (e) { return ''; } }
+function lembrarPais(p) { try { localStorage.setItem(CHAVE_PAIS, p); } catch (e) { /* sem armazenamento: o mapa volta na próxima análise */ } }
 function comecarAnalise(etapa = 'receita') {
   UI.atual = novaEmpresa(); UI.atual.dados.modo = ''; UI.sujo = false; UI.cnpjMsg = ''; UI.cartaoAberto = false;
+  const p = T ? '' : paisLembrado(); // no tour, o passo País pede o mapa
+  if (p) { trocarPais(UI.atual.dados, p); UI.paisPendente = false; UI.filtroPais = p; return; }
   UI.paisPendente = true; UI.etapaNova = etapa; UI.filtroPais = '';
+}
+// Trocar país (análise ainda não salva): o mapa abre numa janela, com o que já foi digitado guardado
+function janelaPais() {
+  const d = UI.atual.dados;
+  perguntar(`<h2>País da empresa</h2><p class="dlg-desc">O país define a moeda, as regiões e o documento da busca. Ao trocar, saem o estado, o município e o documento já preenchidos.</p><div class="dlg-pais">${escolhaPais(paisDe(d))}</div>`, [['Cancelar', null]], true);
 }
 async function novaAnalise(dados, limpo = false) {
   if (!(await confirmarSaida())) return;
@@ -7875,6 +7880,8 @@ async function novaAnalise(dados, limpo = false) {
 }
 // país escolhido na análise nova: abre o passo pedido; no Receita, o cursor vai ao nome
 function escolherPaisAnalise(p) {
+  lembrarPais(p);
+  if ($('#dlg').open) { fecharDlg().then(() => { const antes = paisDe(UI.atual.dados); trocarPais(UI.atual.dados, p); UI.filtroPais = p; if (antes !== p) { UI.sujo = true; toast('País: ' + CONFIG.paises[p].nome); } renderAqui(); renderNav(); const c = $('#ws-meta .chip-pais'); if (c) c.focus({ preventScroll: true }); }); return; }
   trocarSuave(() => {
     trocarPais(UI.atual.dados, p); UI.filtroPais = p; UI.paisPendente = false;
     history.replaceState(null, '', hashEtapa(UI.atual, UI.etapaNova || 'receita')); UI.rota = lerRota(); render(true);
@@ -8337,8 +8344,9 @@ function secao(id, icone, tit, desc, corpo, prog = '') {
 // com o resumo e Editar; as que faltam não aparecem. Continuar só passa quando a etapa não tem campo sem valor e sem motivo.
 // As opcionais (valor padrão, só registro) vêm por último. O estado fica em UI.etapasForm (por análise e passo), fora dos dados salvos
 // hierarquia da ação: com uma etapa aberta, o Continuar dela é o único botão principal; o do passo seguinte, no fim do formulário,
-// fica secundário e só vira o principal quando todas as etapas estão fechadas
-const seguirPrimario = passo => { const st = UI.etapasForm[chaveEtapas(passo)]; return st && st.atual ? '' : ' primary'; };
+// e os botões do pé do passo (Salvar, o passo seguinte) só aparecem com todas as etapas fechadas: com uma etapa aberta, a ação é o
+// Continuar dela, e a etapa cabe na tela sem rolagem
+const rodapeForm = (passo, html) => { const st = UI.etapasForm[chaveEtapas(passo)]; return st && st.atual ? '' : `<div class="rodape-form">${html}</div>`; };
 // nos passos Receita e Investimento em TI, a ação principal é seguir a escada (Continuar ou o passo seguinte): o Salvar do cabeçalho
 // fica secundário; no Resultado, ele volta a ser o principal
 const etapaAbertaAgora = () => UI.rota.tela === 'analise' && !!UI.atual && etapaDe(UI.rota) !== 'resultado';
@@ -8429,18 +8437,16 @@ function formReceita() {
   // a estimativa da receita: os funcionários e, nas subsidiárias, a receita global do grupo; a caixa mostra o valor estimado e se ele é usado
   const est = (vz('funcionarios') ? campoNum(d, 'funcionarios', R.func, { un: 'pessoas' }) : '')
     + (vz('faturamento') && R.estimavel ? `<div id="rec-est" class="calc-caixa largo" hidden></div>` : '');
-  const novaVazia = !empresaSalva(), modelo = novaVazia && !d.nome.trim() && !d.modelo && EMPRESAS_MODELO[paisDe(d)];
   const descEst = !R.estimavel || !vz('faturamento') ? 'O número de funcionários entra no investimento em TI, pelos usuários de computador.' : `Sem valor publicado, a receita sai dos funcionários${n === 'subsidiaria' ? ' e da receita global do grupo' : ''}, com a receita por funcionário do segmento. Com valor publicado, a estimativa fica só para comparação.`;
   const descId = br ? 'A busca pelo CNPJ preenche a identificação e, quando a empresa publica, a receita oficial (CVM, Banco Central, ANS ou SUSEP).' : PAIS.consulta ? `A busca pelo ${esc(ID.rot)} preenche a identificação e, quando há, a receita oficial.` : '';
-  return avisoSituacao(d) + notaModelo(d) + (novaVazia ? cartaoPais(d) : '')
-    + (modelo ? `<p class="vazio-modelo"><button type="button" class="link-btn link" data-acao="modelo" data-p="${paisDe(d)}">Ver empresa modelo: ${esc(EMPRESAS_MODELO[paisDe(d)].dados.nome)}</button></p>` : '')
+  return avisoSituacao(d) + notaModelo(d)
     + etapasForm('receita', [
       { id: 'sec-ident', ico: 'id', tit: 'Empresa', desc: descId, html: ident, campos: ['nome'], resumo: () => [d.nome.trim() || 'Sem nome', d.setor || d.natureza ? nomeSetor(d) : '', lugarTxt(d)].filter(Boolean).join(' · ') },
       rec && { id: 'sec-rec', ico: 'moeda', tit: R.fat, desc: 'Valor publicado ou informado, por ano. Vale como está, de qualquer origem: a origem muda só a confiança.', html: rec, campos: ['faturamento'], resumo: () => resumoValor(d, 'faturamento', valorPos(d.faturamento) ? `${fmtRS(+d.faturamento.v)}${d.fatAno ? ' de ' + d.fatAno : ''}, ${rotOrigem(d.faturamento.o || 'terceiros', true).toLowerCase()}` : '') },
       est && { id: 'sec-est', ico: 'calc', tit: R.estimavel && vz('faturamento') ? 'Estimativa da receita' : R.func, desc: descEst, html: est, campos: ['funcionarios'], resumo: () => resumoValor(d, 'funcionarios', valorPos(d.funcionarios) ? plural(+d.funcionarios.v, 'funcionário', 'funcionários') : '') },
       n === 'subsidiaria' && vz('faturamento') && R.estimavel && { id: 'sec-global', ico: 'globo', tit: 'Receita global do grupo', opcional: true, desc: 'Opcional: com a receita do grupo no mundo e a participação do país, a estimativa da receita ganha um segundo caminho.', html: blocoGlobal(d), campos: [], resumo: () => valorPos(d.globalRec) ? fmtRS(+d.globalRec.v).replace(PAIS.simbolo, d.globalMoeda || 'USD') + (d.globalAno ? ' de ' + d.globalAno : '') : 'Não informada' }
     ])
-    + `<div class="rodape-form"><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn${seguirPrimario('receita')}" href="${hashEtapa(emp, 'ti')}">Investimento em TI${ico('seta')}</a></div>`;
+    + rodapeForm('receita', `<button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn primary" href="${hashEtapa(emp, 'ti')}">Investimento em TI${ico('seta')}</a>`);
 }
 // passo Investimento em TI: o método, o que estimar e os dados de TI da empresa, do mais confiável ao menos: gasto conhecido,
 // equipe de TI e uso de tecnologia. Os métodos por tabela (CR1, FGV, Personalizado) usam só a receita e o percentual do segmento
@@ -8478,7 +8484,7 @@ function formTI() {
         resumo: () => ['Intensidade digital ' + (d.digital ? ({ baixa: 'baixa', media: 'média', alta: 'alta' })[d.digital] : nivelDigitalAuto(d) + ' (automática)'), d.tiMatriz === 'matriz' ? 'TI na matriz' : ''].filter(Boolean).join(' · ') });
   }
   return notaModelo(d) + etapasForm('ti', etapas)
-    + `<div class="rodape-form"><a class="btn" href="${hashEtapa(emp, 'receita')}">${ico('voltar')}Receita</a><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn${seguirPrimario('ti')}" href="${hashEtapa(emp, 'resultado')}">Ver resultado${ico('seta')}</a></div>`;
+    + rodapeForm('ti', `<a class="btn" href="${hashEtapa(emp, 'receita')}">${ico('voltar')}Receita</a><button type="button" class="btn" data-acao="salvar">${ico('salvar')}Salvar</button><a class="btn primary" href="${hashEtapa(emp, 'resultado')}">Ver resultado${ico('seta')}</a>`);
 }
 
 // RFC mexicano: 3 letras (pessoa moral) ou 4 (pessoa física), data AAMMDD e homoclave de 3 caracteres. Só avisa, nunca bloqueia
@@ -9235,9 +9241,8 @@ for (const et of ['receita', 'ti']) TELAS[et] = {
 };
 acoes({
   'nova': () => novaAnalise(),
-  'escolher-pais': b => { if (UI.atual && UI.paisPendente) escolherPaisAnalise(b.dataset.p); },
-  // Trocar país (análise ainda não salva): de volta ao mapa, com o que já foi digitado; o passo de agora abre depois
-  'outro-pais': () => trocarSuave(() => { UI.paisPendente = true; UI.etapaNova = etapaDe(UI.rota); renderAqui(); renderNav(); const c = $('.pais-lista .pais-op'); if (c) c.focus({ preventScroll: true }); }),
+  'escolher-pais': b => { if (UI.atual && (UI.paisPendente || $('#dlg').open)) escolherPaisAnalise(b.dataset.p); },
+  'outro-pais': () => janelaPais(),
   // escolher o método de novo: o passo Investimento em TI volta aos cartões dos métodos
   'voltar-metodo': () => trocarSuave(() => { UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; history.replaceState(null, '', hashEtapa(UI.atual, 'ti')); UI.rota = lerRota(); render(true); }),
   'pers-editar': () => navegar('#/personalizado'),
@@ -9247,7 +9252,7 @@ acoes({
   'descartar': () => descartar(),
   'excluir-atual': () => excluirEmpresa(UI.atual.id),
   'duplicar-atual': () => duplicarEmpresa(UI.atual.id),
-  'menu-analise': b => { const salvo = empresaSalva(); abrirMenuAcoes(b, [['nova', 'Nova análise', 'mais'], ...(salvo ? [['duplicar-atual', 'Duplicar', 'copiar']] : []), ...(UI.sujo ? [['descartar', salvo ? 'Descartar alterações' : 'Descartar esta análise', 'desfazer']] : []), ...(salvo ? ['-', ['excluir-atual', 'Excluir empresa', 'lixo', '', 'danger']] : [])]); },
+  'menu-analise': b => { const salvo = empresaSalva(), d = UI.atual.dados; abrirMenuAcoes(b, [['nova', 'Nova análise', 'mais'], ...(!salvo && !d.modelo && EMPRESAS_MODELO[paisDe(d)] ? [['modelo', 'Ver empresa modelo', 'lampada', `data-p="${paisDe(d)}"`]] : []), ...(salvo ? [['duplicar-atual', 'Duplicar', 'copiar']] : []), ...(UI.sujo ? [['descartar', salvo ? 'Descartar alterações' : 'Descartar esta análise', 'desfazer']] : []), ...(salvo ? ['-', ['excluir-atual', 'Excluir empresa', 'lixo', '', 'danger']] : [])]); },
   'ajuda': b => abrirAjuda(b),
   'pop-fechar': () => fecharPop(true),
   'origem': b => abrirOrigem(b),
@@ -12389,6 +12394,8 @@ const TOUR = [
     acao: 'Clique em Continuar', alvo: ['#app #sec-metodo .btn-continuar'], clique: true },
   { titulo: 'Gasto de TI real', texto: 'Gasto publicado pela empresa: o dado de maior peso.',
     acao: 'Digite 6,8 bi no valor; o ano já vem como 2025', alvo: [() => { const r = $('#app .reais'); return r && r.closest('.campo'); }], tarefa: () => { const d = dadosTour(); return !!d && (d.gastosReais || []).some(x => +x.ano === 2025 && pertoDe(x.v, 6.8e9)); } },
+  { titulo: 'Concluir o investimento', texto: 'Com o gasto real, a etapa de gasto é a última. Concluir fecha a etapa, e o fim do formulário leva ao resultado.',
+    acao: 'Clique em Concluir', alvo: ['#app #sec-gasto .btn-continuar'], clique: true },
   { titulo: 'Resultado', texto: 'Valor estimado, faixa provável e confiança. A confiança sobe com dados da própria empresa: gasto de TI, equipe de TI e balanço.', alvo: ['#painel'] },
   { titulo: 'Pesquisar com IA', texto: 'Gera um pedido de pesquisa para uma IA, só com os dados que o método usa.', alvo: ['#ws-acoes [data-acao="prompt-ia"]'] },
   { titulo: 'Salvar', texto: 'A análise fica salva só neste navegador. O tour não precisa ser salvo.', alvo: ['#ws-acoes [data-acao="salvar"]'] },
