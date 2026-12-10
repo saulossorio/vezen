@@ -29,7 +29,6 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/vezen/. O site é
 | `<script id="tema">` | Aplica o tema claro ou escuro antes de a página aparecer (`data-tema` para o Vezen e `data-theme` para o Grin) |
 | `<style id="estilo">` | O CSS próprio do Vezen, só com tokens do Grin. Começa pelos poucos tokens do Vezen no `:root`. Depois vêm base, casca, controles e cada tela. A tabela de equivalências está em `docs/migracao-grin.md` |
 | Símbolos SVG e casca | Ícones próprios (`<symbol id="i-...">`, só os conceitos que o Grin não tem; os outros entram por `ICO_GRIN`, no bloco `ui-base`), a casca `.app` do Grin com a barra lateral (`.sidebar`, conteúdo desenhado em `#nav` e `#lat-pe`), `<main id="app">`, diálogo e aviso rápido |
-| `<script id="parquet">` | Leitor de arquivos Parquet |
 | `<script id="motor">` | O cálculo, sem tela. Contém `CONFIG` e `PAIS` (parâmetros fixos do Vezen BR, fontes e endereços da BrasilAPI) e os parâmetros do CR em `calibracaoBase`, numa linha só e na versão pública (`calibracaoPublica`). Também traz `MUNICIPIOS` (lista do IBGE), as funções de cálculo e de calibração (`calibrar`, `calibrarRegistros`, `fatoresCalibrados`) e `rodarTestes`. No fim, `module.exports` expõe tudo isso para os testes no Node |
 | `<script id="ui-base">` | Utilidades, estado salvo (`S`) e da tela (`UI`), tipos de estimativa, navegação pelo endereço (`TELAS`, `navegar`, `render`), barra lateral, ações (`ACOES`), diálogos, menus e dicas |
 | `<script id="ui-excel">` | Gera arquivos Excel (.xlsx) sem biblioteca: `baixarExcel(nome, abas)`, em que cada aba é `{ nome, colunas: [{ t, tipo, l }], linhas }`. Número entra como número de verdade, com formato de reais, inteiro, ano ou percentual |
@@ -37,7 +36,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/vezen/. O site é
 | `<script id="ui-analise">` | Análise de uma empresa em passos (Receita, Investimento em TI, Resultado): escolha do país, formulário de cada passo (`formReceita`, `formTI`), origem e ajuda de cada campo, cartão de cada passo (`painelReceita`, `painelTI`), CNPJ (com as reservas) e câmbio |
 | `<script id="ui-resultado">` | Aba Resultado, resumo para copiar e prompt da IA |
 | `<script id="ui-empresas">` | Lista de empresas, comparação e exportação: Excel (formato principal), CSV e backup em JSON |
-| `<script id="ui-listas">` | Listas: uma planilha inteira estimada de uma vez |
+| `<script id="ui-listas">` | Listas: CNPJs colados (cada um buscado como na análise, `linhaPorCnpj`) ou uma planilha inteira, estimados de uma vez |
 | `<script id="ui-metodos">` | A tela Métodos: documentação dos dez métodos (as seções `met*` do Vezen BR, `cr1*` do CR, `fgv*` do FGV, `pers*` do Personalizado, `mx-*` do Vezen MX e `ar-*`, `cl-*`, `co-*`, `pe-*`, `us-*` do Vezen de cada outro país, geradas por `SECOES_PAIS`), as tabelas de parâmetros de só leitura, a área de dados do Personalizado (planilha, empresas digitadas, percentuais diretos), a leitura de planilhas (o mapa de colunas é usado também pelas listas) e os testes de aceitação |
 | `<script id="ui-glossario">` | Glossário (`GLOSSARIO`, a fonte única das definições), tela do glossário e as siglas do texto que viram link (`linkarTermos`) |
 | `<script id="ui-tour">` | Tour guiado: os passos (`TOUR`), a chamada ao `startTour` do Grin e o início automático na primeira visita |

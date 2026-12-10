@@ -13,7 +13,14 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   const p = await ctx.newPage(), erros = [];
   require('./etapas.cjs').abrirEtapas(p); // as etapas de cada passo: abre a que tem o campo
   p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
-  await p.route('**/brasilapi.com.br/**', r => r.abort());
+  await p.route('**/brasilapi.com.br/**', r => r.abort()); // as rotas registradas depois valem antes
+  // busca por CNPJ: uma empresa privada responde na BrasilAPI, um CNPJ não existe; o Banco do Brasil vem da CVM
+  const fichas = { '11222333000181': { razao_social: 'EXEMPLO PRIVADO LTDA', nome_fantasia: '', uf: 'SP', municipio: 'SAO PAULO', porte: 'DEMAIS', cnae_fiscal: 4711302, codigo_natureza_juridica: '2062', situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', qsa: [] },
+    '00000000000191': { razao_social: 'BANCO DO BRASIL SA', nome_fantasia: 'DIRECAO GERAL', uf: 'DF', municipio: 'BRASILIA', porte: 'DEMAIS', cnae_fiscal: 6422100, codigo_natureza_juridica: '2038', situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', qsa: [] },
+    '19131243000197': { razao_social: 'OUTRA EMPRESA EM RECUPERACAO JUDICIAL LTDA', nome_fantasia: '', uf: 'RJ', municipio: 'RIO DE JANEIRO', porte: 'DEMAIS', cnae_fiscal: 2512800, codigo_natureza_juridica: '2062', situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', qsa: [] } };
+  await p.route('**/brasilapi.com.br/api/cnpj/**', r => { const c = r.request().url().split('/').pop(); return fichas[c] ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fichas[c]) }) : r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }); });
+  await p.route('**/minhareceita.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' })); await p.route('**/api.opencnpj.org/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await p.route('**/vezen/dados/*.json', r => { const f = path.join(__dirname, '..', 'dados', r.request().url().split('?')[0].split('/').pop()); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
   await p.goto(URL);
   const ir = async h => { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(300); };
   const linhas = () => p.locator('#lote-tab tbody tr').count();
@@ -29,7 +36,10 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 2. importar uma planilha: arquivo, colunas, estimativas
   await p.click('a[href="#/listas/nova"] >> nth=0'); await p.waitForTimeout(200);
-  check('etapa 1: escolher o arquivo', await p.locator('#soltar-lista').count() === 1 && /Escolher o arquivo/.test(await txt(p, '.etapas-lote [aria-current=step]')));
+  check('entrada em abas, Colar CNPJs primeiro', /^Colar CNPJs ?Arquivo$/.test(await txt(p, '.abas-lote')) && await p.locator('#painel-colar').isVisible() && !(await p.locator('#painel-arquivo').isVisible()));
+  check('sem Parquet nos formatos aceitos', !/parquet/i.test(await p.evaluate(() => document.documentElement.outerHTML)));
+  await p.click('#tab-arquivo'); await p.waitForTimeout(150);
+  check('etapa 1: escolher o arquivo', await p.locator('#soltar-lista').isVisible() && /Escolher o arquivo/.test(await txt(p, '#painel-arquivo .etapas-lote [aria-current=step]')));
   // a planilha de exemplo mais uma empresa sem receita e sem funcionários (colunas: Empresa;CNPJ;Setor;Estado;Ano;Receita;Funcionários;Funcionários de TI;Gasto de TI)
   fs.writeFileSync(path.join(TMP, 'vezen-lista-teste.csv'), fs.readFileSync(path.join(D, 'minhas.csv'), 'utf8').replace(/^﻿/, '').trim().replace(/;2025;/g, ';2024;') + '\r\nSem Dados Ltda;;Indústria;SP;2024;;;;\r\n'); // dados de 2024: o gasto real vira E0 e o método muda o resultado
   await p.setInputFiles('#arq-lista', path.join(TMP, 'vezen-lista-teste.csv')); await p.waitForTimeout(800);
@@ -88,6 +98,37 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('listas: tabela com a lista', /Evento 2026/.test(await txt(p, '.lista-emp tbody')) && /15/.test(await txt(p, '.lista-emp tbody')));
   await p.click('[data-acao=excluir-lista]'); await p.click('#dlg-acoes button:has-text("Excluir lista")'); await p.waitForTimeout(300);
   check('lista excluída, empresas salvas ficam', (await p.evaluate(() => S.listas.length)) === 0 && (await p.evaluate(() => S.empresas.length)) === 2);
+
+  // 2b. colar CNPJs: a busca de cada um e a origem da receita por linha
+  await ir('#/listas/nova');
+  check('a aba escolhida continua ao voltar', await p.locator('#painel-arquivo').isVisible());
+  await p.click('#tab-colar'); await p.waitForTimeout(100);
+  check('sem CNPJ, Buscar desligado', await p.locator('[data-acao=buscar-cnpjs]').isDisabled());
+  // banco pela CVM; privada sem funcionários; outra em recuperação com funcionários (coluna do Excel); repetido; inválido; CNPJ que não existe; zeros do começo cortados pelo Excel
+  await p.fill('#lt-cnpjs', 'CNPJ\tFuncionários\n191\n11.222.333/0001-81\n19131243000197\t1.200\n11222333000181\n12.345.678/0001-00\n11.444.777/0001-61');
+  await p.waitForTimeout(150);
+  check('contagem do que foi colado', /^4 CNPJs, 1 com funcionários, 1 repetido fica de fora, 2 linhas sem CNPJ válido ficam de fora\.$/.test(await txt(p, '#lt-cont')) && /Buscar 4 empresas/.test(await txt(p, '[data-acao=buscar-cnpjs]')), await txt(p, '#lt-cont'));
+  await p.click('[data-acao=buscar-cnpjs]');
+  await p.waitForFunction(() => /^#\/listas\/[a-z0-9]+$/.test(location.hash), null, { timeout: 30000 });
+  await p.waitForTimeout(300);
+  const Lc = await p.evaluate(() => S.listas[0]);
+  check('lista de CNPJs criada', Lc.tipo === 'cnpj' && Lc.linhas.length === 4 && /^CNPJs de /.test(await txt(p, '#app h1')));
+  const lin = c => Lc.linhas.find(x => x.c === c) || {};
+  check('banco: receita oficial do IF.data ou da CVM, nome da ficha', lin('00000000000191').o === 'oficial' && /CVM|IF\.data/.test(lin('00000000000191').fr) && /BANCO DO BRASIL/.test(lin('00000000000191').n), JSON.stringify(lin('00000000000191')).slice(0, 200));
+  check('privada: nome, estado e segmento da Receita, sem receita', lin('11222333000181').n === 'EXEMPLO PRIVADO LTDA' && lin('11222333000181').u === 'SP' && !!lin('11222333000181').s && !lin('11222333000181').r);
+  check('funcionários colados entram e a situação vem do nome', lin('19131243000197').f === 1200 && lin('19131243000197').st && /Recupera/.test(lin('19131243000197').st.r));
+  check('CNPJ inexistente marcado', lin('11444777000161').ne === 1);
+  check('resumo por base da receita', /1 com receita oficial/.test(await txt(p, '.resumo-cnpj')) && /1 estimada pelos funcionários/.test(await txt(p, '.resumo-cnpj')) && /1 sem base para estimar/.test(await txt(p, '.resumo-cnpj')) && /1 CNPJ não encontrado/.test(await txt(p, '.resumo-cnpj')), await txt(p, '.resumo-cnpj'));
+  check('linha sem base diz o que falta', /Faltam os funcionários/.test(await txt(p, '#lote-tab')) && /CNPJ não encontrado/.test(await txt(p, '#lote-tab')));
+  check('receita oficial com a base na linha', /oficial, (CVM|IF\.data)/.test(await txt(p, '#lote-tab')));
+  // funcionários informados na própria lista
+  const iPriv = Lc.linhas.findIndex(x => x.c === '11222333000181');
+  await p.fill(`[data-func-lote="${iPriv}"]`, '300'); await p.press(`[data-func-lote="${iPriv}"]`, 'Tab'); await p.waitForTimeout(300);
+  check('funcionários digitados na lista estimam a empresa', (await p.evaluate(i => S.listas[0].linhas[i].f, iPriv)) === 300 && /2 estimadas pelos funcionários/.test(await txt(p, '.resumo-cnpj')) && !/1 sem base/.test(await txt(p, '.resumo-cnpj')), await txt(p, '.resumo-cnpj'));
+  const [dlc] = await Promise.all([p.waitForEvent('download'), p.click('[data-acao=xlsx-lista]')]);
+  const xc = abaXlsx(lerZip(fs.readFileSync(await dlc.path())), 1);
+  check('Excel da lista de CNPJs: situação e base da receita', xc[0].includes('Situação') && xc.some(l => l.some(c => /Oficial.*\((CVM|IF\.data)\)/.test(String(c)))), xc[0].join('|'));
+  await p.evaluate(() => { S.listas.shift(); salvar(); });
 
   // 3. empresas: busca, filtros, seleção, comparação, menu da linha
   await ir('#/empresas');

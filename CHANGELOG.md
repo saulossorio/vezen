@@ -2,6 +2,17 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.44.0] - 2026-12-10
+
+### Adicionado
+- **Lista a partir dos CNPJs.** Em Listas, Analisar uma lista abre em duas abas, Colar CNPJs e Arquivo. Na primeira, os CNPJs vão um por linha, com ou sem máscara (os zeros do começo cortados pelo Excel voltam); um número depois do CNPJ, como numa segunda coluna copiada do Excel, são os funcionários. Repetidos e linhas sem CNPJ válido ficam de fora, com a contagem antes da busca. Até 500 CNPJs por busca.
+- Cada CNPJ é buscado como na análise de uma empresa: a ficha da Receita Federal (BrasilAPI, com Minha Receita e OpenCNPJ de reserva) dá nome, estado, município, natureza e segmento; a receita oficial vem da CVM, do IF.data, da ANS ou da SUSEP, e os funcionários do Formulário de Referência da CVM. Três consultas ao mesmo tempo, com barra de progresso e Cancelar.
+- Na lista de CNPJs, cada linha diz a base da receita (oficial com a base, ou estimada) e a situação quando a empresa não está ativa; um resumo conta as empresas com receita oficial, as estimadas pelos funcionários, as sem base para estimar e os CNPJs não encontrados. Os funcionários podem ser digitados na própria tabela, e a estimativa sai na hora. Sem receita oficial e sem funcionários, a empresa fica sem estimativa: nenhum número é inventado.
+- Excel e CSV das listas com a coluna Situação; na lista de CNPJs, a origem da receita diz a base (por exemplo, Oficial (CVM)).
+
+### Removido
+- **Parquet.** O formato não se edita, então não serve para listas nem bases com colunas pedidas. Sai dos arquivos aceitos em Listas e no Personalizado, junto com o leitor embutido e o verbete do glossário.
+
 ## [4.43.1] - 2026-12-10
 
 ### Removido
