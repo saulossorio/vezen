@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.43.1] - 2026-12-10
+
+### Removido
+- Código sem uso do Personalizado anterior à 4.38.0: o formulário de empresa digitada, os percentuais digitados por setor e estado, as tabelas de empresas da calibração antiga e as ações deles. Nenhuma tela os mostrava. Com eles sai o seletor de estado que listava os estados dos sete países juntos. Os dados antigos continuam lidos para o aviso de formato anterior e a exportação.
+
 ## [4.43.0] - 2026-12-09
 
 ### Alterado

@@ -3956,16 +3956,9 @@ details > summary { cursor: pointer; }
 .editar-pers { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; }
 .pers-inline .text-secondary { margin: 0 0 12px; max-width: none; text-align: left; }
 .pers-inline .acoes { justify-content: flex-start; }
-.dir-linhas { display: grid; gap: 8px; margin: 10px 0; }
-.dir-linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px 36px; gap: 8px; align-items: center; }
-.dir-cab { font-size: var(--text-sm); color: var(--muted-foreground); }
-.dir-linha .valid { grid-column: 1 / -1; margin: 0; }
-.dir-add { display: inline-flex; align-items: center; gap: 6px; }
-.dir-acoes { margin-top: 16px; }
 .pers-sec .cal-form { margin-top: 12px; }
 .pers-bloqueio { margin: 0 0 14px; }
 fieldset.bloqueado { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: inherit; opacity: .45; }
-@media (max-width: 720px) { .dir-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .dir-cab { display: none; } }
 @media (max-width: 720px) { .comecos { grid-template-columns: 1fr; } }
 
 /* menus e janelinhas: .menu e .popover do Grin. Entram e saem pela transição do Vezen (.visivel), que espera a saída antes de tirar do DOM */
@@ -4688,7 +4681,7 @@ var Parquet=(()=>{var He=Object.defineProperty;var Yn=Object.getOwnPropertyDescr
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.43.0';
+const VERSAO_APP = '4.43.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -6401,8 +6394,6 @@ function ufTexto(s) {
   for (const P0 of Object.values(CONFIG.paises)) { const u = P0.nomesUf && Object.entries(P0.nomesUf).find(([, n]) => normTxt(n) === t); if (u) return u[0]; }
   return null;
 }
-// opções de estado com todos os países, em grupos
-const opcoesUfs = (v, todos) => `${todos}${PAISES_METODO.map(([p]) => { const P0 = CONFIG.paises[p]; return `<optgroup label="${P0.nome}">${P0.ufs.map(u => `<option value="${u}"${u === v ? ' selected' : ''}>${P0.nomesUf ? esc(P0.nomesUf[u]) : u}</option>`).join('')}</optgroup>`; }).join('')}`;
 function naturezaTexto(s) {
   const t = normTxt(s);
   if (/public|estatal|governo|autarquia|municipal|estadual|federal|prefeitura/.test(t)) return 'publico';
@@ -7091,7 +7082,7 @@ const UI = {
   atual: null, sujo: false, cnpjMsg: '',
   sel: new Set(), filtro: { q: '', setor: '', conf: '', ordem: 'alterada' },
   horizonte: PAIS.parametros.crescimento.horizonte || 5,
-  baseNova: null, formMinha: null, formDireta: null, minhaTodas: false,
+  baseNova: null,
   lote: null, loteVer: { q: '', setor: '', conf: '', ordem: 'F', pag: 0 }, etapasForm: {}
 };
 // parâmetros fixos dos métodos Vezen e CR: ninguém edita pela tela. S.parametros fica no estado só para backups antigos continuarem abrindo.
@@ -7852,7 +7843,7 @@ function trocarPais(d, p) {
 // método escolhido no passo Investimento em TI: o formulário do método abre, com o foco no método marcado
 function abrirComMetodo(v) {
   const d = UI.atual.dados; if (!valeEm(v, paisDe(d))) return;
-  d.modo = v; UI.formDireta = null; UI.formMinha = null; renderAqui();
+  d.modo = v; renderAqui();
   window.scrollTo(0, 0);
   const o = $('#form input[data-modo]:checked'); if (o) o.focus({ preventScroll: true });
 }
@@ -9244,7 +9235,7 @@ acoes({
   'escolher-pais': b => { if (UI.atual && (UI.paisPendente || $('#dlg').open)) escolherPaisAnalise(b.dataset.p); },
   'outro-pais': () => janelaPais(),
   // escolher o método de novo: o passo Investimento em TI volta aos cartões dos métodos
-  'voltar-metodo': () => trocarSuave(() => { UI.atual.dados.modo = ''; UI.formDireta = null; UI.formMinha = null; history.replaceState(null, '', hashEtapa(UI.atual, 'ti')); UI.rota = lerRota(); render(true); }),
+  'voltar-metodo': () => trocarSuave(() => { UI.atual.dados.modo = ''; history.replaceState(null, '', hashEtapa(UI.atual, 'ti')); UI.rota = lerRota(); render(true); }),
   'pers-editar': () => navegar('#/personalizado'),
   'escolher-modo': b => trocarSuave(() => abrirComMetodo(b.dataset.v)),
   'modelo': b => abrirEmpresaModelo(b.dataset.p || UI.filtroPais || 'BR'),
@@ -9841,7 +9832,7 @@ async function apagarDados() {
   if (resp === 'backup') return exportarBackup();
   if (resp !== 'apagar') return;
   Object.assign(S, novoEstado());
-  UI.atual = null; UI.sujo = false; UI.par = null; UI.parErros = {}; UI.sel.clear(); UI.baseNova = null; UI.formMinha = null; UI.formDireta = null;
+  UI.atual = null; UI.sujo = false; UI.par = null; UI.parErros = {}; UI.sel.clear(); UI.baseNova = null;
   try { localStorage.removeItem(CHAVE); localStorage.removeItem(CHAVE + '.ilegivel'); } catch (e) { /* sem armazenamento: só a sessão é limpa */ }
   leituraFalhou = false; salvar(false);
   if (location.hash !== '#/empresas') location.hash = '#/empresas'; else render(true);
@@ -10236,7 +10227,6 @@ async function lerBaseNova(f) {
     const tab = await lerTabela(new Uint8Array(await f.arrayBuffer()), f.name);
     if (!tab.linhas.length) throw new Error('A tabela não tem linhas de dados.');
     UI.baseNova = Object.assign({ nome: f.name, tab, mapa: mapaParaTabela(tab), segAberto: false }, estatisticasColunas(tab));
-    UI.formMinha = null;
     recalcularBaseNova();
     // vindo dos cartões dos métodos, a importação volta para a análise no fim
     if (UI.rota.tela !== 'metodos') { UI.persVolta = UI.rota.tela === 'analise' ? location.hash : null; navegar('#/metodos/pers-dados'); } else render(true);
@@ -10258,120 +10248,6 @@ async function usarBaseNova() {
 }
 const ultAno = o => { const a = Object.keys(o || {}).map(Number).filter(x => x > 1900 && o[x] > 0); return a.length ? Math.max(...a) : null; };
 const valorAno = (o, a) => a ? fmtRS(o[a]) + ' <small class="text-secondary">' + a + '</small>' : '—';
-function tabelaMinhas(cm) {
-  const L = S.calibracao.minhas, lt = {}, lim = UI.minhaTodas ? L.length : 100, corte = cm.ti && cm.ti.corte;
-  for (const l of cm.linhasTI || []) lt[l.emp.id] = l;
-  let h = `<h3>Empresas cadastradas (${nf(L.length, 0)})</h3><div class="table-wrap scroll"><table class="table compact tab-minhas"><thead><tr><th>Empresa</th><th>Setor</th><th>Cidade</th><th class="n numeric">Receita líquida</th><th class="n numeric">Funcionários</th><th class="n numeric">Equipe de TI</th><th class="n numeric">Gasto de TI real</th><th class="n numeric">% da receita</th><th>Origem</th><th><span class="sr sr-only">Ações</span></th></tr></thead><tbody>`;
-  for (const x of L.slice().reverse().slice(0, lim)) {
-    const l = lt[x.id], fora = l && !corte && l.foraFaixa;
-    const div = !l ? '—' : l.semReceita ? '<small class="text-secondary">sem receita do ano</small>' : fmtPct(l.r, 2) + (fora ? `<label class="checkbox conf"><input type="checkbox" data-minha-conf="${x.id}"${x.confirmado ? ' checked' : ''}> Valor certo</label>` : l.suspeita ? ' <small class="text-secondary">fora do padrão</small>' : '');
-    h += `<tr><td>${esc(x.nome || '(sem nome)')}</td><td>${esc(nomeFiltro(x.setor))}</td><td>${esc(lugarTxt({ municipio: x.cidade, uf: x.uf }) || '—')}</td><td class="n numeric">${valorAno(x.receita, ultAno(x.receita))}</td><td class="n numeric">${x.func ? nf(x.func, 0) : '—'}</td><td class="n numeric">${x.funcTI ? nf(x.funcTI, 0) : '—'}</td>
-    <td class="n numeric">${valorAno(x.gastoTI, ultAno(x.gastoTI))}</td><td class="n numeric">${div}</td><td>${x.origem === 'manual' ? 'digitada' : esc(x.arquivo || 'planilha')}</td>
-    <td class="acoes-cel">${x.origem === 'manual' ? btnIco('editar', 'Editar', `data-minha-edit="${x.id}"`, 'xs') : ''}${btnIco('lixo', 'Remover', `data-minha-del="${x.id}"`, 'peq')}</td></tr>`;
-  }
-  h += '</tbody></table></div>';
-  const arqs = {}; for (const x of L) if (x.origem !== 'manual') arqs[x.arquivo || 'planilha'] = (arqs[x.arquivo || 'planilha'] || 0) + 1;
-  const pe = [];
-  if (L.length > lim) pe.push(`Mostrando as ${nf(lim, 0)} mais recentes de ${nf(L.length, 0)}. <button type="button" class="link-btn link" data-acao="minha-todas">Mostrar todas</button>`);
-  if (corte === 0 && Object.values(lt).some(l => l.foraFaixa)) pe.push('Percentual abaixo de 1/5 ou acima de 5 vezes a mediana das outras empresas costuma ser erro de digitação: a empresa só entra no percentual depois de marcado como “Valor certo”.');
-  h += pe.length ? `<p class="text-secondary">${pe.join(' ')}</p>` : '';
-  h += `<div class="cal-arqs">${Object.entries(arqs).map(([a, n]) => `<span>${esc(a)}: ${nf(n, 0)} ${n === 1 ? 'empresa' : 'empresas'} <button type="button" class="link-btn link" data-minha-arq="${esc(a)}">remover</button></span>`).join('')}<button type="button" class="link-btn link link danger" data-acao="minha-limpar">Remover todas as empresas da lista</button></div>`;
-  return h;
-}
-function tabelaSalvas(cm) {
-  const ids = new Set(S.empresas.map(e => e.id)), ls = (cm.linhasTI || []).filter(l => ids.has(l.emp.id)), corte = cm.ti && cm.ti.corte;
-  let h = `<h3>Análises salvas com gasto real (${ls.length})</h3><p class="text-secondary">Entram no percentual do gasto de TI. Desmarque “Usar” para tirar uma análise sem excluí-la.</p>
-  <div class="table-wrap"><table class="table compact"><thead><tr><th>Usar</th><th>Empresa</th><th>Setor</th><th class="n numeric">Ano do real</th><th class="n numeric">Real</th><th class="n numeric">Receita no ano</th><th class="n numeric">% da receita</th><th>Dentro da faixa</th><th>Observação</th></tr></thead><tbody>`;
-  const chkUsar = l => `<input type="checkbox" data-usar="${l.emp.id}" ${l.excluida ? '' : 'checked'} aria-label="Usar ${esc(l.emp.dados.nome)} no Personalizado">`;
-  for (const l of ls) {
-    if (l.semReceita) { h += `<tr class="${l.excluida ? 'fora' : ''}"><td>${chkUsar(l)}</td><td>${esc(l.emp.dados.nome)}</td><td colspan="7" class="text-secondary">Sem receita informada do ano do gasto: não entra no percentual.</td></tr>`; continue; }
-    const susp = !corte && l.foraFaixa;
-    const obs = l.excluida ? 'Fora da calibração (desmarcada)'
-      : susp ? `<label class="checkbox"><input type="checkbox" data-confirma="${l.emp.id}" ${l.emp.calibConfirmado ? 'checked' : ''}> Possível erro de digitação; confirmar valor</label>` : l.suspeita ? 'Muito fora do padrão: fica de fora' : '';
-    h += `<tr class="${l.excluida ? 'fora' : ''}"><td>${chkUsar(l)}</td><td>${esc(l.emp.dados.nome)}</td><td>${esc(nomeLinha(l.linhaId))}</td><td class="n numeric">${l.ano}</td><td class="n numeric">${fmtRS(l.R)}</td><td class="n numeric">${fmtRS(l.rec)}</td><td class="n numeric">${fmtPct(l.r, 2)}</td>
-    <td>${l.excluida || l.suspeita ? '—' : (l.dentroPct ? 'sim' : 'não')}</td><td>${obs}</td></tr>`;
-  }
-  return h + '</tbody></table></div>';
-}
-// formulário de uma empresa digitada
-function formMinha() {
-  const f = UI.formMinha, v = f.v, err = f.erros || {};
-  const campo = (id, rot, html, dica) => `<div class="campo field"><label for="fm-${id}">${rot}</label>${html}${dica ? `<span class="dica">${dica}</span>` : ''}<div class="valid" id="fm-err-${id}">${esc(err[id] || '')}</div></div>`;
-  const num = (id, ph) => `<input class="input" id="fm-${id}" data-fm="${id}" inputmode="decimal" autocomplete="off" value="${esc(v[id] ?? '')}"${ph ? ` placeholder="${ph}"` : ''}>`;
-  return `<div class="cal-form" role="group" aria-labelledby="fm-tit"><h3 id="fm-tit">${f.id ? 'Editar empresa' : 'Adicionar empresa'}</h3><div class="cal-form-grade">
-    ${campo('nome', 'Empresa', `<input class="input" id="fm-nome" data-fm="nome" autocomplete="off" value="${esc(v.nome || '')}">`, 'Opcional. Com o nome, a mesma empresa numa planilha atualiza esta linha.')}
-    ${campo('setor', 'Setor', `<select class="select" id="fm-setor" data-fm="setor"><option value="">Setor não escolhido</option>${opsSetor(v.setor, false)}</select>`)}
-    ${campo('uf', 'Estado', `<select class="select" id="fm-uf" data-fm="uf">${opcoesUfs(v.uf, '<option value="">Sem informação</option>')}</select>`)}
-    ${campo('cidade', 'Cidade', `<input class="input" id="fm-cidade" data-fm="cidade" list="dl-fm-cidade" autocomplete="off" value="${esc(v.cidade || '')}"><datalist id="dl-fm-cidade">${opcoesMunicipios(v.uf)}</datalist>`, 'Opcional. Vem da lista do estado.')}
-    ${campo('ano', 'Ano dos valores', `<input class="input" id="fm-ano" data-fm="ano" inputmode="numeric" autocomplete="off" value="${esc(v.ano ?? '')}">`)}
-    ${campo('receita', 'Receita líquida (R$)', num('receita', 'ex.: 250.000.000 ou 250 mi'))}
-    ${campo('func', 'Funcionários', num('func'))}
-    ${campo('functi', 'Equipe de TI (pessoas)', num('functi'), 'Opcional.')}
-    ${campo('gasto', 'Gasto de TI real no ano (R$)', num('gasto', 'ex.: 3,5 mi'), 'Só valor real, publicado ou declarado pela empresa.')}
-  </div><div class="acoes"><button class="btn primary" data-acao="minha-salvar">${ico('check')}${f.id ? 'Salvar alterações' : 'Adicionar à lista'}</button><button class="btn" data-acao="minha-cancelar">Cancelar</button></div></div>`;
-}
-function abrirFormMinha(x) {
-  const aR = x ? ultAno(x.receita) : null, aG = x ? ultAno(x.gastoTI) : null, a = aG || aR, fmt = v => v ? fmtIn(v) : '';
-  UI.formMinha = x ? { id: x.id, v: { nome: x.nome, setor: x.setor, uf: x.uf || '', cidade: x.cidade || '', ano: String(a || ANO - 1), receita: fmt(x.receita[a]), func: fmt(x.func), functi: fmt(x.funcTI), gasto: fmt(x.gastoTI[a]) } }
-    : { id: null, v: { nome: '', setor: '', uf: '', cidade: '', ano: String(ANO - 1), receita: '', func: '', functi: '', gasto: '' } };
-  render();
-  const s = $('.cal-form'); if (s) { s.scrollIntoView({ block: 'center', behavior: reduzMov() ? 'auto' : 'smooth' }); const p = $('#fm-nome'); if (p) p.focus({ preventScroll: true }); }
-}
-function salvarMinha() {
-  const f = UI.formMinha; if (!f) return;
-  document.querySelectorAll('[data-fm]').forEach(el => { f.v[el.dataset.fm] = el.value; });
-  const v = f.v, e = {}, ano = +v.ano, rec = valorDigitado(v.receita), fu = valorDigitado(v.func), fti = valorDigitado(v.functi), gt = valorDigitado(v.gasto);
-  if (!v.setor) e.setor = 'Falta o setor.';
-  const cid = String(v.cidade || '').trim(), cidOf = cid && v.uf ? municipioOficial(v.uf, cid) : null;
-  if (cid && !v.uf) e.cidade = 'Falta o estado da cidade.';
-  else if (cid && !cidOf) e.cidade = `Não está na lista de municípios de ${v.uf}: só valem nomes da lista.`;
-  if (!(Number.isInteger(ano) && ano >= 1990 && ano <= ANO)) e.ano = `O ano precisa estar entre 1990 e ${ANO}.`;
-  if (!(rec > 0)) e.receita = v.receita.trim() ? 'Valor inválido.' : 'Falta a receita líquida do ano.';
-  if (v.func.trim() && !(fu > 0)) e.func = 'Valor inválido.';
-  if (v.functi.trim() && !(fti > 0)) e.functi = 'Valor inválido.';
-  if (v.gasto.trim() && !(gt > 0)) e.gasto = 'Valor inválido.';
-  if (!e.receita && !v.func.trim() && !v.gasto.trim()) e.func = 'Faltam os funcionários ou o gasto de TI real: sem um deles a empresa não muda a calibração.';
-  if (rec > 0 && gt > 0 && gt > rec) e.gasto = 'O gasto de TI está maior que a receita.';
-  f.erros = e;
-  if (Object.keys(e).length) {
-    for (const id of ['nome', 'setor', 'uf', 'cidade', 'ano', 'receita', 'func', 'functi', 'gasto']) { const el = $('#fm-err-' + id); if (el) el.textContent = e[id] || ''; }
-    const p = Object.keys(e)[0], el = $('#fm-' + p); if (el) el.focus();
-    return;
-  }
-  const antigo = f.id ? S.calibracao.minhas.find(x => x.id === f.id) : null;
-  const x = { id: f.id || uid(), nome: v.nome.trim(), cnpj: '', setor: v.setor, uf: v.uf || null, cidade: cidOf || '', natureza: 'privada', receita: { [ano]: rec }, gastoTI: gt > 0 ? { [ano]: gt } : {}, receitaTI: {},
-    func: fu > 0 ? Math.round(fu) : null, funcTI: fti > 0 ? Math.round(fti) : null, naoDivulga: false, checaRedondo: false, ignorarND: false, origem: 'manual', criadoEm: antigo ? antigo.criadoEm : new Date().toISOString() };
-  if (antigo) S.calibracao.minhas[S.calibracao.minhas.indexOf(antigo)] = x;
-  else { if (S.calibracao.minhas.length >= MAX_MINHAS) { toast(`A lista já tem ${nf(MAX_MINHAS, 0)} empresas, o máximo.`, 'warn'); return; } S.calibracao.minhas.push(x); }
-  UI.formMinha = null; salvar(); render(); irParaMinha();
-  toast(antigo ? 'Empresa alterada na minha calibração.' : 'Empresa adicionada na minha calibração.');
-}
-async function removerMinha(id) {
-  const x = S.calibracao.minhas.find(y => y.id === id); if (!x) return;
-  S.calibracao.minhas = S.calibracao.minhas.filter(y => y !== x);
-  if (UI.formMinha && UI.formMinha.id === id) UI.formMinha = null;
-  const y = window.scrollY; salvar(); render(); window.scrollTo(0, y);
-  toast(`${x.nome || 'Empresa'} removida da minha calibração.`);
-}
-async function removerVariasMinha(arq) {
-  const L = S.calibracao.minhas, fica = arq == null ? [] : L.filter(x => (x.origem === 'manual' ? null : x.arquivo || 'planilha') !== arq), n = L.length - fica.length;
-  const ok = await perguntar(`<h2>Remover ${nf(n, 0)} ${n === 1 ? 'empresa' : 'empresas'}?</h2><p>${arq == null ? 'A lista da minha calibração fica vazia.' : `Saem as empresas importadas de “${esc(arq)}”.`} As análises salvas com gasto real continuam e não são afetadas. A lista baixada antes guarda uma cópia.</p>`, [['Cancelar', false], ['Remover', true, 'danger']]);
-  if (!ok) return;
-  S.calibracao.minhas = fica; UI.formMinha = null; salvar(); render(); irParaMinha();
-  toast(`${nf(n, 0)} ${n === 1 ? 'empresa removida' : 'empresas removidas'}.`);
-}
-function exportarMinhas(modelo) {
-  const c = v => '"' + String(v ?? '').replace(/"/g, '""') + '"', n = v => v == null || v === '' ? '' : String(Math.round(v * 100) / 100).replace('.', ',');
-  if (modelo) return baixar('modelo-minha-calibracao.csv', '﻿' + ['Empresa', 'CNPJ', 'Setor', 'Estado', 'Cidade', 'Ano', 'Receita líquida (R$)', 'Funcionários', 'Funcionários de TI', 'Gasto de TI real (R$)'].map(c).join(';') + '\r\n', 'text/csv');
-  const L = S.calibracao.minhas, aR = new Set(), aG = new Set();
-  // receita informada junto com o gasto de TI entra como receita do ano, se a receita do ano faltar
-  const rec = x => Object.assign({}, x.receitaTI || {}, x.receita || {});
-  for (const x of L) { Object.keys(rec(x)).forEach(a => +a > 1900 && aR.add(+a)); Object.keys(x.gastoTI || {}).forEach(a => +a > 1900 && aG.add(+a)); }
-  const anosR = [...aR].sort(), anosG = [...aG].sort();
-  const linhas = [['Empresa', 'CNPJ', 'Setor', 'Estado', 'Cidade', 'Funcionários', 'Funcionários de TI', ...anosR.map(a => `Receita líquida ${a} (R$)`), ...anosG.map(a => `Gasto de TI real ${a} (R$)`), 'Origem'].map(c).join(';')];
-  for (const x of L) { const r = rec(x); linhas.push([c(x.nome), c(x.cnpj), c(nomeFiltro(x.setor)), c(x.uf), c(x.cidade), n(x.func), n(x.funcTI), ...anosR.map(a => n(r[a])), ...anosG.map(a => n(x.gastoTI[a])), c(x.origem === 'manual' ? 'digitada' : x.arquivo || 'planilha')].join(';')); }
-  baixar('minha-calibracao-' + new Date().toISOString().slice(0, 10) + '.csv', '﻿' + linhas.join('\r\n'), 'text/csv');
-}
 /* ---------- mapa de colunas de uma planilha: usado no Personalizado e nas listas ---------- */
 function htmlMapaColunas(B, comOpcoes) {
   const t = B.tab, m = B.mapa;
@@ -11212,42 +11088,6 @@ function secaoPers() {
     : `<div class="alerta pers-bloqueio alert warn">${ico('alerta')}<p>${L ? `A lista em uso é ${esc(CONFIG.paises[L.pais].doPais || 'de ' + CONFIG.paises[L.pais].nome)}; o Personalizado ${esc(PAIS.noPais || 'neste país')} pede uma lista ${esc(PAIS.doPais || 'deste país')}.` : 'O Personalizado usa os percentuais de uma lista de empresas. Sem lista enviada, o resto da análise não abre.'}</p></div>`;
   return `<section class="secao-form card pers-sec pers-inline" id="sec-pers" aria-labelledby="sec-pers-t"><div class="sf-cab"><h2 id="sec-pers-t">${ico('calib')}Lista do Personalizado</h2></div><p class="sf-desc">Percentual de TI medido numa lista de empresas, por segmento e estado.</p>${est}<div class="pers-mais acoes"><a class="btn${ok ? '' : ' primary'}" href="#/personalizado">${ico(ok ? 'tabela' : 'subir')}${ok ? 'Ver lista' : L ? 'Substituir lista' : 'Enviar lista'}</a></div></section>`;
 }
-function formDireta(fixo = false) {
-  const f = UI.formDireta, err = f.erros || {};
-  const sel = (i, parte, ops, v) => `<select class="select" data-dirl="${i}" data-parte="${parte}" aria-label="${parte === 'l' ? 'Setor' : 'Estado'}">${ops.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
-  const opsL = [['', 'Todos os setores'], ...setoresDiretos().map(l => [l, nomeLinha(l)])];
-  return `<div class="cal-form" role="group" aria-labelledby="dir-tit"><h3 id="dir-tit">Percentual da receita gasto com TI</h3><p class="text-secondary">Por setor e estado. A linha mais específica vale primeiro; “Todos” cobre o que não tiver linha própria.</p>
-    <div class="dir-linhas"><div class="dir-linha dir-cab" aria-hidden="true"><span>Setor</span><span>Estado</span><span>Percentual</span><span></span></div>
-    ${f.linhas.map((x, i) => `<div class="dir-linha">${sel(i, 'l', opsL, x.l)}<select class="select" data-dirl="${i}" data-parte="uf" aria-label="Estado">${opcoesUfs(x.uf, '<option value="">Todos os estados</option>')}</select><div class="entrada input-group com-suf"><input class="input" data-dirl="${i}" data-parte="p" inputmode="decimal" autocomplete="off" aria-label="Percentual" placeholder="1,5" value="${esc(x.p)}"><span class="suf input-addon">%</span></div>${f.linhas.length > 1 ? btnIco('lixo', 'Remover esta linha', `data-acao="dir-del" data-i="${i}"`, 'peq') : '<span></span>'}${err[i] ? `<div class="valid">${esc(err[i])}</div>` : ''}</div>`).join('')}</div>
-    <button type="button" class="link-btn link dir-add" data-acao="dir-add">${ico('mais')}Adicionar linha</button>
-    <div class="acoes dir-acoes"><button type="button" class="btn primary" data-acao="dir-salvar">${ico('check')}${fixo ? 'Salvar percentuais' : 'Usar estes percentuais'}</button>${S.calibracao.direta ? `<button type="button" class="btn" data-acao="dir-desligar">${ico('lixo')}Remover percentuais</button>` : ''}${fixo ? '' : '<button type="button" class="btn" data-acao="dir-cancelar">Cancelar</button>'}</div></div>`;
-}
-// o formulário guarda o que está na tela antes de acrescentar, tirar ou salvar linhas
-function lerFormDireta() {
-  const f = UI.formDireta; if (!f) return null;
-  document.querySelectorAll('[data-dirl]').forEach(el => { const x = f.linhas[+el.dataset.dirl]; if (x) x[el.dataset.parte] = el.value; });
-  return f;
-}
-const novoFormDireta = () => { const L = linhasDireta(S.calibracao.direta).map(x => ({ l: x.l, uf: x.uf, p: nf(x.p * 100, 2) })); return { linhas: L.length ? L : [{ l: '', uf: '', p: '' }], erros: {} }; };
-function abrirFormDireta() {
-  UI.formDireta = novoFormDireta(); UI.formMinha = null; renderAqui();
-  const i = $('[data-dirl="0"][data-parte="p"]'); if (i) i.focus();
-}
-function salvarDireta() {
-  const f = lerFormDireta(); if (!f) return;
-  const e = {}, D = { ativa: true, pg: null, ps: {}, pu: {}, s: 0.5 }, vistos = new Set();
-  f.linhas.forEach((x, i) => {
-    const p = parseBR(String(x.p ?? '').trim()), k = x.l + '|' + x.uf;
-    if (!(p > 0 && p <= 100)) return void (e[i] = 'O percentual precisa estar entre 0 e 100.');
-    if (vistos.has(k)) return void (e[i] = 'Setor e estado repetidos.');
-    vistos.add(k);
-    if (!x.l && !x.uf) D.pg = p / 100; else if (!x.uf) D.ps[x.l] = p / 100; else D.pu[k] = p / 100;
-  });
-  if (Object.keys(e).length) { f.erros = e; renderAqui(); return; }
-  S.calibracao.direta = D;
-  UI.formDireta = null; salvar(); toast('Percentuais salvos');
-  renderAqui();
-}
 /* ---------- tabelas de uma calibração: percentual de TI, receita por funcionário e lugares ---------- */
 function liLocal(A, minG) {
   if (!A) return '';
@@ -11585,55 +11425,17 @@ TELAS.metodos = {
   input(e) {
     const t = e.target;
     if (t.hasAttribute('data-met-busca')) { UI.metQ = t.value; metFiltrar(); return; }
-    if (UI.formMinha && t.dataset.fm) { UI.formMinha.v[t.dataset.fm] = t.value; if (t.dataset.fm === 'uf') { const dl = $('#dl-fm-cidade'); if (dl) dl.innerHTML = opcoesMunicipios(t.value); } }
   },
   change(e) {
     const t = e.target;
     if (UI.baseNova && (t.dataset.mapa || t.dataset.mapaAno || t.dataset.mapaUnid || t.dataset.mapaOp || t.dataset.mapaSetor != null)) { mudarMapaDe(UI.baseNova, t); recalcularBaseNova(); return manterFoco(t); }
-    if (t.dataset.minhaConf) {
-      const x = S.calibracao.minhas.find(y => y.id === t.dataset.minhaConf); if (!x) return;
-      x.confirmado = t.checked; salvar(); renderAqui();
-      return toast(t.checked ? 'Valor confirmado: a empresa entra no percentual' : 'Confirmação retirada');
-    }
-    if (t.dataset.confirma || t.dataset.usar) {
-      const id = t.dataset.confirma || t.dataset.usar, emp = S.empresas.find(x => x.id === id);
-      if (t.dataset.confirma) emp.calibConfirmado = t.checked; else emp.foraCalibracao = !t.checked;
-      if (UI.atual && UI.atual.id === id) { UI.atual.calibConfirmado = emp.calibConfirmado; UI.atual.foraCalibracao = emp.foraCalibracao; }
-      salvar(); renderAqui();
-      toast(t.dataset.usar ? (t.checked ? 'Empresa incluída no Personalizado' : 'Empresa tirada do Personalizado') : (t.checked ? 'Valor confirmado' : 'Confirmação retirada'));
-    }
   },
-  click(e) {
-    const b = e.target.closest('[data-minha-edit],[data-minha-del],[data-minha-arq]'); if (!b) return;
-    if (b.dataset.minhaEdit) return abrirFormMinha(S.calibracao.minhas.find(x => x.id === b.dataset.minhaEdit));
-    if (b.dataset.minhaDel) return removerMinha(b.dataset.minhaDel);
-    if (b.dataset.minhaArq != null) return removerVariasMinha(b.dataset.minhaArq);
-  },
-  keydown(e) {
-    if (e.key !== 'Enter' || !e.target.matches) return;
-    if (e.target.matches('input[data-fm]')) { e.preventDefault(); salvarMinha(); }
-    if (e.target.matches('input[data-dirl]')) { e.preventDefault(); salvarDireta(); }
-  }
 };
 TELAS.testes = { titulo: 'Testes de aceitação', render: () => telaTestes() };
 acoes({
   'rodar-testes': () => renderAqui(),
-  'minha-importar': () => $('#arq-base').click(),
   'usar-base': () => usarBaseNova(),
   'cancelar-base': () => { UI.baseNova = null; if (UI.persVolta) { const h = UI.persVolta; UI.persVolta = null; return navegar(h); } render(true); irParaMinha(); },
-  'minha-nova': () => { UI.formDireta = null; abrirFormMinha(null); },
-  'minha-salvar': () => salvarMinha(),
-  'minha-cancelar': () => { UI.formMinha = null; renderAqui(); },
-  'minha-baixar': () => exportarMinhas(false),
-  'minha-modelo': () => exportarMinhas(true),
-  'minha-todas': () => { UI.minhaTodas = true; renderAqui(); },
-  'minha-limpar': () => removerVariasMinha(null),
-  'dir-abrir': () => abrirFormDireta(),
-  'dir-salvar': () => salvarDireta(),
-  'dir-add': () => { const f = lerFormDireta(); if (!f) return; f.linhas.push({ l: '', uf: '', p: '' }); renderAqui(); const i = $(`[data-dirl="${f.linhas.length - 1}"][data-parte="l"]`); if (i) i.focus(); },
-  'dir-del': b => { const f = lerFormDireta(); if (!f) return; f.linhas.splice(+b.dataset.i, 1); f.erros = {}; renderAqui(); },
-  'dir-cancelar': () => { UI.formDireta = null; renderAqui(); },
-  'dir-desligar': () => { S.calibracao.direta = null; UI.formDireta = null; salvar(); renderAqui(); toast('Percentuais removidos'); }
 });
 </script>
 <script id="ui-glossario">
@@ -12451,11 +12253,6 @@ $('#app').addEventListener('change', e => { const t = TELAS[UI.rota.tela]; if (t
 document.addEventListener('keydown', e => {
   // as siglas do texto são botões em forma de texto: Enter e espaço abrem a definição
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('gl-link')) { e.preventDefault(); return e.target.click(); }
-  // dados do Personalizado abertos embaixo dos cartões dos métodos (fora da tela Métodos, que tem o seu keydown)
-  if (e.key === 'Enter' && e.target.closest && e.target.closest('.pers-inline')) {
-    if (e.target.matches('input[data-fm]')) { e.preventDefault(); return salvarMinha(); }
-    if (e.target.matches('input[data-dirl]')) { e.preventDefault(); return salvarDireta(); }
-  }
   if (e.key === 'Escape') {
     Grin.hideTip();
     if (popAtual) { e.preventDefault(); return fecharPop(true); }
