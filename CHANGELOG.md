@@ -2,6 +2,19 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.45.0] - 2026-12-13
+
+### Alterado
+- **Sem barra de passos.** Receita e Investimento em TI são ferramentas separadas: saem os passos 1, 2 e 3 embaixo do título e a linha de dados da empresa (situação, segmento, local, CNPJ, data de gravação, campos que faltam). O país fica ao lado do título.
+- **Busca pelo documento sem textos longos.** Sai o aviso prévio da etapa Empresa. Cada campo preenchido mostra a base de onde veio no selo (via Receita Federal, via CVM, via SII, via RUES, via Supersociedades). A mensagem abaixo do documento aparece só quando a busca falha.
+- **Receita oficial sem aviso de faixa.** A receita da CVM, do Banco Central, da ANS ou da SUSEP não recebe mais o aviso de fora da faixa estimada pelos funcionários.
+- Aba do navegador só com o nome, Vezen, como Laika, Webb e Canis.
+
+- **Limpar cache apaga tudo** o que o Vezen guardou neste navegador, inclusive empresas, listas e a lista do Personalizado, com confirmação quando há dados salvos. Grin 3.24, a mesma versão do Laika.
+
+### Adicionado
+- Funcionários entram na conta como digitados; com a receita mais de 10 vezes acima ou abaixo da estimada por eles, o campo mostra uma advertência.
+
 ## [4.44.0] - 2026-12-10
 
 ### Adicionado

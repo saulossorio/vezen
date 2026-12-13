@@ -150,8 +150,8 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Colômbia: nome, segmento, departamento e receita consolidada entram sozinhos', r === 'EMPRESA TESTE S.A.S.|leve|CO-NSA|3000000|2025|1|nome,setor,uf|supersoc', r);
     const selosEmp = await p.$$eval('#sec-ident .selo.cnpj', xs => xs.map(x => x.textContent).join()); await p.abrir('.campo-rec .selo');
     const selos = selosEmp + ',' + await p.$$eval('.campo-rec .selo.cnpj', xs => xs.map(x => x.textContent).join());
-    check('Colômbia: selos via NIT na empresa e via Supersociedades na receita', selos === 'via NIT,via NIT,via NIT,via Supersociedades', selos);
-    check('Colômbia: a mensagem diz de onde veio cada campo', /Preenchido pelo RUES e pela Supersociedades: nome, departamento e segmento/.test(await p.textContent('#v-cnpj')));
+    check('Colômbia: selos com a base de cada campo (RUES; departamento e receita da Supersociedades)', selos === 'via RUES,via RUES,via Supersociedades,via Supersociedades', selos);
+    check('Colômbia: sem mensagem quando a busca dá certo (a base fica no selo de cada campo)', (await p.textContent('#v-cnpj')).trim() === '');
     await p.selectOption('#f-setor', 'administrativo/'); await p.waitForTimeout(200);
     check('Colômbia: mudar o segmento à mão tira o selo', !(await p.evaluate(() => UI.atual.dados.viaCNPJ.setor)));
     check('Colômbia: sem erros de JavaScript', !erros.length, erros.join(' | '));
@@ -175,8 +175,8 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     let [verde, r, msg] = await buscar('97.004.000-5');
     check('Chile: RUT conferido acende a busca', verde);
     check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||financas|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
-    check('Chile: a mensagem diz a fonte e a faixa de vendas', /Preenchido pela nómina de empresas do SII/.test(msg) && /mais de 1 milhão de UF/.test(msg), msg);
-    check('Chile: selos via RUT', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via RUT').length)) >= 4);
+    check('Chile: a mensagem traz só a faixa de vendas, que nenhum campo guarda', !/Preenchido/.test(msg) && /mais de 1 milhão de UF/.test(msg), msg);
+    check('Chile: selos via SII', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via SII').length)) >= 4);
     [verde, r] = await buscar('61.704.000-K');
     check('Chile: Codelco é estatal de mineração', r.startsWith('CORP NACIONAL DEL COBRE DE CHILE|publico|estatal|oleo|CL-RM|16898'), r);
     [verde, r, msg] = await buscar('11.111.111-1');

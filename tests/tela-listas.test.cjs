@@ -195,6 +195,18 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   await p.setViewportSize({ width: 1280, height: 800 }); await ir('#/empresas');
   check('barra lateral sem Apagar dados nem aviso de backup', await p.locator('#lat-pe [data-acao=apagar-dados]').count() === 0 && !/Sem backup exportado/.test(await txt(p, '#lateral')));
 
+  // 8. Limpar cache (Grin 3.24) apaga tudo o que o Vezen guarda, com confirmação quando há empresas ou listas salvas
+  const nSalvo = await p.evaluate(() => [S.empresas.length, S.listas.length]);
+  await p.evaluate(() => { localStorage.setItem('outra-ferramenta', 'x'); localStorage.setItem('vezen.pais', 'MX'); });
+  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-clear-cache]'); await p.waitForTimeout(400);
+  const dlgTxt = await txt(p, '#grin-clear-cache .dialog-body');
+  check('Limpar cache com dados salvos pede confirmação, com o que sai', nSalvo[0] + nSalvo[1] > 0 && await p.locator('#grin-clear-cache[open]').count() === 1 && /empresa|lista/.test(dlgTxt), dlgTxt);
+  await p.click('#grin-clear-cache .dialog-footer [data-close]'); await p.waitForTimeout(400);
+  check('Cancelar não apaga nada', (await p.evaluate(() => JSON.parse(localStorage.getItem('estimador-ti.v1')).empresas.length)) === nSalvo[0]);
+  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-clear-cache]'); await p.waitForTimeout(400);
+  await p.click('#grin-clear-cache [data-grin-erase]'); await p.waitForLoadState('load'); await p.waitForTimeout(1200);
+  check('Apagar tudo: sem empresas, sem listas e sem as chaves do Vezen; a de outra ferramenta fica', await p.evaluate(() => S.empresas.length === 0 && S.listas.length === 0 && localStorage.getItem('vezen.pais') === null && localStorage.getItem('outra-ferramenta') === 'x'));
+
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));
   console.log('FALHAS (' + falhas.length + '):\n  ' + falhas.join('\n  '));
   console.log('Erros JS:', erros.length ? erros : 'nenhum');

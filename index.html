@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Vezen</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'><path d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/></svg>">
-<!-- Grin 3.23, copiado de https://github.com/saulossorio/grin/releases/tag/v3.23 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<meta name="grin-storage" content="estimador-ti.v1 estimador-ti.v1.* vezen.*">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M9.4 9.4H18.6L14 1.43Z M9.4 18.6H18.6L14 26.57Z M9.4 9.4V18.6L1.43 14Z M18.6 9.4V18.6L26.57 14Z' fill='%238dc63f'/%3E%3C/svg%3E">
+<!-- Grin 3.24, copiado de https://github.com/saulossorio/grin/releases/tag/v3.24 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -103,7 +104,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.23 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.24 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -2176,11 +2177,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.23 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.24 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.23';
+Grin.version = '3.24';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2859,19 +2860,71 @@ Object.assign(Grin, { toast });
 
 // ---------- scripts/cache.js ----------
 {
-// Grin: Limpar cache. O GitHub Pages deixa o navegador guardar a página por alguns minutos, e o Safari às vezes segura mais.
-// clearCache() apaga o que a página pode apagar (Cache Storage e service workers) e recarrega com um endereço novo (?r=...),
-// que o navegador não tem guardado. Não toca nos dados salvos da ferramenta (localStorage e IndexedDB).
-// Antes de recarregar, avisa a ferramenta com o evento 'grin:clear-cache' no document: quem tem dados de exemplo
-// apaga ali o que foi feito com eles, e o exemplo volta como era. Os dados próprios da pessoa ficam.
+// Grin: Limpar cache. Apaga tudo o que a ferramenta guardou neste navegador e recarrega com um endereço novo (?r=...),
+// que o navegador não tem guardado: a cópia da página (Cache Storage e service workers) e os dados da ferramenta,
+// inclusive os salvos.
+// Várias ferramentas podem dividir o mesmo endereço de origem (por exemplo, um usuário do GitHub Pages), e com ele o
+// mesmo localStorage. Por isso a ferramenta declara o que é dela, e só isso sai:
+//   <meta name="grin-storage" content="chave-exata prefixo.* idb:nome-do-banco">
+// Chave exata, prefixo terminado em * (localStorage e sessionStorage) ou banco IndexedDB com idb:. As preferências do
+// Grin (tema, contraste, densidade, fonte, barra lateral) valem para todas as ferramentas da origem e ficam.
+// Antes de apagar, o evento 'grin:clear-cache-check' pede à ferramenta o que há de salvo: ela acrescenta textos em
+// e.detail.saved (por exemplo, '3 empresas'). Com algum texto, um diálogo pede confirmação. Depois, o evento
+// 'grin:clear-cache' avisa a ferramenta, que pode apagar o que a declaração não cobre.
 // Markup: um .menu-item com [data-clear-cache] dentro do .help-menu. Depois de recarregar, o ?r= sai do endereço e um toast confirma.
 const { toast } = Grin;
+const { closeDialog } = Grin;
+const { paintIcons } = Grin;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const joinPt = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]);
+
+// o que a ferramenta declarou como dela
+function toolStorage() {
+  const m = document.querySelector('meta[name="grin-storage"]');
+  const items = (m?.content || '').split(/\s+/).filter(Boolean);
+  return { keys: items.filter((x) => !x.startsWith('idb:') && !x.endsWith('*')), prefixes: items.filter((x) => x.endsWith('*')).map((x) => x.slice(0, -1)), dbs: items.filter((x) => x.startsWith('idb:')).map((x) => x.slice(4)) };
+}
+
+function eraseToolData() {
+  const { keys, prefixes, dbs } = toolStorage();
+  for (const st of [window.localStorage, window.sessionStorage]) {
+    try {
+      const all = []; for (let i = 0; i < st.length; i++) all.push(st.key(i));
+      for (const k of all) if (keys.includes(k) || prefixes.some((p) => k.startsWith(p))) st.removeItem(k);
+    } catch (e) { /* sem acesso ao armazenamento */ }
+  }
+  return Promise.all(dbs.map((n) => new Promise((ok) => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => ok(); } catch (e) { ok(); } })));
+}
+
+// diálogo do Grin: o título e o botão destrutivo dizem o que sai; o foco começa em Cancelar
+function confirmErase(saved) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dialog'; dlg.id = 'grin-clear-cache'; dlg.setAttribute('aria-labelledby', 'grin-clear-cache-title');
+    dlg.innerHTML = `<div class="dialog-header"><h2 id="grin-clear-cache-title">Limpar cache e apagar os dados salvos?</h2><button type="button" class="btn icon ghost xs" aria-label="Fechar" data-close><i data-icon="x"></i></button></div>
+      <div class="dialog-body"><p>Também são apagados os dados salvos neste navegador (${esc(joinPt(saved))}). A ação não pode ser desfeita.</p></div>
+      <div class="dialog-footer"><button type="button" class="btn" data-close autofocus>Cancelar</button><button type="button" class="btn danger" data-grin-erase>Apagar tudo</button></div>`;
+    let yes = false;
+    dlg.addEventListener('click', (e) => { if (e.target.closest('[data-grin-erase]')) { yes = true; closeDialog(dlg); } });
+    dlg.addEventListener('close', () => { dlg.remove(); resolve(yes); });
+    document.body.appendChild(dlg);
+    paintIcons(dlg);
+    dlg.showModal();
+  });
+}
+
 function clearCache() { return (async () => {
+  const check = { saved: [] };
+  try { document.dispatchEvent(new CustomEvent('grin:clear-cache-check', { detail: check })); } catch (e) { /* ouvinte da ferramenta falhou: segue sem a lista */ }
+  const saved = check.saved.filter(Boolean);
+  if (saved.length && !(await confirmErase(saved))) return false;
+  await eraseToolData();
   try { document.dispatchEvent(new CustomEvent('grin:clear-cache')); } catch (e) { /* ouvinte da ferramenta falhou: recarrega mesmo assim */ }
   try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem Cache Storage */ }
   try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* sem service worker */ }
   const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36));
   location.replace(u.toString());
+  return true;
 })(); }
 
 document.addEventListener('click', (e) => { if (e.target.closest?.('[data-clear-cache]')) { e.preventDefault(); clearCache(); } });
@@ -2881,7 +2934,7 @@ if (new URLSearchParams(location.search).has('r')) {
   history.replaceState(null, '', u.pathname + u.search + u.hash);
   setTimeout(() => toast('Cache limpo.'), 300);
 }
-Object.assign(Grin, { clearCache });
+Object.assign(Grin, { toolStorage, clearCache });
 }
 
 // ---------- components/accordion/accordion.js ----------
@@ -4008,27 +4061,13 @@ textarea.prompt { min-height: 260px; font-size: var(--text-sm); }
 .paginas { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: var(--text-sm); color: var(--muted-foreground); flex-wrap: wrap; }
 
 /* ===================== ANÁLISE: área de trabalho ===================== */
-/* título e ações na primeira linha; os dados da empresa embaixo, na largura toda e numa linha só (Grin 3.0, .page-meta):
-   preencher o CNPJ ou mudar os dados não move os botões nem o resto da tela */
-.ws-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: 24px; }
-.ws-tit { display: contents; }
-.ws-tit h1 { grid-column: 1; grid-row: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* nome longo: uma linha com reticências */
+/* título com o país ao lado e as ações à direita; a mesma margem de baixo do .cab das outras telas */
+.ws-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; margin-bottom: 24px; }
+.ws-tit { grid-column: 1; grid-row: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ws-tit h1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-3xl); line-height: var(--size-control-compact); } /* nome longo: uma linha com reticências */
+.ws-pais { flex: 0 0 auto; display: inline-flex; }
 .ws-cab > .acoes { grid-column: 2; grid-row: 1; justify-content: flex-end; }
-.ws-cab .ws-meta { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; }
-@media (max-width: 640px) { .ws-cab { grid-template-columns: minmax(0, 1fr); row-gap: 12px; } .ws-cab > .acoes { grid-column: 1; grid-row: 3; justify-content: flex-start; } }
-.ws-tit h1 { font-size: var(--text-3xl); line-height: var(--size-control-compact); }
-.ws-meta { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
-.ws-meta > span { flex: 0 0 auto; }
-.ws-meta > .meta-seg { flex: 0 1 auto; min-width: 4ch; overflow: hidden; text-overflow: ellipsis; }
-.ws-meta > .chip-falta { flex: 0 0 auto; }
-/* Dados e Resultado: as abas do Grin, como links (aria-current marca a aba aberta) */
-/* passos da análise (Grin, steps horizontal): Receita, Investimento em TI e Resultado; o título de cada passo leva a ele.
-   No celular o Grin esconde os títulos e deixa os números; os passos seguem pelos botões do fim do formulário e pela barra lateral */
-.etapas-analise { margin: 20px 0 24px; max-width: 720px; }
-.etapas-analise .step { margin: 0; }
-.etapas-analise a.step-title { color: inherit; text-decoration: none; border-radius: var(--radius-sm); }
-.etapas-analise a.step-title:hover { color: var(--foreground); text-decoration: underline; text-underline-offset: 3px; }
-.etapas-analise a.step-title:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 640px) { .ws-cab { grid-template-columns: minmax(0, 1fr); row-gap: 12px; } .ws-cab > .acoes { grid-column: 1; grid-row: 2; justify-content: flex-start; } }
 .escolha-desc { color: var(--muted-foreground); font-size: var(--text-sm); margin: -4px 0 12px; max-width: var(--size-prose); }
 .escolha-ti { padding-top: 0; }
 .aviso-situacao { margin-bottom: 4px; }
@@ -4124,7 +4163,6 @@ details.secao-form[open] > summary .chev { transform: rotate(180deg); }
 .campo:has(.sem-dado[data-campo="gastosReais"][data-estado="pendente"]) .reais { background: var(--warn-bg); border: 1px dashed var(--warn-solid); border-radius: var(--radius-lg); padding: 10px; }
 .dado.pendente { background: var(--warn-bg); border-style: dashed; border-color: var(--warn-solid); }
 .dado.pendente b { color: var(--warn-fg); }
-.chip-falta { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .reais-acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .campo .dica { margin-top: 0; }
 .linha-dupla { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
@@ -4604,7 +4642,7 @@ dialog#dlg.saindo::backdrop { opacity: 0; transition: opacity var(--dur-fast) va
 /* campos, botões e marcas: a cor muda aos poucos quando o estado muda */
 .input, .select, .textarea { transition: border-color var(--dur-fast), background-color var(--dur-fast), box-shadow var(--dur-fast); }
 .campo-rot label, .dado, .dado b { transition: color var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast); }
-.origem, .modo-op, .estado, .estado i, .chip-falta { transition: color var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast), opacity var(--dur-fast), transform var(--dur-fast); }
+.origem, .modo-op, .estado, .estado i { transition: color var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast), opacity var(--dur-fast), transform var(--dur-fast); }
 /* seções que abrem e fecham: onde o navegador sabe animar a altura, anima; nos outros, abre direto */
 details { interpolate-size: allow-keywords; }
 details::details-content { block-size: 0; overflow: hidden; transition: block-size var(--dur) var(--ease), content-visibility var(--dur) allow-discrete; }
@@ -4663,7 +4701,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.44.0';
+const VERSAO_APP = '4.45.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -5800,7 +5838,8 @@ function receitaEmpresa(d, P, c) {
     out.usada = { v: inf.v, s: inf.s }; out.modo = 'informada';
     if (est) {
       out.comparacao = true;
-      if (inf.v < est.p10 || inf.v > est.p90) out.avisos.push('A receita informada está fora da faixa estimada pela ferramenta (' + fmtRS(est.p10) + ' a ' + fmtRS(est.p90) + '). Ela precisa ser da operação no Brasil e do ano informado.');
+      // receita oficial (DRE, balanço, base pública) não recebe aviso: a estimativa pelos funcionários é que pode errar
+      if (inf.o !== 'oficial' && (inf.v < est.p10 || inf.v > est.p90)) out.avisos.push('A receita informada está fora da faixa estimada pela ferramenta (' + fmtRS(est.p10) + ' a ' + fmtRS(est.p90) + '). Ela precisa ser da operação no Brasil e do ano informado.');
     }
   } else if (est) { out.usada = { v: est.v, s: est.s }; out.modo = 'estimada'; }
   else if (c.enq) { // sem receita e sem estimativa pedida: meio da faixa legal (regra das pequenas)
@@ -6846,7 +6885,7 @@ const TESTES = [
       const e = c => r.ests.find(x => x.cod === c) || {}, rc = r.receita || {};
       return [
         ['Receita líquida (bruta − 18%)', rc.informada && rc.informada.liq, 410e6, 'rs'], ['Receita levada a 2026', rc.usada && rc.usada.v, 469.41e6, 'rs'], ['σ da receita', rc.usada && rc.usada.s, 0.170, 's'],
-        ['Modo da receita', rc.modo, 'informada', 'b'], ['Estimativa só para comparação', rc.comparacao, true, 'b'], ['Aviso: fora da faixa estimada', (rc.avisos || []).length, 1, 'i'],
+        ['Modo da receita', rc.modo, 'informada', 'b'], ['Estimativa só para comparação', rc.comparacao, true, 'b'], ['Receita oficial fora da faixa estimada, sem aviso', (rc.avisos || []).length, 0, 'i'],
         ['E1', e('E1').v, 8.70e6, 'rs'], ['σ E1', e('E1').s, 0.653, 's'], ['E2', e('E2').v, 17.93e6, 'rs'],
         ['F', r.F, 11.87e6, 'rs'], ['σ_final', r.sigmaFinal, 0.604, 's'], ['Índice de confiança', r.ic, 52, 'i'],
         ['Conservadora (P25)', r.resumo.conservadora, 7.90e6, 'rs'], ['Geral sem equipe interna', r.resumo.geralSem, 7.60e6, 'rs']
@@ -7271,8 +7310,7 @@ function render(rolarTopo = false) {
   if (rolarTopo) animarEntrada();
   if (t.depois) t.depois(UI.rota);
   marcarIndice(); // índice do resultado, se a tela tiver um
-  const tit = typeof t.titulo === 'function' ? t.titulo(UI.rota) : t.titulo;
-  document.title = tit ? tit + ' | Vezen' : 'Vezen';
+  document.title = 'Vezen'; // como Laika, Webb e Canis: a aba mostra só o nome da ferramenta
   renderNav();
   if (rolarTopo) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
 }
@@ -7724,12 +7762,10 @@ function estadoAtual() {
 }
 function chipEstado() { const e = estadoAtual(); return `<span class="estado ${e.cls}"><i aria-hidden="true"></i>${esc(e.txt)}</span>`; }
 function metaEmpresa(d) {
-  // na linha de uma só altura, só o segmento (o texto longo) se encurta com reticências
-  // análise não salva: o país é um botão pequeno, que abre o mapa numa janela; salva, o país fica no lugar (fora do Brasil)
-  const chip = !empresaSalva() && !d.modelo, lugar = chip ? [d.municipio, siglaUf(d.uf)].filter(Boolean).join('/') : lugarTxt(d);
-  const partes = [d.modelo ? 'Empresa modelo' : '', d.setor || d.natureza ? `<span class="meta-seg" title="${esc(nomeSetor(d))}">${esc(nomeSetor(d))}</span>` : '', esc(lugar), d.cnpj ? CONFIG.paises[paisDe(d)].termos.idFiscal + ' ' + esc(d.cnpj) : ''].filter(Boolean).map(x => x.startsWith('<span') ? x : `<span>${x}</span>`);
-  const salva = empresaSalva(); // só a data da última gravação: "não salva" sai, o botão Salvar já mostra se há algo a salvar
-  return (chip ? `<button type="button" class="btn ghost sm chip-pais" data-acao="outro-pais" aria-label="País da empresa: ${CONFIG.paises[paisDe(d)].nome}. Trocar país">${ico('globo')}${CONFIG.paises[paisDe(d)].nome}</button>` : '') + seloSituacao(d) + partes.join('') + (salva && !UI.sujo ? `<span>Salva em ${dataHoraBR(salva.alteradoEm)}</span>` : '') + chipFaltam(d);
+  // ao lado do título, só o país: na análise não salva, um botão que abre o mapa numa janela; salva, o nome dele
+  const nome = CONFIG.paises[paisDe(d)].nome;
+  return !empresaSalva() && !d.modelo ? `<button type="button" class="btn ghost sm chip-pais" data-acao="outro-pais" aria-label="País da empresa: ${nome}. Trocar país">${ico('globo')}${nome}</button>`
+    : `<span class="badge">${ico('globo')}${nome}</span>`;
 }
 function acoesAnalise() {
   const salvo = empresaSalva(), limpo = !!salvo && !UI.sujo;
@@ -7743,9 +7779,8 @@ function atualizarCabecalho() {
   if (UI.rota.tela !== 'analise' || !UI.atual) return renderNav();
   const d = UI.atual.dados, t = $('#tit-emp'), m = $('#ws-meta'), a = $('#ws-acoes');
   if (t) t.textContent = tituloAnalise();
-  if (m) { const h = metaEmpresa(d); if (m._ult !== h) { const tinha = !!m.querySelector('.chip-falta'); m.innerHTML = h; m._ult = h; const c = m.querySelector('.chip-falta'); if (c && !tinha) surgir(c); } }
+  if (m) { const h = metaEmpresa(d); if (m._ult !== h) { m.innerHTML = h; m._ult = h; } }
   if (a) { const h = acoesAnalise(); if (a._ult !== h) { a.innerHTML = h; a._ult = h; } }
-  document.title = tituloAnalise() + ' | Vezen';
   renderNav();
 }
 function salvarEmpresa() {
@@ -8096,21 +8131,6 @@ function atualizarSemDado() {
     });
   }
 }
-// campo vazio sem motivo não passa: nem para salvar, nem para o resumo
-function revisarPendencias() {
-  const c0 = pendentes(UI.atual.dados)[0], et = c0 ? etapaDoCampo(c0) : etapaDe(UI.rota);
-  if (UI.rota.aba === 'resultado' || etapaDe(UI.rota) !== et) { navegar(hashEtapa(UI.atual, et)); setTimeout(() => revisarPendencias(), 80); return; }
-  if (c0) abrirEtapaDoCampo(c0);
-  const ir = () => {
-    const b = $('.sem-dado[data-estado="pendente"]'); if (!b) return;
-    const det = b.closest('details'); if (det) det.open = true;
-    const alvo = b.closest('.campo').querySelector('.entrada input') || b;
-    alvo.scrollIntoView({ block: 'center', behavior: reduzMov() ? 'auto' : 'smooth' }); alvo.focus({ preventScroll: true });
-  };
-  ir();
-}
-// no topo da análise, sempre à vista enquanto faltar algo
-const chipFaltam = d => { const n = pendentes(d).length; return n ? `<button type="button" class="estado pend chip-falta" data-acao="revisar"><i aria-hidden="true"></i>${n === 1 ? 'Falta 1 campo' : 'Faltam ' + n + ' campos'}</button>` : ''; };
 // a busca do CNPJ só acontece quando a pessoa pede. O botão fica discreto até haver um CNPJ completo e ainda não buscado;
 // aí vira o botão principal, com texto, chamando para o clique (Grin 2.45, ação dentro do campo)
 const cnpjPronto = d => { const c = cnpjDigitos(d.cnpj); return c.length === 14 && cnpjValido(c) && d.cnpjBuscado !== c; };
@@ -8121,6 +8141,8 @@ function botaoCNPJ(d) {
 }
 const juntarE = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : xs[0] || '';
 const msgCNPJ = (t, tom) => `<span class="field-message ${tom}">${ico(tom === 'info' ? 'check' : 'alerta')}<span>${t}</span></span>`;
+// o selo diz a base de onde veio o campo; true (análises antigas) mostra só o documento
+const nomearVia = (via, base, campos) => { for (const c of campos || Object.keys(via)) if (via[c] === true) via[c] = base; };
 function seloCNPJ(d, c) { const v = d.viaCNPJ && d.viaCNPJ[c]; return v ? `<span class="selo cnpj badge info">via ${esc(typeof v === 'string' ? v : PAIS.id ? PAIS.id.rot : 'CNPJ')}</span>` : ''; }
 const temValor = f => !!f && f.v !== '' && f.v != null && !Number.isNaN(f.v);
 // campo numérico com origem do dado
@@ -8280,9 +8302,11 @@ function atualizarReceitaUI(d, r) {
   const box = $('#rec-est'); if (!box) return;
   box.innerHTML = caixaReceitaEst(r.receita); box.hidden = !box.innerHTML;
 }
+// receita informada mais de 10 vezes acima ou abaixo da estimada pelos funcionários: o aviso fica no campo dos funcionários
+const funcLongeDaReceita = rc => !!(rc && rc.modo === 'informada' && rc.estimativa && Math.max(rc.usada.v / rc.estimativa.v, rc.estimativa.v / rc.usada.v) > 10);
 function caixaReceitaEst(rec) {
   if (!rec) return '';
-  const est = rec.estimativa, av = rec.avisos.map(a => `<div class="alerta alert warn">${ico('alerta')}<p>${esc(a)}</p></div>`).join('');
+  const est = rec.estimativa, av = (funcLongeDaReceita(rec) ? [] : rec.avisos).map(a => `<div class="alerta alert warn">${ico('alerta')}<p>${esc(a)}</p></div>`).join('');
   if (!est) return av || '<span class="text-secondary">A receita é estimada a partir dos funcionários.</span>';
   const cams = rec.caminhos.map(c => `${esc(c.nome)}: ${fmtRS(c.v)}`).join('; ');
   const uso = rec.modo === 'estimada' ? (rec.e1Fora ? 'Mostrada como referência: ela não entra no cálculo pela receita porque viria dos mesmos funcionários que o cálculo por usuários já usa.' : 'Usada no cálculo pela receita, com a incerteza da estimativa.')
@@ -8377,7 +8401,7 @@ acoes({
   'etapa-abrir': b => abrirEtapaForm(b.dataset.passo, b.dataset.id),
   'etapa-pular': b => abrirEtapaForm(b.dataset.passo, null)
 });
-// passo Receita: a empresa (a busca pelo documento preenche a identificação e, quando a empresa publica, a receita oficial),
+// passo Receita: a empresa (nome, documento com a busca, natureza, segmento, estado),
 // a receita publicada por ano e, sem ela, a estimativa pelos funcionários (e pela receita global, nas subsidiárias)
 function formReceita() {
   const emp = UI.atual, d = emp.dados, R = rotulos(d);
@@ -8401,10 +8425,9 @@ function formReceita() {
   const est = (vz('funcionarios') ? campoNum(d, 'funcionarios', R.func, { un: 'pessoas' }) : '')
     + (vz('faturamento') && R.estimavel ? `<div id="rec-est" class="calc-caixa largo" hidden></div>` : '');
   const descEst = !R.estimavel || !vz('faturamento') ? 'O número de funcionários entra no investimento em TI, pelos usuários de computador.' : `Sem valor publicado, a receita sai dos funcionários${n === 'subsidiaria' ? ' e da receita global do grupo' : ''}, com a receita por funcionário do segmento. Com valor publicado, a estimativa fica só para comparação.`;
-  const descId = br ? 'A busca pelo CNPJ preenche a identificação e, quando a empresa publica, a receita oficial (CVM, Banco Central, ANS ou SUSEP).' : PAIS.consulta ? `A busca pelo ${esc(ID.rot)} preenche a identificação e, quando há, a receita oficial.` : '';
   return avisoSituacao(d) + notaModelo(d)
     + etapasForm('receita', [
-      { id: 'sec-ident', ico: 'id', tit: 'Empresa', desc: descId, html: ident, campos: ['nome'], resumo: () => [d.nome.trim() || 'Sem nome', d.setor || d.natureza ? nomeSetor(d) : '', lugarTxt(d)].filter(Boolean).join(' · ') },
+      { id: 'sec-ident', ico: 'id', tit: 'Empresa', html: ident, campos: ['nome'], resumo: () => [d.nome.trim() || 'Sem nome', d.setor || d.natureza ? nomeSetor(d) : '', lugarTxt(d)].filter(Boolean).join(' · ') },
       rec && { id: 'sec-rec', ico: 'moeda', tit: R.fat, desc: 'Valor publicado ou informado, por ano. Vale como está, de qualquer origem: a origem muda só a confiança.', html: rec, campos: ['faturamento'], resumo: () => resumoValor(d, 'faturamento', valorPos(d.faturamento) ? `${fmtRS(+d.faturamento.v)}${d.fatAno ? ' de ' + d.fatAno : ''}, ${rotOrigem(d.faturamento.o || 'terceiros', true).toLowerCase()}` : '') },
       est && { id: 'sec-est', ico: 'calc', tit: R.estimavel && vz('faturamento') ? 'Estimativa da receita' : R.func, desc: descEst, html: est, campos: ['funcionarios'], resumo: () => resumoValor(d, 'funcionarios', valorPos(d.funcionarios) ? plural(+d.funcionarios.v, 'funcionário', 'funcionários') : '') },
       n === 'subsidiaria' && vz('faturamento') && R.estimavel && { id: 'sec-global', ico: 'globo', tit: 'Receita global do grupo', opcional: true, desc: 'Opcional: com a receita do grupo no mundo e a participação do país, a estimativa da receita ganha um segundo caminho.', html: blocoGlobal(d), campos: [], resumo: () => valorPos(d.globalRec) ? fmtRS(+d.globalRec.v).replace(PAIS.simbolo, d.globalMoeda || 'USD') + (d.globalAno ? ' de ' + d.globalAno : '') : 'Não informada' }
@@ -8475,6 +8498,10 @@ function validar(d) {
   const reaisAltos = (d.gastosReais || []).some(x => fat && +x.v > fat);
   const reaisNeg = (d.gastosReais || []).some(x => x.v !== '' && +x.v < 0);
   if (reaisAltos || reaisNeg) v.reais = reaisNeg ? 'Valor negativo.' : 'Gasto de TI maior que a receita.';
+  // funcionários longe do que a receita indica: só a advertência; o número entra na conta como foi informado (pedido do dono do produto)
+  const fu = valorPos(d.funcionarios) && +d.funcionarios.v, rc = fu && !v.funcionarios && calc(d).receita;
+  if (funcLongeDaReceita(rc))
+    (v.avisos = {}).funcionarios = `Receita de ${fmtRS(rc.usada.v / fu)} por funcionário, longe do comum no segmento (cerca de ${fmtRS(rc.estimativa.v / fu)}). O número entra na conta como está.`;
   return v;
 }
 
@@ -8601,11 +8628,10 @@ function atualizarPainel() {
   // o cartão é redesenhado a cada tecla: as dicas continuam como a pessoa deixou
   const dic = el.querySelector('[data-dicas]'); if (dic) UI.dicasAbertas = dic.open;
   const v = validar(d);
-  $$('.valid[id^="v-"]').forEach(x => { const k = x.id.slice(2); if (k !== 'cnpj' && k !== 'municipio' && k !== 'nome') x.textContent = v[k] || ''; });
+  $$('.valid[id^="v-"]').forEach(x => { const k = x.id.slice(2), a = v.avisos && v.avisos[k]; if (k !== 'cnpj' && k !== 'municipio' && k !== 'nome') { const h = v[k] ? esc(v[k]) : a ? msgCNPJ(esc(a), 'warn') : ''; if (x._ult !== h) { x.innerHTML = h; x._ult = h; } } });
   const vc = $('#v-cnpj'); if (vc) vc.innerHTML = [v.cnpj || UI.cnpjMsg, v.cnpjFilial].filter(Boolean).join('<br>');
   atualizarReceitaUI(d, r);
   atualizarSemDado();
-  atualizarEtapas(r);
   const aberto = !!UI.cartaoAberto; el.classList.toggle('aberto', aberto);
   if (etapaDe(UI.rota) === 'ti') { painelTI(el, emp, r); atualizarValoresModos(d); } else painelReceita(el, emp, r);
 }
@@ -8615,12 +8641,6 @@ function atualizarValoresModos(d) {
     const r = calcModo(d, v), t = r.vazio ? '' : fmtRS(r.F); if (el.textContent !== t) el.textContent = t;
   });
 }
-// passos da análise (Grin, horizontal): o atual e os já feitos; o título de cada passo leva a ele
-function etapasAnalise(emp, et, r = calc(emp.dados)) {
-  const feito = { receita: !!(r.receita && r.receita.usada), ti: !r.vazio && emp.dados.modo !== '' };
-  return `<ol class="steps horizontal" aria-label="Passos da análise">${ETAPAS.map(([k, t]) => `<li class="step" data-etapa="${k}"${k === et ? ' data-state="current" aria-current="step"' : feito[k] ? ' data-state="done"' : ''}><a class="step-title" href="${hashEtapa(emp, k)}">${t}</a></li>`).join('')}</ol>`;
-}
-function atualizarEtapas(r) { const nav = $('#etapas'); if (!nav || !UI.atual) return; const h = etapasAnalise(UI.atual, etapaDe(UI.rota), r); if (nav._ult !== h) { nav.innerHTML = h; nav._ult = h; } }
 // de onde saiu a receita, em uma frase, ao lado da confiança dela
 function rotuloConfRec(rc, d) {
   if (rc.modo === 'informada') { const o = rc.informada.o; return o === 'oficial' ? (d.viaCVM ? 'Valor oficial, pela busca do documento.' : 'Valor de documento oficial.') : o === 'palpite' ? 'Palpite, sem fonte.' : 'Valor de terceiros, sem documento oficial.'; }
@@ -8851,7 +8871,7 @@ async function consultarCNPJ() {
   const cvm = receitaCVM(c), ifd = receitaIF(c), ans = receitaBase('ans', c), sus = receitaBase('susep', c), sitCvm = situacaoCVM(c), partes = [];
   let tom = 'info', preenchidos = null, respondeu = false;
   const R = await fichaReceita(c);
-  if (R.ficha) { respondeu = true; if (UI.atual === alvo) preenchidos = aplicarCNPJ(R.ficha); }
+  if (R.ficha) { respondeu = true; if (UI.atual === alvo) { preenchidos = aplicarCNPJ(R.ficha); nomearVia(d.viaCNPJ, 'Receita Federal'); } }
   else {
     tom = 'warn'; respondeu = !!R.naoExiste;
     partes.push(R.naoExiste ? 'A Receita Federal não encontrou este CNPJ. Os números podem estar errados.'
@@ -8859,23 +8879,18 @@ async function consultarCNPJ() {
   }
   const e = await cvm, f = await ifd, a = await ans, g = await sus, sc = await sitCvm;
   if (UI.atual !== alvo) return;
-  // a situação vem antes de tudo: empresa baixada ou em falência dificilmente interessa
-  if (R.ficha) { const st = d.cnpjInfo.situacao = situacaoEmpresa(R.ficha, sc); if (st && st.tom !== 'ok') { tom = 'warn'; partes.push(`Situação: ${st.rotulo}${st.desde ? ' desde ' + st.desde : ''} (${st.fonte}).`); } }
+  // a situação aparece no aviso do alto do passo (avisoSituacao), não aqui
+  if (R.ficha) d.cnpjInfo.situacao = situacaoEmpresa(R.ficha, sc);
   if (respondeu) d.cnpjBuscado = c; // sem resposta, o botão continua verde para tentar de novo
-  if (preenchidos) {
-    if (preenchidos.length) partes.push('Preenchido pela Receita Federal' + (R.fonte !== 'BrasilAPI' ? ` (via ${R.fonte})` : '') + ': ' + juntarE(preenchidos) + '. Os valores podem ser corrigidos.');
-    else { tom = 'warn'; partes.push('A Receita Federal respondeu, mas sem nome, endereço nem porte para este CNPJ.'); }
-  }
-  if (e && e.r) partes.push(`Receita de ${aplicarReceitaCVM(e)} preenchida com a DRE publicada na CVM.`);
-  else if (f && f.r) partes.push(`Receita de ${aplicarReceitaIF(f)} preenchida com o balanço no IF.data do Banco Central.`);
-  else if (a && a.r) partes.push(`Receita de ${aplicarReceitaOficial(a.r, true, () => ({ f: 'ans' }))} preenchida com as demonstrações contábeis da ANS (contraprestações).`);
-  else if (g && g.r) partes.push(`Receita de ${aplicarReceitaOficial(g.r, true, () => ({ f: 'susep' }))} preenchida com os prêmios de seguros no SES da SUSEP.`);
-  else if (e === null) { tom = 'warn'; partes.push('A DRE na CVM não pôde ser consultada agora; a receita precisa ser informada.'); }
-  else if (preenchidos) partes.push('A empresa não publica DRE na CVM nem balanço no IF.data, na ANS ou na SUSEP; a receita precisa ser informada.');
+  if (preenchidos && !preenchidos.length) { tom = 'warn'; partes.push('A Receita Federal respondeu, mas sem nome, endereço nem porte para este CNPJ.'); }
+  if (e && e.r) aplicarReceitaCVM(e);
+  else if (f && f.r) aplicarReceitaIF(f);
+  else if (a && a.r) aplicarReceitaOficial(a.r, true, () => ({ f: 'ans' }));
+  else if (g && g.r) aplicarReceitaOficial(g.r, true, () => ({ f: 'susep' }));
+  else if (e === null) { tom = 'warn'; partes.push('A DRE na CVM não pôde ser consultada agora.'); }
   // empregados do Formulário de Referência da CVM (companhias abertas): o número oficial de funcionários
-  if (e && e.f) { const [n, ref, ext] = e.f; d.funcionarios = { v: n, o: 'oficial' }; (d.viaCNPJ = d.viaCNPJ || {}).funcionarios = 'CVM'; if (d.semDado) delete d.semDado.funcionarios;
-    partes.push(`Funcionários (${nf(n, 0)}${ext ? `, ${nf(ext, 0)} no exterior` : ''}) do Formulário de Referência de ${String(ref).slice(0, 4)} na CVM.`); }
-  UI.cnpjMsg = msgCNPJ(partes.join(' '), tom);
+  if (e && e.f) { const [n, ref, ext] = e.f; d.funcionarios = { v: n, o: 'oficial' }; (d.viaCNPJ = d.viaCNPJ || {}).funcionarios = 'CVM'; if (d.semDado) delete d.semDado.funcionarios; }
+  UI.cnpjMsg = partes.length ? msgCNPJ(partes.join(' '), tom) : '';
   marcarAlterado(); if (UI.rota.tela === 'analise') rerenderAnalise();
 }
 // situação da empresa: a da Receita Federal (ativa, suspensa, inapta, baixada, nula), a situação especial, o nome ("EM RECUPERACAO JUDICIAL",
@@ -9046,14 +9061,13 @@ async function consultarId() {
     if (r.uf) { d.uf = r.uf; via.uf = true; feitos.push(PAIS.termos && PAIS.termos.unidade ? PAIS.termos.unidade.toLowerCase() : 'estado'); }
     aplicarNatSetor({ natureza: r.natureza, tipoPublico: r.tipoPublico ?? (r.natureza === 'publico' ? '' : undefined), setor: r.setor }, via, feitos);
     if (r.funcionarios > 0) { d.funcionarios = { v: r.funcionarios, o: 'oficial' }; via.funcionarios = true; feitos.push('funcionários'); if (d.semDado) delete d.semDado.funcionarios; }
-    const partes = [];
-    if (r.situacao) { d.cnpjInfo = Object.assign(d.cnpjInfo || {}, { situacao: r.situacao }); if (r.situacao.tom !== 'ok') { tom = 'warn'; partes.push(`Situação: ${r.situacao.rotulo}${r.situacao.desde ? ' desde ' + r.situacao.desde : ''} (${r.situacao.fonte}).`); } }
-    if (feitos.length) partes.push(`Preenchido pel${r.fonte}: ${juntarE(feitos)}. Os valores podem ser corrigidos.`);
-    if (r.receita && Object.keys(r.receita).length) partes.push(`Receita de ${aplicarReceitaOficial(r.receita, false, a => ({ f: r.fRec, ...(r.consolidado && r.consolidado[a] ? { c: 1 } : {}) }))} preenchida com ${r.fonteRec}.`);
-    else partes.push(r.semRec);
-    txt = partes.join(' ');
+    if (r.seloUf && r.uf) nomearVia(via, r.seloUf, ['uf']);
+    nomearVia(via, r.selo);
+    if (r.situacao) d.cnpjInfo = Object.assign(d.cnpjInfo || {}, { situacao: r.situacao });
+    if (r.receita && Object.keys(r.receita).length) aplicarReceitaOficial(r.receita, false, a => ({ f: r.fRec, ...(r.consolidado && r.consolidado[a] ? { c: 1 } : {}) }));
+    txt = r.nota || ''; // só o que a busca traz e nenhum campo guarda (no Chile, a faixa de vendas)
   }
-  UI.cnpjMsg = msgCNPJ(txt, tom);
+  UI.cnpjMsg = txt ? msgCNPJ(txt, tom) : '';
   marcarAlterado(); if (UI.rota.tela === 'analise') rerenderAnalise();
 }
 // Chile: nómina de empresas personas jurídicas do SII, compilada em blocos de 10.000 RUTs (tools/empresas-cl.cjs)
@@ -9069,9 +9083,9 @@ async function consultaRUT(rut) {
   const e = bloco[rut];
   if (!e) return { achou: false, msg: 'Este RUT não está na nómina de empresas do SII. Ficam de fora pessoas naturais, empresas encerradas e micro sem trabalhadores; os números podem estar errados, e os campos podem ser preenchidos à mão.' };
   const [nome, tramo, trab, setor, uf, nat] = e;
-  return { achou: true, fonte: 'a nómina de empresas do SII', nome, setor: setor || undefined, uf: uf || undefined, funcionarios: trab,
+  return { achou: true, fonte: 'a nómina de empresas do SII', selo: 'SII', nome, setor: setor || undefined, uf: uf || undefined, funcionarios: trab,
     natureza: nat === 'estatal' ? 'publico' : nat, tipoPublico: nat === 'estatal' ? 'estatal' : nat === 'publico' ? '' : undefined,
-    semRec: `Vendas no SII: ${TRAMOS_SII[tramo] || 'sem faixa'} por ano; a receita precisa ser informada.` };
+    nota: `Vendas no SII: ${TRAMOS_SII[tramo] || 'sem faixa'} por ano.` };
 }
 // bancos, corporações financeiras, financeiras e cooperativas financeiras: receita = juros recebidos − juros pagos
 // + resultado líquido de valorização, câmbio e derivativos + comissões (o "ingresos de operaciones" bruto é inflado pelos derivativos)
@@ -9112,7 +9126,7 @@ async function consultaNIT(nit) {
   const reg = rs.find(x => norm(x.estado_matricula) === 'activa' && !x.fecha_cancelacion) || rs[0];
   const dep = cs.find(x => /^departamento/i.test(x.concepto)), tipo = cs.find(x => x.concepto === 'Tipo societario');
   if (!reg && !es.length) return { achou: false, msg: 'O RUES e a Supersociedades não têm este NIT. Os números podem estar errados.' };
-  const out = { achou: true, fonte: 'o RUES' + (dep || tipo ? ' e pela Supersociedades' : ''), fRec: 'supersoc', fonteRec: 'o estado de resultados na Supersociedades' };
+  const out = { achou: true, fonte: 'o RUES' + (dep || tipo ? ' e pela Supersociedades' : ''), selo: 'RUES', seloUf: dep ? 'Supersociedades' : '', fRec: 'supersoc', fonteRec: 'o estado de resultados na Supersociedades' };
   if (reg) {
     out.nome = String(reg.razon_social || [reg.primer_nombre, reg.primer_apellido].filter(Boolean).join(' ')).replace(/,?\s+ADEM[AÁ]S\b.*$/i, '').trim();
     const org = norm(reg.organizacion_juridica), sug = setorPelaAtividade(String(reg.cod_ciiu_act_econ_pri || '').replace(/\D/g, '').padStart(4, '0'));
@@ -9139,10 +9153,9 @@ async function consultaNIT(nit) {
   if (!Object.keys(rec).length) {
     const b = await receitaCUIF(nit).catch(() => null);
     if (b && b.rec) { out.fRec = 'cuif'; out.fonteRec = 'o balanço na Superfinanciera (CUIF)'; out.receita = b.rec; out.consolidado = {}; if (!out.nome) out.nome = b.nome; return out; }
-    if (b && b.semFormula) { out.receita = {}; out.semRec = 'A empresa presta contas à Superfinanciera, mas não é banco nem financeira: a receita precisa ser informada.'; return out; }
+    if (b && b.semFormula) { out.receita = {}; return out; }
   }
   out.receita = rec; out.consolidado = cons;
-  out.semRec = reg && /^6[45]/.test(String(reg.cod_ciiu_act_econ_pri || '')) ? 'Bancos e seguradoras prestam contas à Superfinanciera, não à Supersociedades: a receita precisa ser informada.' : 'A empresa não tem estado de resultados na Supersociedades; a receita precisa ser informada.';
   return out;
 }
 
@@ -9163,8 +9176,7 @@ TELAS.analise = {
     <div class="escolha-metodo">${escolhaPais()}</div>`;
     // o formulário vem antes do cabeçalho: ele decide as etapas, e o Salvar do cabeçalho depende da etapa aberta
     const form = et === 'resultado' || (et === 'ti' && d.modo === '') ? '' : et === 'ti' ? formTI() : formReceita();
-    const cab = `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(tituloAnalise())}</h1><div class="ws-meta page-meta" id="ws-meta">${metaEmpresa(d)}</div></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>
-    <nav class="etapas-analise" id="etapas" aria-label="Passos da análise">${etapasAnalise(emp, et)}</nav>`;
+    const cab = `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(tituloAnalise())}</h1><span class="ws-pais" id="ws-meta">${metaEmpresa(d)}</span></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>`;
     if (et === 'resultado') return cab + corpoResultado(emp);
     if (et === 'ti' && d.modo === '') return cab + `<div class="escolha-metodo escolha-ti">${escolhaMetodoTI(d)}</div>`;
     return cab + `<div class="ws-corpo"><div class="grade-ws"><form class="form-ws" id="form" autocomplete="off" onsubmit="return false" novalidate>${form}</form><aside class="resumo-lado" aria-label="${et === 'ti' ? 'Investimento em TI' : 'Receita'}"><div class="cartao-res" id="painel"></div><p class="sr sr-only" id="anuncio" aria-live="polite"></p></aside></div></div>`;
@@ -9221,7 +9233,6 @@ acoes({
   'origem-escolher': b => escolherOrigem(b.dataset.alvo, b.dataset.o),
   'buscar-cnpj': () => consultarCNPJ(),
   'buscar-id': () => consultarId(),
-  'revisar': () => revisarPendencias(),
   'sem-dado': b => abrirSemDado(b),
   'sem-dado-escolher': b => escolherSemDado(b.dataset.campo, b.dataset.s),
   'buscar-ptax': () => buscarPTAX(),
@@ -12243,6 +12254,13 @@ glObs.observe(document.body, { childList: true, subtree: true });
 // O tour nunca troca de tela sozinho: quem navega e preenche é a pessoa. Alvo na barra lateral abre a gaveta no celular.
 // Ao mudar a interface, confira os alvos: o teste tela-tour percorre o tour inteiro, no computador e no celular.
 const TOUR_CHAVE = 'vezen.tour';
+// Limpar cache (Grin 3.24) apaga tudo o que o Vezen guarda; antes, o diálogo do Grin lista o que há de salvo
+document.addEventListener('grin:clear-cache-check', e => {
+  const nE = S.empresas.length, nL = S.listas.length, pers = listaPers();
+  if (nE) e.detail.saved.push(plural(nE, 'empresa', 'empresas'));
+  if (nL) e.detail.saved.push(plural(nL, 'lista', 'listas'));
+  if (pers) e.detail.saved.push('a lista do Personalizado');
+});
 const naAnalise = () => UI.rota.tela === 'analise' && !!UI.atual;
 // o exercício: a pessoa preenche o Banco do Brasil com os números da empresa modelo (EMPRESA_MODELO)
 const dadosTour = () => naAnalise() ? UI.atual.dados : null;
@@ -12257,15 +12275,13 @@ const TOUR = [
     acao: 'Clique em Receita', alvo: ['#nav a[href="#/receita"]'], clique: true },
   { titulo: 'País', texto: 'Primeiro, o país da empresa, no mapa ou na lista ao lado. O país define a moeda, as regiões, os métodos e a busca pela identificação fiscal.',
     acao: 'Clique no Brasil', alvo: ['#app .mapa-p[data-p="BR"]'], tarefa: () => naAnalise() && !UI.paisPendente && paisDe(UI.atual.dados) === 'BR' },
-  { titulo: 'Passos da análise', texto: 'Receita, Investimento em TI e Resultado. O cartão ao lado do formulário mostra o resultado do passo aberto.',
-    alvo: ['#app .etapas-analise'] },
   { titulo: 'CNPJ', texto: 'Com o CNPJ, a busca preenche vários campos de uma vez.',
     acao: 'Digite 00.000.000/0001-91', alvo: [() => campoDoTour('#f-cnpj')], tarefa: () => { const d = dadosTour(); return !!d && cnpjDigitos(d.cnpj || '') === '00000000000191'; } },
   { titulo: 'Buscar pelo CNPJ', texto: 'Com o CNPJ completo, a lupa fica verde. Nada é preenchido sem o clique.',
     acao: 'Clique na lupa verde', alvo: [() => campoDoTour('#f-cnpj')], tarefa: () => !!dadosTour() && buscaCnpjTerminou() },
-  { titulo: 'O que veio do CNPJ', texto: 'Nome, estado, município, natureza e segmento vêm da Receita Federal; a receita, da DRE na CVM ou do balanço no Banco Central; nas companhias abertas, os funcionários vêm do Formulário de Referência da CVM. Esses campos ganham o selo da base. Abaixo do CNPJ fica o que foi preenchido ou por que a busca falhou; o que faltar se preenche à mão.',
+  { titulo: 'O que veio do CNPJ', texto: 'Nome, estado, município, natureza e segmento vêm da Receita Federal; a receita, da DRE na CVM ou do balanço no Banco Central; nas companhias abertas, os funcionários vêm do Formulário de Referência da CVM. Cada campo preenchido ganha o selo da base de onde veio. Abaixo do CNPJ aparece só o motivo, quando a busca falha; o que faltar se preenche à mão.',
     alvo: [() => campoDoTour('#f-cnpj')] },
-  { titulo: 'Natureza e setor', texto: 'Mudam o formulário e o cálculo. A busca pelo CNPJ preenche os dois pela natureza jurídica e pela CNAE, com o selo via CNPJ. O Banco do Brasil é uma estatal do setor bancário.',
+  { titulo: 'Natureza e setor', texto: 'Mudam o formulário e o cálculo. A busca pelo CNPJ preenche os dois pela natureza jurídica e pela CNAE, com o selo via Receita Federal. O Banco do Brasil é uma estatal do setor bancário.',
     acao: 'Confira. Se a busca falhou, escolha Setor público, Estatal e Finanças › Bancos Tradicionais', alvo: [() => campoDoTour('#f-natureza')], tarefa: () => { const d = dadosTour(); return !!d && d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'financas'; } },
   { titulo: 'Etapas', texto: 'Cada passo tem etapas, uma aberta por vez. Continuar passa à seguinte quando a etapa está preenchida; um campo sem o dado pede o motivo, em Sem dado?. As etapas feitas ficam numa linha, com Editar.',
     acao: 'Clique em Continuar', alvo: ['#app #sec-ident .btn-continuar'], clique: true },
@@ -12300,7 +12316,8 @@ const TOUR = [
   { titulo: 'Fim do tour', texto: 'O tour pode ser repetido em Ajuda, que também mostra a versão.', alvo: ['#lat-pe [data-popover="painel-ajuda"]'] }
 ];
 // a busca pelo CNPJ terminou, com ou sem dados: a mensagem abaixo do campo já não é a de espera
-const buscaCnpjTerminou = () => !!UI.cnpjMsg && !UI.cnpjMsg.startsWith('Consultando');
+// a busca acabou: a Receita respondeu (cnpjBuscado) ou a falha deixou a mensagem; com sucesso, não há mensagem
+const buscaCnpjTerminou = () => UI.cnpjMsg ? !UI.cnpjMsg.startsWith('Consultando') : !!(UI.atual && UI.atual.dados.cnpjBuscado);
 const campoDoTour = sel => { const i = $(sel); return i ? i.closest('.campo') || i : null; };
 let T = null;
 // o tour é o do Grin (startTour): aqui ficam os passos, os menus que a tela fecha antes e a lembrança de que já foi visto
@@ -12380,7 +12397,7 @@ window.addEventListener('hashchange', () => aoMudarRota());
 $('#arquivo').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) importarArquivoJSON(f); });
 $('#lat-ver').textContent = VERSAO_APP;
 // painel Ajuda do Grin: só o tour e, no fim, a versão
-$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os dados salvos ficam</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.23</a></span></div>`;
+$('#painel-ajuda').innerHTML = `<button type="button" class="menu-item" data-acao="tour">${ico('mapa')}<span class="menu-label">Tour guiado</span></button><a class="menu-item" href="#/metodos">${ico('metodo')}<span class="menu-label">Métodos</span></a><a class="menu-item" href="#/glossario">${ico('glossario')}<span class="menu-label">Glossário</span></a><button type="button" class="menu-item" data-clear-cache>${Grin.icon('brush-cleaning')}<span class="menu-label">Limpar cache<small>Apaga a cópia da página e tudo o que o Vezen guardou neste navegador, inclusive as empresas e listas salvas, e recarrega</small></span></button><div class="help-about"><b>Vezen ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/">Grin 3.24</a></span></div>`;
 $('#arq-base').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerBaseNova(f); });
 $('#arq-pers').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerListaPers(f); });
 $('#arq-lista').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) lerArquivoLista(f); });
