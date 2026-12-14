@@ -4708,7 +4708,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.46.0';
+const VERSAO_APP = '4.47.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -4844,6 +4844,8 @@ const CONFIG = {
       // Gerado por tools/calibrar-rpe.cjs; revisão anual (Métodos › Atualização dos dados)
       rpeSeg: { comercio: [534000, 38], financas: [1095000, 25], leve: [458000, 43], 'leve/alimentos': null, 'leve/textil': [261000, 16], saude: [318000, 13], transito: [918000, 30], utility: [3340000, 54], 'utility/saneamento': null },
       rpeFonte: { fonte: 'CVM, dados abertos: DFP de 2025 e Formulário de Referência de 2026', ano: 2025, empresas: 329 },
+      // salário mínimo mensal do país, para os avisos de dados (receita por funcionário, salário de TI); revisão em janeiro (Métodos › Atualização dos dados)
+      salarioMinimo: { valor: 1621, ano: 2026, fonte: 'Decreto 12.797/2025', url: 'https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/decreto/d12797.htm' },
       // CNAE (do mais longo ao mais curto prefixo que existir) → 'segmento/subsegmento'; '@x' sugere natureza. Serve também para a CIIU, que tem os mesmos 4 primeiros dígitos
       cnae: {
         '01': 'agro/cultivo', '02': 'agro/cultivo', '03': 'agro/cultivo', '05': 'oleo/extracao', '06': 'oleo/extracao', '07': 'oleo/extracao', '08': 'oleo/extracao', '09': 'oleo/extracao',
@@ -4959,7 +4961,13 @@ const CONFIG = {
         'incertezas.extraEmpenhado': { fonte: 'Suposição inicial: o empenho inclui o que depois é cancelado', aprox: true },
         'incertezas.extraDotacao': { fonte: 'Suposição inicial: a dotação é o autorizado, não o gasto', aprox: true },
         'incertezas.sE5': { fonte: 'Investimento entre 32% (FGV) e 36% (FEBRABAN)', aprox: true },
-        'incertezas.rho': { fonte: 'Suposição inicial; vale só entre os caminhos de mercado (E1 e E2)', aprox: true },
+        'incertezas.faixaConf': { fonte: 'Definição da confiança: chance de o valor real ficar entre o resultado ÷ 1,5 e o resultado × 1,5 (±50%)' },
+        'incertezas.nuT': { fonte: 'Peso t de Student com 4 graus de liberdade para o caminho isolado, só quando o teste de coerência falha (simulação da revisão de 14/12/2026)', aprox: true },
+        'incertezas.birgeMax': { fonte: 'Teto do alargamento da faixa quando os caminhos discordam além do que o modelo explica (simulação da revisão de 14/12/2026)', aprox: true },
+        'verificacao.sRpe': { fonte: 'Variação da receita por funcionário entre companhias abertas do mesmo segmento (CVM: DFP e Formulário de Referência), desvio em logaritmo' },
+        'verificacao.kRpe': { fonte: '2,5 desvios: receita e funcionários a mais de 5,8 vezes da receita por funcionário do segmento', aprox: true },
+        'verificacao.equipe': { fonte: 'Equipe de TI ÷ funcionários: bancos 12% a 13% (Gartner, via SouthState; McKinsey), mediana geral 1,3% (Pave 2026); o limite é 4 vezes o dos bancos', aprox: true },
+        'verificacao.adicoes': { fonte: 'Adições em TI acima de 15% da receita: 5 vezes o gasto total de TI dos bancos (o setor mais intenso)', aprox: true },
         'incertezas.sEmpresa': { fonte: 'Quartis do gasto de TI ÷ receita por setor: ln(Q3 ÷ Q1) ÷ 1,349 de 0,43 a 0,71 (Avasant, Computer Economics: serviços financeiros 4,4% a 11,4%, manufatura discreta 1,4% a 3,2%; ISV Co-Sell 2026, oito setores)' },
         'incertezas.sNivelSem': { fonte: 'Setor sem medida no Brasil: a dúvida típica do nível entre as referências dos setores medidos', aprox: true },
         'incertezas.sSetor': { fonte: 'Variação do % da receita entre os setores do Vezen BR (desvio em logaritmo)' },
@@ -4968,8 +4976,6 @@ const CONFIG = {
         'incertezas.extraPequena': { fonte: 'FGV cobre médias e grandes', aprox: true },
         'incertezas.pisoSemReal': { fonte: 'Suposição inicial', aprox: true },
         'incertezas.pisoComReal': { fonte: 'Suposição inicial', aprox: true },
-        'incertezas.escalaZero': { fonte: 'Escala do índice', aprox: true },
-        'incertezas.escalaCem': { fonte: 'Escala do índice', aprox: true },
         'origens': { fonte: 'Suposição inicial', aprox: true },
         'modificadores': { fonte: 'Suposição inicial', aprox: true },
         'crescimento.gSetor': { fonte: 'FGV 36ª: CAPU +8% em 2024; FEBRABAN: orçamento dos bancos +8% em 2026' },
@@ -4991,7 +4997,7 @@ const CONFIG = {
         setores: {
           bancos: { nome: 'Bancos e financeiras', p: 0.065, pInt: 0.072, pBR: 0.042, capu: 55000, u: 1.00, rpe: 771000, ded: 0, base: 'Internacional 7,2%; balanços do Banco do Brasil 2025 (9,2%) e do Santander Brasil 2024 (5,8%); medido 4,2%. Por usuário: R$ 76 mil e R$ 80 mil nesses dois bancos, já com o ajuste de porte', aprox: false },
           seguros: { nome: 'Seguros e serviços financeiros', p: 0.038, pInt: 0.055, pBR: null, capu: 37000, u: 1.00, rpe: 978000, ded: 0, base: 'Internacional 5,5% × 0,69 (relação Brasil ÷ internacional dos setores medidos); sem medida própria', aprox: true },
-          tecnologia: { nome: 'Tecnologia, telecom e mídia', p: 0.04, pInt: 0.042, pBR: 0.033, capu: 20000, u: 1.00, rpe: 486000, ded: 0.12, base: 'Internacional de telecom e mídia 4,2%; medido 3,3%; intensidade digital "alta" por padrão (× 1,3)', aprox: false },
+          tecnologia: { nome: 'Tecnologia, telecom e mídia', p: 0.04, pInt: 0.042, pBR: 0.033, capu: 20000, u: 1.00, rpe: 486000, ded: 0.12, base: 'Internacional de telecom e mídia 4,2%; medido 3,3%', aprox: false },
           servicos: { nome: 'Serviços em geral', p: 0.021, pInt: 0.052, pBR: 0.008, capu: 14000, u: 1.00, rpe: 486000, ded: 0.12, base: 'Internacional de serviços profissionais 5,2%; medido 0,8%: referências distantes', aprox: true },
           saude: { nome: 'Saúde', p: 0.033, pInt: 0.048, pBR: 0.023, capu: 17000, u: 1.00, rpe: 500000, ded: 0.12, base: 'Internacional 4,8%; medido 2,3%', aprox: false },
           educacao: { nome: 'Educação', p: 0.028, pInt: 0.045, pBR: 0.018, capu: 7000, u: 1.00, rpe: 230000, ded: 0.12, base: 'Internacional 4,5%; medido 1,8%', aprox: false },
@@ -5038,7 +5044,9 @@ const CONFIG = {
           { id: 'licencas', nome: 'Licenças de software', mg: 0.064, peq: 0.08 },
           { id: 'telecom', nome: 'Telecom', mg: 0.032, peq: 0.04 }
         ],
-        incertezas: { sEmpresa: 0.60, sNivelSem: 0.30, sSetor: 0.47, sUso: 0.40, sE3: 0.85, sE4p: 0.20, extraPago: 0.05, extraEmpenhado: 0.10, extraDotacao: 0.25, sE5: 0.45, rho: 0.5, sigmaG: 0.10, pisoSemReal: 0.15, pisoComReal: 0.05, escalaZero: 1.20, escalaCem: 0.05, extraPequena: 0.25 },
+        incertezas: { sEmpresa: 0.60, sNivelSem: 0.30, sSetor: 0.47, sUso: 0.40, sE3: 0.85, sE4p: 0.20, extraPago: 0.05, extraEmpenhado: 0.10, extraDotacao: 0.25, sE5: 0.45, sigmaG: 0.10, pisoSemReal: 0.15, pisoComReal: 0.05, extraPequena: 0.25, faixaConf: 1.5, nuT: 4, birgeMax: 2 },
+        // verificação dos dados antes de juntar os caminhos: o dado fora do limite continua na conta e o caminho dele perde precisão pelo excesso
+        verificacao: { sRpe: 0.70, kRpe: 2.5, equipe: 0.5, equipeTec: 1.0, adicoes: 0.15, z99: 2.576 },
         origens: { oficial: 0.05, terceiros: 0.30, palpite: 0.60 },
         modificadores: {
           digital: { baixa: 0.8, media: 1.0, alta: 1.3 },
@@ -5202,10 +5210,10 @@ CONFIG.paises.MX = (BR => {
       'receita.g': { fonte: 'INEGI: PIB nominal +5,2% em 2024; cerca de 4,4% em 2025', aprox: true },
       'incertezas.sE5': { fonte: 'Parte de investimento entre 13% e 32% nas referências', aprox: true },
       categorias: { fonte: 'Sem fonte mexicana: divisão das pesquisas da FGV (empresas médias e grandes) e da Techaisle (pequenas)', aprox: true },
-      'incertezas.rho': { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true },
       origens: { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true },
       modificadores: { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true }
     },
+    salarioMinimo: { valor: 9582, ano: 2026, fonte: 'CONASAMI: MX$ 315,04 por dia em 2026, × 30,4 dias', url: 'https://www.gob.mx/conasami' },
     parametros: P
   };
 })(CONFIG.paises.BR);
@@ -5219,15 +5227,17 @@ function montarPais(BR, c) {
   N.rel = Math.round(N.kPais / N.kBrasil * 1000) / 1000;
   const P = copiar(BR.parametros), r2 = x => Math.round(x * 100) / 100, arred = x => { const e = Math.pow(10, Math.floor(Math.log10(x)) - 1); return Math.round(x / e) * e; };
   for (const [k, x] of Object.entries(P.setores)) {
-    if (x.p != null) x.p = Math.round(x.p * N.rel * 1000) / 1000;
+    if (x.p != null) x.p = N.direto && x.pInt ? x.pInt : Math.round(x.p * N.rel * 1000) / 1000;
     const cal = (c.calibrado || {})[k]; if (cal) x.p = cal.p; // setor com gasto de TI observado no país
     x.rpe = c.rpe[k] ?? null;
     // dois algarismos significativos: o CAPU sai de médias, não de uma medida
     x.capu = x.capu != null && x.p != null && x.rpe ? arred(x.p * x.rpe / x.u) : null;
-    if (x.sE1 != null) x.sE1 = r2(Math.hypot(x.sE1, N.sNivel));
+    // nível direto (EUA): sem a dúvida do nível brasileiro, só a do país (e a variação entre setores no setor desconhecido)
+    if (N.direto && x.sE1 != null) { const I = P.incertezas; x.sNivel = r2(x.semSetor ? Math.hypot(N.sNivel, I.sSetor) : N.sNivel); x.sE1 = r2(Math.hypot(I.sEmpresa, x.sNivel)); if (x.sE2 != null) x.sE2 = r2(Math.hypot(x.sE1, I.sUso)); }
+    else if (x.sE1 != null) x.sE1 = r2(Math.hypot(x.sE1, N.sNivel));
     if (x.sE2 != null) x.sE2 = r2(Math.hypot(x.sE2, N.sCapu));
     x.ded = 0; // receita sem imposto sobre vendas: estatísticas oficiais e balanços em NIIF ou US GAAP
-    x.base = (cal ? cal.base : 'Brasil ' + fmtPct(BR.parametros.setores[k].p ?? 0, 1) + ' × ' + nf(N.rel, 3)) + (c.rpe[k] ? '; receita por funcionário: ' + c.codAtiv[k] : '');
+    x.base = (cal ? cal.base : N.direto && x.pInt ? 'Mediana internacional ' + fmtPct(x.pInt, 1) + ' (Avasant e Gartner, EUA e Canadá)' : 'Brasil ' + fmtPct(BR.parametros.setores[k].p ?? 0, 1) + ' × ' + nf(N.rel, 3)) + (c.rpe[k] ? '; receita por funcionário: ' + c.codAtiv[k] : '');
     x.ativ = c.codAtiv[k] || '';
   }
   P.nivel = N;
@@ -5253,10 +5263,10 @@ function montarPais(BR, c) {
       'equipe.sCapex': { fonte: 'Sem fonte local: média geométrica entre 13% (Avasant 2025, EUA e Canadá) e 32% (FGV, Brasil), como no México', aprox: true },
       'incertezas.sE5': { fonte: 'Parte de investimento entre 13% e 32% nas referências', aprox: true },
       categorias: { fonte: 'Sem fonte local: divisão das pesquisas da FGV (empresas médias e grandes) e da Techaisle (pequenas)', aprox: true },
-      'incertezas.rho': { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true },
       origens: { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true },
       modificadores: { fonte: 'Suposição inicial, a mesma do Brasil', aprox: true }
     }, c.fontes),
+    salarioMinimo: c.salarioMinimo || null,
     parametros: P
   };
 }
@@ -5272,6 +5282,7 @@ const ETAPAS_DEVENGADO = [['liquidado', 'Devengada'], ['pago', 'Paga'], ['empenh
 
 CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
   codigo: 'AR', nome: 'Argentina', locale: 'es-AR', moeda: 'ARS', simbolo: 'AR$', nomeMoeda: 'Peso argentino (AR$)', noPais: 'na Argentina', doPais: 'da Argentina',
+  salarioMinimo: { valor: 341000, ano: 2026, fonte: 'Salário Mínimo, Vital e Móvel de janeiro de 2026 (Conselho do Salário; sobe por mês)', url: 'https://www.argentina.gob.ar/trabajo/consejodelsalario' },
   // receita por funcionário de 2024 (ARCA) levada a 2025 com o crescimento nominal da economia (+48%: inflação média de 41,9% e PIB real +4,5%, FMI)
   nivel: { kPais: 0.40, tiPib: 0.0161, sNivel: 0.35, sCapu: 0.25, anoBase: 2025 },
   rpe: { seguros: 366200000, tecnologia: 194800000, servicos: 157600000, saude: 101100000, industria: 291600000, comercio: 365900000, logistica: 148100000, outros: 204600000 },
@@ -5346,6 +5357,7 @@ CONFIG.paises.AR = montarPais(CONFIG.paises.BR, {
 CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
   consulta: { rot: 'Buscar este RUT na nómina de empresas do SII', chave: v => { const t = String(v || '').toUpperCase().replace(/[^\dK]/g, ''); return t.length >= 8 ? String(+t.slice(0, -1)) : ''; }, fn: n => consultaRUT(n) },
   codigo: 'CL', nome: 'Chile', locale: 'es-CL', moeda: 'CLP', simbolo: 'CL$', nomeMoeda: 'Peso chileno (CL$)', noPais: 'no Chile', doPais: 'do Chile',
+  salarioMinimo: { valor: 539000, ano: 2026, fonte: 'Ingreso mínimo mensual de 2026 (Lei do salário mínimo, Dirección del Trabajo)', url: 'https://www.dt.gob.cl' },
   // vendas por trabalhador em tempo integral (SII, ano comercial 2025, em UF) × UF média de 2025 (CL$ 39.157)
   nivel: { kPais: 0.67, tiPib: 0.0288, sNivel: 0.28, sCapu: 0.25, anoBase: 2025 },
   rpe: { tecnologia: 166300000, servicos: 106300000, saude: 41350000, educacao: 23420000, industria: 296000000, comercio: 330400000, logistica: 172400000, outros: 159900000 },
@@ -5422,6 +5434,7 @@ CONFIG.paises.CL = montarPais(CONFIG.paises.BR, {
 CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
   consulta: { rot: 'Buscar este NIT no RUES e na Supersociedades', chave: v => { const t = soDigitos(v); return t.length >= 9 ? t.slice(0, 9) : ''; }, fn: n => consultaNIT(n) },
   codigo: 'CO', nome: 'Colômbia', locale: 'es-CO', moeda: 'COP', simbolo: 'COL$', nomeMoeda: 'Peso colombiano (COL$)', noPais: 'na Colômbia', doPais: 'da Colômbia',
+  salarioMinimo: { valor: 1750905, ano: 2026, fonte: 'Decreto 0159 de 2026 (Ministério do Trabalho, 19/02/2026), sem o auxílio de transporte', url: 'https://normograma.mintic.gov.co/mintic/compilacion/docs/decreto_0159_2026.htm' },
   nivel: { kPais: 0.70, tiPib: 0.0300, sNivel: 0.28, sCapu: 0.25, anoBase: 2024 },
   rpe: { tecnologia: 406800000, servicos: 170300000, saude: 230600000, educacao: 162700000, industria: 607400000, comercio: 762500000, logistica: 271800000, outros: 348800000 },
   codAtiv: { tecnologia: 'CIIU 61 e 62', servicos: 'serviços (pesquisa anual)', saude: 'CIIU 86', educacao: 'CIIU 854', industria: 'CIIU 10 a 33', comercio: 'CIIU 45 a 47', logistica: 'CIIU 52', outros: 'as três pesquisas' },
@@ -5492,6 +5505,7 @@ CONFIG.paises.CO = montarPais(CONFIG.paises.BR, {
 
 CONFIG.paises.PE = montarPais(CONFIG.paises.BR, {
   codigo: 'PE', nome: 'Peru', locale: 'es-PE', moeda: 'PEN', simbolo: 'S/', nomeMoeda: 'Sol peruano (S/)', noPais: 'no Peru', doPais: 'do Peru',
+  salarioMinimo: { valor: 1230, ano: 2026, fonte: 'Decreto Supremo 015-2026-TR: remuneração mínima vital de S/ 1.230 desde 01/10/2026', url: 'https://busquedas.elperuano.pe/dispositivo/EX/2559163-1' },
   nivel: { kPais: 0.52, tiPib: 0.0222, sNivel: 0.28, sCapu: 0.25, anoBase: 2023 },
   // vendas líquidas por pessoa ocupada nas grandes empresas, INEI (Cuadro 2.2); as faixas vêm da mesma tabela
   rpe: { tecnologia: 547000, servicos: 128000, saude: 197000, educacao: 97000, industria: 327000, comercio: 1097000, logistica: 305000, outros: 396000 },
@@ -5563,7 +5577,8 @@ CONFIG.paises.PE = montarPais(CONFIG.paises.BR, {
 CONFIG.paises.US = montarPais(CONFIG.paises.BR, {
   codigo: 'US', nome: 'Estados Unidos', locale: 'en-US', moeda: 'USD', simbolo: 'US$', nomeMoeda: 'Dólar americano (US$)', noPais: 'nos Estados Unidos', doPais: 'dos Estados Unidos',
   // as médias internacionais já são, na prática, americanas: fator 1, sem a mistura com as empresas brasileiras
-  nivel: { kPais: 1.00, tiPib: 0.0596, sNivel: 0.10, sCapu: 0.20, anoBase: 2022 },
+  nivel: { kPais: 1.00, tiPib: 0.0596, sNivel: 0.10, sCapu: 0.20, anoBase: 2022, direto: true },
+  salarioMinimo: { valor: 1257, ano: 2026, fonte: 'FLSA: US$ 7,25 por hora federal, × 40 horas × 52 semanas ÷ 12', url: 'https://www.dol.gov/agencies/whd/minimum-wage' },
   rpe: { seguros: 1114000, tecnologia: 589000, servicos: 268000, saude: 157000, educacao: 145000, industria: 580000, comercio: 838000, logistica: 222000, outros: 375000 },
   codAtiv: { seguros: 'NAICS 524', tecnologia: 'NAICS 51', servicos: 'NAICS 54', saude: 'NAICS 62', educacao: 'NAICS 61', industria: 'NAICS 31 a 33', comercio: 'NAICS 42 e 44 a 45', logistica: 'NAICS 48 e 49', outros: 'todos os setores' },
   fonteRpe: 'Census Bureau, SUSB 2022', rotRpe: 'todas as empresas',
@@ -5622,7 +5637,7 @@ CONFIG.paises.US = montarPais(CONFIG.paises.BR, {
     ['US-RI', 'Rhode Island'], ['US-TN', 'Tennessee'], ['US-TX', 'Texas'], ['US-UT', 'Utah'], ['US-VT', 'Vermont'], ['US-VA', 'Virgínia'], ['US-WV', 'Virgínia Ocidental'], ['US-WA', 'Washington'],
     ['US-WI', 'Wisconsin'], ['US-WY', 'Wyoming']],
   fontes: {
-    nivel: { fonte: '% da receita: o do Brasil × 1,00 ÷ 0,69, isto é, as medianas internacionais (Avasant e Gartner, empresas dos EUA e do Canadá) sem a mistura com as empresas brasileiras', aprox: true },
+    nivel: { fonte: '% da receita: as medianas internacionais por setor (Avasant e Gartner, empresas dos EUA e do Canadá), sem a mistura com as empresas brasileiras', aprox: true },
     porte: { fonte: 'Census Bureau, SUSB 2022: receita por funcionário em cada faixa de pessoas ÷ a de todas as empresas' },
     'equipe.fatorCLT': { fonte: 'BLS, pesquisa de custos do empregador, 2026: benefícios são 30% da remuneração; sobre o salário anual do OEWS, que já inclui as férias pagas, cerca de 1,29' },
     'equipe.sPessoal': { fonte: 'Avasant 2025: equipe interna, 30,8% do gasto de TI (EUA e Canadá)' },
@@ -5706,10 +5721,9 @@ function faixaEnquadramento(enq, anoRef, P) {
   if (enq === 'EPP') return { min: lim.ME, max: lim.EPP };
   return { min: lim.MEI, max: lim.EPP };
 }
-function nivelDigitalAuto(d) {
-  if (d.natureza === 'startup' || ['tecnologia', 'infocom'].includes((segDe(d) || {}).id)) return 'alta';
-  return 'media';
-}
+// automática = média em todos os setores: o % do setor já é a mediana do setor, e "alta" automática em Tecnologia e nas startups contava a
+// intensidade duas vezes (A7 da revisão de 14/12/2026). Alta ou baixa só quando a pessoa escolhe
+function nivelDigitalAuto(d) { return 'media'; }
 
 // inversa da normal padrão (algoritmo de Acklam): zNormal(0,25) ≈ −0,6745
 function zNormal(p) {
@@ -5724,18 +5738,72 @@ function zNormal(p) {
   const q = p - 0.5, t = q * q;
   return (((((a[0] * t + a[1]) * t + a[2]) * t + a[3]) * t + a[4]) * t + a[5]) * q / (((((b[0] * t + b[1]) * t + b[2]) * t + b[3]) * t + b[4]) * t + 1);
 }
-// índice de confiança, de 0 a 100, pela incerteza (escala em Métodos › Faixa provável e confiança); nível: alta de 70, média de 40
-const indiceConfianca = (s, I) => Math.round(clamp(100 * (I.escalaZero - s) / (I.escalaZero - I.escalaCem), 0, 100));
+// distribuição normal acumulada (Abramowitz e Stegun 7.1.26, erro menor que 1,5 × 10⁻⁷)
+function PhiNormal(x) {
+  const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2), y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+  return 0.5 * (1 + Math.sign(x) * y);
+}
+// confiança = 100 × chance de o valor real ficar entre o resultado ÷ 1,5 e o resultado × 1,5, com o erro normal em logaritmo de desvio s
+// (Métodos › Faixa provável e confiança). Nunca chega a 0: a faixa ±50% sempre tem alguma chance. Nível: alta de 70, média de 40
+const indiceConfianca = (s, I) => clamp(Math.round(100 * (2 * PhiNormal(Math.log(I.faixaConf || 1.5) / Math.max(s, 1e-6)) - 1)), 1, 100);
 const nivelConfianca = ic => ic >= 70 ? 'alta' : ic >= 40 ? 'média' : 'baixa';
 // PTAX de fechamento do último dia útil de dezembro, da tabela embutida
 function taxaPTAX(moeda, ano) { const t = ((PAIS.cambio.ptax || {})[moeda] || {})[ano]; return t ? { v: t[0], data: t[1] } : null; }
-// média ponderada em logaritmo; rho > 0 trata os valores como correlacionados (a incerteza cai menos)
-function juntarLog(es, rho) {
-  const sw = es.reduce((a, e) => a + 1 / (e.s * e.s), 0);
-  const lnv = es.reduce((a, e) => a + Math.log(e.v) / (e.s * e.s), 0) / sw;
-  for (const e of es) e.peso = (1 / (e.s * e.s)) / sw;
-  return { v: Math.exp(lnv), s: Math.sqrt((1 + rho * (es.length - 1)) / sw) };
+// χ² com 99% para 1 a 6 graus de liberdade: o limite do teste de coerência entre os caminhos
+const CHI2_99 = [0, 6.635, 9.210, 11.345, 13.277, 15.086, 16.812];
+function inverterMatriz(A) {
+  const n = A.length, M = A.map((r, i) => [...r, ...A.map((_, j) => +(i === j))]);
+  for (let i = 0; i < n; i++) {
+    let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[p][i])) p = r;
+    [M[i], M[p]] = [M[p], M[i]]; const d = M[i][i];
+    for (let j = 0; j < 2 * n; j++) M[i][j] /= d;
+    for (let r = 0; r < n; r++) if (r !== i) { const f = M[r][i]; for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[i][j]; }
+  }
+  return M.map(r => r.slice(n));
 }
+// mínimos quadrados generalizados em logaritmo (Métodos › Média ponderada). es: [{ v, s }]; cov(a, b): covariância dos erros de dois caminhos
+// (teto 0,999 σa σb). nu: peso t de Student (IRLS), para o caso em que os caminhos discordam além do que o modelo explica.
+// Devolve o valor central, o σ, os pesos (somam 1), o Q do teste de coerência e o resíduo padronizado de cada caminho
+function glsLog(es, cov = () => 0, nu = null) {
+  const k = es.length, x = es.map(e => Math.log(e.v));
+  const S0 = es.map((a, i) => es.map((b, j) => i === j ? a.s * a.s : Math.min(cov(a, b) || 0, 0.999 * a.s * b.s)));
+  let u = es.map(() => 1), lnF = 0, V = 0, w = [], Si = null;
+  for (let it = 0; it < (nu ? 30 : 1); it++) {
+    Si = inverterMatriz(S0.map((r, i) => r.map((v, j) => v / Math.sqrt(u[i] * u[j]))));
+    const a = Si.map(r => r.reduce((s, v) => s + v, 0)), sa = a.reduce((s, v) => s + v, 0);
+    w = a.map(v => v / sa); lnF = w.reduce((s, v, i) => s + v * x[i], 0); V = 1 / sa;
+    if (!nu) break;
+    const r = x.map((xi, i) => (xi - lnF) / Math.sqrt(Math.max(S0[i][i] - V, 0.01 * S0[i][i])));
+    u = r.map(ri => (nu + 1) / (nu + ri * ri));
+  }
+  const e = x.map(xi => xi - lnF); let Q = 0;
+  for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) Q += e[i] * Si[i][j] * e[j];
+  const res = e.map((ei, i) => ei / Math.sqrt(Math.max(S0[i][i] - V, 0.01 * S0[i][i])));
+  return { v: Math.exp(lnF), s: Math.sqrt(V), w, Q, res, u };
+}
+// junta os caminhos: GLS; peso negativo (possível com caminhos muito correlacionados) sai e a conta se refaz sem ele. Se Q passa do χ² de 99%,
+// os caminhos discordam além do que o modelo explica: com 3 ou mais, o isolado perde peso (t de Student, ν = I.nuT), e o σ é multiplicado pelo
+// fator de Birge √(Q ÷ (k − 1)), com teto I.birgeMax
+function juntarCaminhos(es, cov, I, semBirge = false) {
+  let ativos = es.slice(), b;
+  for (;;) {
+    b = glsLog(ativos, cov);
+    const neg = b.w.findIndex(w => w < -1e-12);
+    if (neg < 0 || ativos.length < 2) break;
+    ativos = ativos.filter((_, i) => i !== neg);
+  }
+  const k = ativos.length, lim = CHI2_99[Math.min(k - 1, CHI2_99.length - 1)] || Infinity, incoerente = k >= 2 && b.Q > lim;
+  let o = b, birge = 1;
+  if (incoerente) {
+    o = glsLog(ativos, cov, k >= 3 ? I.nuT : null);
+    if (!semBirge) birge = Math.min(I.birgeMax, Math.sqrt(Math.max(1, o.Q / (k - 1))));
+  }
+  const pesos = new Map(es.map(e => [e, 0])); ativos.forEach((e, i) => pesos.set(e, o.w[i]));
+  let maisLonge = null, rmax = -1; b.res.forEach((ri, i) => { if (Math.abs(ri) > rmax) { rmax = Math.abs(ri); maisLonge = ativos[i]; } });
+  return { v: o.v, sGLS: o.s, s: o.s * birge, birge, Q: b.Q, qLimite: lim, k, incoerente, pesos, maisLonge, residuo: rmax };
+}
+// compatibilidade: média ponderada de caminhos independentes (grava e.peso)
+function juntarLog(es) { const j = juntarCaminhos(es, () => 0, { nuT: 4, birgeMax: 1 }, true); for (const e of es) e.peso = j.pesos.get(e); return { v: j.v, s: j.sGLS }; }
 
 /* ---------- receita líquida da operação no Brasil ---------- */
 // a receita pode vir de vários anos: a linha principal (faturamento, fatAno, fatMeses) e as de outros anos (receitasAnos)
@@ -5779,7 +5847,7 @@ function receitaEmpresa(d, P, c) {
     const nFunc = c.func ?? (c.usInf && L.u ? c.usInf / L.u : null), oF = c.func ? d.funcionarios.o : c.usInf ? d.usuarios.o : null;
     const rs = R.beta == null && !R.anoRef ? c.rpeSeg : null, rpe = rs ? rs.v : L.rpe; // a lista do Personalizado (anoRef) usa a própria receita por funcionário
     if (nFunc && rpe) {
-      const sM = R.sFunc + (c.pequena ? I.extraPequena : 0), pF = { rot: c.func ? 'Funcionários' : 'Funcionários (usuários ÷ ' + nf(L.u, 2) + ')', val: nf(nFunc, 0) };
+      const sM = Math.hypot(R.sFunc, c.pequena ? I.extraPequena : 0), pF = { rot: c.func ? 'Funcionários' : 'Funcionários (usuários ÷ ' + nf(L.u, 2) + ')', val: nf(nFunc, 0) };
       let v, partes;
       if (R.beta != null) {
         // modo calibrado: curva da base de empresas; fora da faixa de tamanhos da base, o ajuste de porte para no limite
@@ -5797,7 +5865,7 @@ function receitaEmpresa(d, P, c) {
       // ajuste local da calibração (estado, cidade, setor na cidade)
       const loc = fatorLocal(R.local, c.linhaId, d.uf, d.municipio);
       if (loc) { v *= loc.f; partes.push({ op: '×', rot: 'Ajuste local da base: ' + textoLocal(loc), val: nf(loc.f, 3) }); out.local = loc; }
-      out.caminhos.push({ cod: 'RF', nome: 'Pelos funcionários', v, s: Math.sqrt(sM * sM + sOrig(oF) ** 2), origem: oF || 'terceiros', partes });
+      out.caminhos.push({ cod: 'RF', nome: 'Pelos funcionários', v, s: Math.sqrt(sM * sM + sOrig(oF) ** 2), sN: sOrig(oF), origem: oF || 'terceiros', partes });
     }
     if (d.natureza === 'subsidiaria' && valorPos(d.globalRec)) {
       const moeda = d.globalMoeda || 'USD', anoG = +d.globalAno || ano - 1, txInf = valorPos({ v: d.globalTaxa });
@@ -5817,7 +5885,7 @@ function receitaEmpresa(d, P, c) {
           const cr = crescer(anoG);
           if (cr.dt < 0) { cr.dt = 0; cr.f = 1; } // receita global de ano posterior fica como está
           G.share = share; G.dt = cr.dt; G.fator = cr.f;
-          out.caminhos.push({ cod: 'RG', nome: 'Pela receita global do grupo', v: G.vBRL * share * cr.f, origem: d.globalRec.o || 'terceiros',
+          out.caminhos.push({ cod: 'RG', nome: 'Pela receita global do grupo', v: G.vBRL * share * cr.f, origem: d.globalRec.o || 'terceiros', sN: G.shareFonte === 'funcionarios' ? sOrig(oF) : 0,
             s: Math.sqrt(sOrig(d.globalRec.o) ** 2 + sShare * sShare + cr.dt * I.sigmaG ** 2),
             partes: [{ rot: 'Receita global em ' + (PAIS.moeda === 'BRL' ? 'reais' : 'moeda local'), val: fmtRS(G.vBRL) },
               { op: '×', rot: G.shareFonte === 'informada' ? 'Participação ' + PAIS.doPais + ' informada' : 'Participação ' + PAIS.doPais + ' pelos funcionários', val: fmtPct(share, 2) }]
@@ -5832,9 +5900,13 @@ function receitaEmpresa(d, P, c) {
         partes: [{ rot: 'Meio da faixa legal ' + c.enq + ' (' + fmtRS(fx.min) + ' a ' + fmtRS(fx.max) + ')', val: fmtRS(Math.sqrt(fx.min * fx.max)) }] });
     }
     if (out.caminhos.length) {
-      const e = juntarLog(out.caminhos, I.rho);
+      // pelos funcionários e pela receita global com a participação pelos funcionários usam o mesmo número de funcionários: a covariância é a
+      // incerteza desse dado. A faixa do enquadramento é independente (antes, ρ = 0,5 entre todos, sem base)
+      const j = juntarCaminhos(out.caminhos, (a, b) => (a.sN || 0) * (b.sN || 0), I, true), e = { v: j.v, s: j.sGLS };
+      for (const x of out.caminhos) x.peso = j.pesos.get(x);
       if (out.faixaEnq) e.v = clamp(e.v, out.faixaEnq.min, out.faixaEnq.max);
       e.p10 = e.v * Math.exp(-Z90 * e.s); e.p90 = e.v * Math.exp(Z90 * e.s);
+      const z99 = (P.verificacao || {}).z99 || 2.576; e.p01 = e.v * Math.exp(-z99 * e.s); e.p99 = e.v * Math.exp(z99 * e.s);
       out.estimativa = e;
     } else if (!out.avisos.length) out.avisos.push(rpe ? 'Faltam os funcionários' + (d.natureza === 'subsidiaria' ? ' (ou a receita global do grupo)' : '') + '.'
       : 'Sem receita por funcionário para “' + L.nome + '”.');
@@ -5846,7 +5918,8 @@ function receitaEmpresa(d, P, c) {
     if (est) {
       out.comparacao = true;
       // receita oficial (DRE, balanço, base pública) não recebe aviso: a estimativa pelos funcionários é que pode errar
-      if (inf.o !== 'oficial' && (inf.v < est.p10 || inf.v > est.p90)) out.avisos.push('Receita fora da faixa estimada (' + fmtRS(est.p10) + ' a ' + fmtRS(est.p90) + ').');
+      // faixa de 99%: com a de 90%, 1 em cada 10 empresas normais receberia o aviso
+      if (inf.o !== 'oficial' && (inf.v < est.p01 || inf.v > est.p99)) out.avisos.push('Receita fora da faixa estimada (' + fmtRS(est.p01) + ' a ' + fmtRS(est.p99) + ').');
     }
   } else if (est) { out.usada = { v: est.v, s: est.s }; out.modo = 'estimada'; }
   else if (c.enq) { // sem receita e sem estimativa pedida: meio da faixa legal (regra das pequenas)
@@ -5862,6 +5935,8 @@ function receitaEmpresa(d, P, c) {
 }
 
 /* ---------- cálculo principal ---------- */
+// nome do dado nas listas da verificação e da confiança
+const ROT_CAMPO_VERIF = { faturamento: 'receita', funcionarios: 'funcionários', profTI: 'profissionais de TI', adicoes: 'adições', reais: 'gasto de TI do ano', gastoDeclarado: 'gasto de TI do ano' };
 function calcular(d, P, opts = {}) {
   const ano = opts.ano ?? new Date().getFullYear();
   const calib = opts.semCalib ? null : (opts.calib || null), usaPct = !!(calib && (calib.ps || calib.tab)); // CR e Personalizado: só receita × percentual
@@ -5929,11 +6004,13 @@ function calcular(d, P, opts = {}) {
   r.receita = rec;
   let E1 = null;
   if (rec.usada && L.p != null && !rec.e1Fora && !usaPct) {
-    const u = rec.usada, sMod = L.sE1 + (pequena ? I.extraPequena : 0);
+    // incertezas independentes somam em quadratura (antes, a da pequena empresa somava em linha reta)
+    const u = rec.usada, sMod = Math.hypot(L.sE1, pequena ? I.extraPequena : 0);
     const v = u.v * L.p * f1 * Mmod;
     E1 = est('E1', 'Pela receita', v, sMod, u.s,
       fmtRS(u.v) + (rec.modo === 'enquadramento' ? ' (meio da faixa ' + enq + ')' : '') + ' × ' + fmtPct(L.p) + ' × ' + nf(f1, 2) + ' × ' + nf(Mmod, 2), {
         modelo: true, origem: rec.modo === 'informada' ? rec.informada.o : rec.modo === 'enquadramento' ? 'enquadramento' : 'estimado',
+        comp: { empresa: I.sEmpresa, nivel: Math.sqrt(Math.max(0, L.sE1 ** 2 - I.sEmpresa ** 2)), pequena: pequena ? I.extraPequena : 0, entrada: u.s },
         partes: [{ rot: rotRec, val: fmtRS(u.v) },
           { op: '×', rot: '% da receita gasto com TI no setor', val: fmtPct(L.p) },
           { op: '×', rot: 'Ajuste de porte', val: nf(f1, 2) },
@@ -5950,6 +6027,7 @@ function calcular(d, P, opts = {}) {
     E2 = est('E2', 'Pelo número de usuários', v, L.sE2, sOrig(usuariosOrig),
       nf(usuarios, 0) + ' usuários × ' + fmtRS(capu) + ' × ' + nf(f2, 3) + ' × ' + nf(Ief, 3) + ' × ' + nf(Mmod, 2), {
         modelo: true, origem: usuariosOrig || 'terceiros', capu,
+        comp: { empresa: I.sEmpresa, nivel: Math.sqrt(Math.max(0, L.sE1 ** 2 - I.sEmpresa ** 2)), uso: Math.sqrt(Math.max(0, L.sE2 ** 2 - L.sE1 ** 2)), entrada: sOrig(usuariosOrig) },
         partes: [{ rot: usInf ? 'Usuários de computador' : 'Usuários (funcionários × ' + nf(L.u, 2) + ')', val: nf(usuarios, 0) },
           { op: '×', rot: rpeSeg ? 'Gasto por usuário no segmento ' + rpeSeg.nome + ', por ano (o do setor × a receita por funcionário do segmento ÷ a do setor)' : 'Gasto por usuário no setor, por ano', val: fmtRS(capu) },
           { op: '×', rot: 'Ajuste de porte', val: nf(f2, 3) },
@@ -5966,7 +6044,7 @@ function calcular(d, P, opts = {}) {
     custoEquipe = prof * salUso * 12 * P.equipe.fatorCLT;
     if (!usaPct) E3 = est('E3', 'Pela equipe de TI', custoEquipe / sp, I.sE3, sOrig(d.profTI.o),
       nf(prof, 0) + ' profissionais × ' + fmtRS(salUso) + ' × 12 × ' + nf(P.equipe.fatorCLT, 1) + ' ÷ ' + nf(sp, 2), {
-        modelo: true, origem: d.profTI.o || 'terceiros',
+        modelo: true, origem: d.profTI.o || 'terceiros', comp: { metodo: I.sE3, entrada: sOrig(d.profTI.o) },
         partes: [{ rot: 'Profissionais de TI', val: nf(prof, 0) },
           { op: '×', rot: valorPos(d.salarioTI) ? 'Salário médio informado, por mês' : 'Salário médio de TI ' + (sal ? 'em ' + d.uf : PAIS.noPais) + ', por mês', val: fmtRS(salUso) },
           { op: '×', rot: 'Meses', val: '12' },
@@ -5982,7 +6060,7 @@ function calcular(d, P, opts = {}) {
     const sc = linhaId === 'bancos' ? P.equipe.sCapexBancos : P.equipe.sCapex;
     E5 = est('E5', 'Pelos investimentos no balanço', adic / sc, I.sE5, sOrig(d.adicoes.o),
       fmtRS(adic) + ' ÷ ' + nf(sc, 2), {
-        modelo: true, origem: d.adicoes.o || 'terceiros',
+        modelo: true, origem: d.adicoes.o || 'terceiros', comp: { metodo: I.sE5, entrada: sOrig(d.adicoes.o) },
         partes: [{ rot: 'Adições do ano em software e equipamentos', val: fmtRS(adic) },
           { op: '÷', rot: 'Parte do investimento no gasto de TI', val: fmtPct(sc, 0) }]
       });
@@ -5995,7 +6073,7 @@ function calcular(d, P, opts = {}) {
   else if (tabCR && rec.usada) {
     const sg = segmentoTab(d, Tinfo), S = calib.tab[sg], pUF = d.uf ? S.uf[d.uf] : null, p0 = pUF ?? S.nac, u = rec.usada;
     EP = est('EP', 'Pela receita e o percentual do segmento', u.v * p0, calib.s, u.s, fmtRS(u.v) + ' × ' + fmtPct(p0, 2), {
-      modelo: true, pct: true, p: p0, local: null, capex: !!Tinfo.capex, origem: rec.modo === 'informada' ? rec.informada.o : rec.modo === 'enquadramento' ? 'enquadramento' : 'estimado',
+      modelo: true, pct: true, p: p0, local: null, capex: !!Tinfo.capex, origem: rec.modo === 'informada' ? rec.informada.o : rec.modo === 'enquadramento' ? 'enquadramento' : 'estimado', comp: { metodo: calib.s, entrada: u.s },
       partes: [{ rot: ehOrgaoPublico(d) ? 'Despesa empenhada total' : rotRec, val: fmtRS(u.v) },
         { op: '×', rot: Tinfo.oficial ? Tinfo.rotPct + ', ' + rotGrupoPers(S, d.uf) : Tinfo.rotPct + ', ' + S.nome + (pUF != null ? ' em ' + d.uf : (Object.keys(S.uf).length ? ', média nacional' + (d.uf ? ' (sem valor para ' + d.uf + ')' : '') : Tinfo.capex ? ', valor único do segmento' : '')), val: fmtPct(p0, 2) }]
     });
@@ -6006,7 +6084,7 @@ function calcular(d, P, opts = {}) {
     else {
       const loc = fatorLocal(calib.local, linhaId, d.uf, d.municipio), fl = loc ? loc.f : 1, u = rec.usada, nS = calib.nS[linhaId];
       EP = est('EP', 'Pela receita e o percentual da base', u.v * p0 * fl, calib.s, u.s, fmtRS(u.v) + ' × ' + fmtPct(p0, 2) + (loc ? ' × ' + nf(fl, 2) : ''), {
-        modelo: true, pct: true, p: p0, local: loc, origem: rec.modo === 'informada' ? rec.informada.o : rec.modo === 'enquadramento' ? 'enquadramento' : 'estimado',
+        modelo: true, pct: true, p: p0, local: loc, origem: rec.modo === 'informada' ? rec.informada.o : rec.modo === 'enquadramento' ? 'enquadramento' : 'estimado', comp: { metodo: calib.s, entrada: u.s },
         partes: [{ rot: rotRec, val: fmtRS(u.v) },
           { op: '×', rot: pd ? '% da receita gasto com TI informado pelo usuário: ' + pd.rot : '% da receita gasto com TI nas empresas da base' + (nS ? ', neste setor (' + nf(nS, 0) + ' empresas)' : ' (percentual geral)'), val: fmtPct(p0, 2) },
           ...(loc ? [{ op: '×', rot: 'Ajuste por lugar: ' + textoLocal(loc), val: nf(fl, 2) }] : [])]
@@ -6019,9 +6097,9 @@ function calcular(d, P, opts = {}) {
   if (contr && !tabCR) {
     const v = E3 ? contr + custoEquipe : contr / (1 - sp), et = ehOrgaoPublico(d) ? etapaDespesa(d) : 'liquidado';
     const sEt = { pago: I.extraPago, empenhado: I.extraEmpenhado, dotacao: I.extraDotacao }[et] || 0, rotK = ehOrgaoPublico(d) ? 'Despesa de TI, ' + nomeEtapa(d) : 'Contratos de TI';
-    E4p = est('E4p', 'Pelos contratos de TI', v, I.sE4p + sEt, sOrig(d.contratos.o),
+    E4p = est('E4p', 'Pelos contratos de TI', v, Math.hypot(I.sE4p, sEt), sOrig(d.contratos.o),
       E3 ? fmtRS(contr) + ' + equipe ' + fmtRS(custoEquipe) : fmtRS(contr) + ' ÷ (1 − ' + nf(sp, 2) + ')', {
-        origem: d.contratos.o || 'terceiros',
+        origem: d.contratos.o || 'terceiros', comp: { metodo: I.sE4p, etapa: sEt, entrada: sOrig(d.contratos.o) }, parteEquipe: E3 ? custoEquipe / v : 0,
         partes: E3 ? [{ rot: rotK, val: fmtRS(contr) }, { op: '+', rot: 'Custo anual da equipe de TI', val: fmtRS(custoEquipe) }]
           : [{ rot: rotK, val: fmtRS(contr) }, { op: '÷', rot: 'Parte do gasto fora da equipe interna', val: fmtPct(1 - sp, 0) }]
       });
@@ -6035,7 +6113,7 @@ function calcular(d, P, opts = {}) {
     const sIn = sOrig(u.o);
     E0 = est('E0', 'Pelo gasto real informado', u.v * Math.pow(1 + g, anos), 0, Math.sqrt(sIn * sIn + n * I.sigmaG * I.sigmaG),
       fmtRS(u.v) + ' (' + u.ano + ') × (1 + ' + fmtPct(g) + ')^' + anos, {
-        real: true, origem: u.o || 'terceiros',
+        real: true, origem: u.o || 'terceiros', comp: { entrada: sIn, anos: Math.sqrt(n) * I.sigmaG },
         partes: [{ rot: 'Gasto real de ' + u.ano, val: fmtRS(u.v) },
           { op: '×', rot: 'Crescimento de ' + n + (n > 1 ? ' anos' : ' ano') + ' a ' + fmtPct(g) + ' ao ano' + (anos < 0 ? ', para trás' : ''), val: nf(Math.pow(1 + g, anos), 3) }]
       });
@@ -6045,71 +6123,119 @@ function calcular(d, P, opts = {}) {
   // E4
   let E4 = null;
   if (decl && !tabCR) E4 = est('E4', 'Pelo gasto declarado do ano', decl, 0, sOrig(oDecl), fmtRS(decl) + ' (valor informado)', {
-    real: true, origem: oDecl || 'terceiros', partes: [{ rot: (declInf ? 'Gasto declarado de ' : 'Gasto real de ') + ano, val: fmtRS(decl) }]
+    real: true, origem: oDecl || 'terceiros', comp: { entrada: sOrig(oDecl) }, partes: [{ rot: (declInf ? 'Gasto declarado de ' : 'Gasto real de ') + ano, val: fmtRS(decl) }]
   });
 
   // vazio?
   const temPorte = fat || func || usInf || prof || enq || reais.length || decl || contr || adic || !!rec.usada;
   if (!temPorte) { r.vazio = true; r.msgVazio = 'Falta ao menos um dado de porte'; return r; }
 
-  // Etapa 1: modelo. Os dois caminhos de mercado (E1, E2) usam médias do setor e erram juntos quando a empresa foge da média:
-  // entram com a correlação ρ. Equipe de TI (E3), balanço (E5) e percentual do método (EP) erram por outros motivos: entram como independentes
-  const modelo = [E1, E2, E3, E5, EP].filter(Boolean), mercado = [E1, E2].filter(Boolean), proprios = [E3, E5, EP].filter(Boolean);
-  let M = null;
-  if (modelo.length) {
-    const grupos = [];
-    if (mercado.length) {
-      const sw = mercado.reduce((a, e) => a + 1 / (e.s * e.s), 0), n = mercado.length;
-      for (const e of mercado) e.pesoGrupo = (1 / (e.s * e.s)) / sw;
-      grupos.push({ v: Math.exp(mercado.reduce((a, e) => a + Math.log(e.v) / (e.s * e.s), 0) / sw), s: Math.sqrt((1 + I.rho * (n - 1)) / sw), es: mercado });
+  // Etapa 1: verificação dos dados (Métodos › Verificação dos dados). Nenhum dado sai da conta: o caminho do dado que foge do limite perde
+  // precisão pelo tamanho do excesso (σ extra em quadratura), e o resultado diz qual dado é
+  const V = P.verificacao || {}, verificacao = r.verificacao = [];
+  const vezes = x => nf(x, x < 10 ? 1 : 0);
+  const marcar = (e, x, campo, texto) => { if (e) e.comp.verif = Math.hypot(e.comp.verif || 0, x); verificacao.push({ campo, caminho: e ? e.cod : null, excesso: x, texto }); };
+  const RF = (rec.caminhos || []).find(x => x.cod === 'RF');
+  if (!usaPct && V.kRpe && rec.modo === 'informada' && RF && func) {
+    // receita × funcionários: δ = |ln(receita ÷ receita pelos funcionários)| acima de kRpe desvios da receita por funcionário entre empresas
+    const R0 = rec.usada.v, dl = Math.abs(Math.log(R0 / RF.v)), lim = V.kRpe * V.sRpe;
+    if (dl > lim) {
+      // perde precisão o dado de origem pior; com a mesma origem, a receita se ela dá menos de 12 salários mínimos por funcionário, senão os funcionários
+      const oR = sOrig(rec.informada.o), oN = sOrig(d.funcionarios.o), sm = (PAIS.salarioMinimo || {}).valor;
+      const culpaR = oR > oN || (oR === oN && !!sm && R0 / func < 12 * sm && func <= 300000);
+      const rpf = R0 / func, ref = RF.v / func, lado = rpf < ref ? 'abaixo' : 'acima';
+      const txt = `${fmtRS(rpf)} de receita por funcionário, ${vezes(Math.exp(dl))} vezes ${lado} do segmento (${fmtRS(ref)}).`;
+      marcar(culpaR ? E1 : (usInf ? null : E2), dl - lim, culpaR ? 'faturamento' : 'funcionarios',
+        culpaR ? `Receita (${fmtRS(R0)}): ${txt}` : `Funcionários (${nf(func, 0)}): ${txt}`);
     }
-    for (const e of proprios) { e.pesoGrupo = 1; grupos.push({ v: e.v, s: e.s, es: [e] }); }
-    const sw = grupos.reduce((a, g) => a + 1 / (g.s * g.s), 0), sM = 1 / Math.sqrt(sw), lnM = grupos.reduce((a, g) => a + Math.log(g.v) / (g.s * g.s), 0) / sw;
-    for (const g of grupos) for (const e of g.es) e.pesoModelo = e.pesoGrupo * (1 / (g.s * g.s)) / sw;
-    M = { v: Math.exp(lnM), s: sM, sBruto: sM, vBruto: Math.exp(lnM), n: modelo.length, sw, sMercado: grupos.length && mercado.length ? grupos[0].s : null, pct: usaPct, p: EP ? EP.p : null, local: EP ? EP.local : null };
+  }
+  if (E3 && func && !ehOrgaoPublico(d)) {
+    const lim = (linhaId === 'tecnologia' ? V.equipeTec : V.equipe) * func;
+    if (lim && prof > lim) marcar(E3, Math.log(prof / lim) + 1, 'profTI', prof > func ? `Mais profissionais de TI (${nf(prof, 0)}) que funcionários (${nf(func, 0)}).`
+      : `Profissionais de TI (${nf(prof, 0)}) = ${fmtPct(prof / func, 0)} dos funcionários (${nf(func, 0)}).`);
+  }
+  let adicFora = false;
+  if (E5 && r.fatUsado && V.adicoes && adic > V.adicoes * r.fatUsado) {
+    adicFora = true;
+    marcar(E5, Math.log(adic / (V.adicoes * r.fatUsado)) + 1, 'adicoes', `Adições (${fmtRS(adic)}) = ${fmtPct(adic / r.fatUsado, 0)} da receita (${fmtRS(r.fatUsado)}).`);
+  }
+  // parcela ausente (undefined) vale 0: um σ NaN apagaria o resultado inteiro
+  const sigmaDe = c => Math.hypot(...Object.values(c).map(x => Number.isFinite(x) ? x : 0));
+  for (const e of r.ests) if (e.comp) { e.sVerif = e.comp.verif || 0; e.s = sigmaDe(e.comp); }
+
+  // Etapa 2: junção (Métodos › Média ponderada). Mínimos quadrados generalizados: E1 e E2 dividem o erro do % do setor (variação entre empresas e
+  // nível do setor), então a covariância deles é esse erro; com a equipe nos contratos, E3 e E4p dividem o erro do número de profissionais.
+  // Os outros pares são independentes. tf troca as parcelas de incerteza (para medir o que baixa a confiança)
+  const caminhos = [E1, E2, E3, E5, EP, E0, E4p].filter(Boolean), modelo = [E1, E2, E3, E5, EP].filter(Boolean);
+  const juntar = (tf = c => c, semBirge = false) => {
+    const it = new Map();
+    for (const e of [...caminhos, E4].filter(Boolean)) { const c = tf(Object.assign({}, e.comp), e); it.set(e, { e, cod: e.cod, v: e.v, comp: c, s: Math.max(sigmaDe(c), 1e-4) }); }
+    const cov = (a, b) => {
+      const par = (x, y) => (a.cod === x && b.cod === y) || (a.cod === y && b.cod === x);
+      if (par('E1', 'E2')) return (a.comp.empresa || 0) ** 2 + (a.comp.nivel || 0) ** 2;
+      if (par('E3', 'E4p')) { const x3 = a.cod === 'E3' ? a : b, x4 = a.cod === 'E3' ? b : a; return x4.e.parteEquipe * (x3.comp.entrada || 0) ** 2; }
+      return 0;
+    };
+    const lista = es => es.map(e => it.get(e));
+    const jM = modelo.length ? juntarCaminhos(lista(modelo), cov, I, semBirge) : null;
+    if (E4) {
+      // gasto do ano: vale como informado; se ele fica fora da faixa de 99% do modelo de mercado, só o excesso entra no σ dele
+      const x4 = it.get(E4), exc = jM ? Math.max(0, Math.abs(Math.log(E4.v / jM.v)) - V.z99 * jM.s) : 0;
+      return { E4: true, v: E4.v, sGLS: x4.s, s: Math.hypot(x4.s, semBirge ? 0 : exc), exc, jM };
+    }
+    if (!caminhos.length) return { jM };
+    return Object.assign(juntarCaminhos(lista(caminhos), cov, I, semBirge), { jM });
+  };
+  const J = juntar(c => c, !!opts.semDivergencia);
+  let M = null;
+  if (J.jM) {
+    for (const [x, w] of J.jM.pesos) x.e.pesoModelo = w;
+    M = { v: J.jM.v, s: J.jM.s, sBruto: J.jM.s, vBruto: J.jM.v, n: modelo.length, pct: usaPct, p: EP ? EP.p : null, local: EP ? EP.local : null };
   }
   r.modelo = M; r.usaPct = usaPct; r.capex = tabCR && !!calib.info.capex; r.rotTI = tabCR && calib.info.rotTI || '';
 
-  // Etapa 2: final
-  let F, sF, sDisp = 0, comps = [];
-  if (E4) { F = E4.v; sF = E4.s; E4.peso = 1; }
-  else {
-    if (M) comps.push({ id: 'M', v: M.v, s: M.s });
-    if (E0) comps.push({ id: 'E0', v: E0.v, s: E0.s, e: E0 });
-    if (E4p) comps.push({ id: 'E4p', v: E4p.v, s: E4p.s, e: E4p });
-    if (!comps.length) { r.vazio = true; r.msgVazio = tabCR && ehOrgaoPublico(d) ? (Tinfo.semOrgao ? 'Método sem dados para órgão público.' : 'Falta a despesa empenhada total.') : usaPct ? 'Falta a receita ou os funcionários.' : 'Faltam gasto real, equipe de TI ou contratos.'; return r; }
-    const sw = comps.reduce((a, c) => a + 1 / (c.s * c.s), 0);
-    F = Math.exp(comps.reduce((a, c) => a + Math.log(c.v) / (c.s * c.s), 0) / sw);
-    sF = 1 / Math.sqrt(sw);
-    for (const c of comps) {
-      const sh = (1 / (c.s * c.s)) / sw;
-      if (c.id === 'M') { for (const e of modelo) e.peso = e.pesoModelo * sh; M.peso = sh; }
-      else c.e.peso = sh;
-    }
-    // divergência
-    const ativos = [E0, E1, E2, E3, E4p, E5, EP].filter(Boolean);
-    if (ativos.length >= 2) {
-      const lnF = Math.log(F);
-      let sw2 = 0, acc = 0, maisLonge = null, dmax = -1;
-      for (const e of ativos) {
-        const w = 1 / (e.s * e.s), dv = Math.log(e.v) - lnF;
-        sw2 += w; acc += w * dv * dv;
-        if (Math.abs(dv) > dmax) { dmax = Math.abs(dv); maisLonge = e; }
-      }
-      sDisp = Math.sqrt(acc / sw2);
-      r.maisDistante = maisLonge;
-    }
+  // Etapa 3: resultado
+  let F, sF, sFinal;
+  if (E4) {
+    F = E4.v; sF = J.sGLS; sFinal = J.s; E4.peso = 1; r.excessoE4 = J.exc;
+    if (J.exc > 0) marcar(null, J.exc, realDoAno && !declInf ? 'reais' : 'gastoDeclarado',
+      `Gasto de TI de ${ano} (${fmtRS(E4.v)}) ${vezes(E4.v > M.v ? E4.v / M.v : M.v / E4.v)} vezes ${E4.v > M.v ? 'acima' : 'abaixo'} do calculado pelas médias de mercado (${fmtRS(M.v)}).`);
+  } else {
+    if (J.v == null) { r.vazio = true; r.msgVazio = tabCR && ehOrgaoPublico(d) ? (Tinfo.semOrgao ? 'Método sem dados para órgão público.' : 'Falta a despesa empenhada total.') : usaPct ? 'Falta a receita ou os funcionários.' : 'Faltam gasto real, equipe de TI ou contratos.'; return r; }
+    F = J.v; sF = J.sGLS; sFinal = J.s;
+    for (const [x, w] of J.pesos) x.e.peso = w;
+    if (M) M.peso = modelo.reduce((a, e) => a + (e.peso || 0), 0);
+    Object.assign(r, { Q: J.Q, qLimite: J.qLimite, kCaminhos: J.k, birge: J.birge, alerta: J.incoerente, maisDistante: J.incoerente && J.maisLonge ? J.maisLonge.e : null });
   }
-  let sFinal = (E4 || opts.semDivergencia) ? sF : Math.max(sF, sDisp);
-  r.alerta = !E4 && !opts.semDivergencia && sDisp > 1.5 * sF;
-  const temReal = !!(E0 || E4 || E4p);
-  sFinal = Math.max(sFinal, temReal ? I.pisoComReal : I.pisoSemReal);
-  if (E5 && !E4 && F < adic) { F = adic; r.pisoAdicoes = true; }
+  if (!r.alerta) r.alerta = false;
+  const temReal = !!(E0 || E4 || E4p), piso = temReal ? I.pisoComReal : I.pisoSemReal;
+  sFinal = Math.max(sFinal, piso);
+  // as adições do balanço são um piso do gasto, só quando plausíveis (até verificacao.adicoes da receita)
+  if (E5 && !E4 && F < adic && !adicFora) { F = adic; r.pisoAdicoes = true; }
+
+  // o que baixa a confiança: a confiança que haveria sem cada parcela da incerteza (Resultado › Por que a faixa tem essa largura)
+  r.reducoes = [];
+  if (!opts.semDivergencia) {
+    const icSem = (tf, semB = false) => { const j = juntar(tf, semB); return indiceConfianca(Math.max(j.s, piso), I); }, ic0 = indiceConfianca(sFinal, I);
+    const nomesVerif = verificacao.map(x => ROT_CAMPO_VERIF[x.campo] || x.campo).filter((x, i, a) => a.indexOf(x) === i);
+    const casos = [
+      ['empresa', 'Variação do gasto de TI entre empresas do mesmo setor', c => Object.assign(c, { empresa: 0 })],
+      ['nivel', 'Dúvida sobre o nível do setor', c => Object.assign(c, { nivel: 0 })],
+      ['origem', 'Dados sem documento oficial, estimados ou de período incompleto', c => Object.assign(c, { entrada: Math.min(c.entrada ?? 0, P.origens.oficial) })],
+      ['incoerentes', 'Dados incoerentes' + (nomesVerif.length ? ': ' + nomesVerif.join(', ') : ''), c => Object.assign(c, { verif: 0 }), true],
+      ['pequena', 'Pequena empresa: referências de médias e grandes', c => Object.assign(c, { pequena: 0 })]
+    ];
+    for (const [id, rot, tf, semB] of casos) {
+      if (id === 'incoerentes' && !verificacao.length && !(r.birge > 1)) continue;
+      const ic = icSem(tf, semB); if (ic - ic0 >= 1) r.reducoes.push({ id, rot, ic, ganho: ic - ic0 });
+    }
+    r.reducoes.sort((a, b) => b.ganho - a.ganho);
+  }
 
   const p10 = F * Math.exp(-Z90 * sFinal), p90 = F * Math.exp(Z90 * sFinal);
   const ic = indiceConfianca(sFinal, I);
   Object.assign(r, {
-    F, sigmaF: sF, sDisp, sigmaFinal: sFinal, p10, p90, ic, temReal, E4ativo: !!E4,
+    F, sigmaF: sF, sigmaFinal: sFinal, p10, p90, ic, temReal, E4ativo: !!E4,
     pctLo: Math.round((p10 / F - 1) * 100), pctHi: Math.round((p90 / F - 1) * 100),
     icNivel: nivelConfianca(ic)
   });
@@ -6136,6 +6262,141 @@ function calcular(d, P, opts = {}) {
   }
   r.reais = reais;
   return r;
+}
+
+/* ---------- consistência entre os campos: só avisos, a conta usa o que foi digitado ---------- */
+// Cada regra devolve { campo, tipo, texto }: tipo C = contradição (impossível por definição ou por lei), A = atípico (fora de 99% do esperado).
+// campo = o id do elemento de aviso (#v-campo). Os textos dizem o fato e o número. Os limites estão em Métodos › Consistência dos dados
+function consistencia(d, r, P, ano, anoAtual = new Date().getFullYear()) {
+  const out = [], av = (campo, tipo, texto) => out.push({ campo, tipo, texto });
+  if (!d || !P) return out;
+  const orgao = ehOrgaoPublico(d), C = P.crescimento, V = P.verificacao || {}, sm = (PAIS.salarioMinimo || {}).valor || null;
+  const func = orgao ? null : valorPos(d.funcionarios), prof = valorPos(d.profTI), us = orgao ? null : valorPos(d.usuarios);
+  const rc = (r && r.receita) || null, inf = rc && rc.informada, Rus = rc && rc.usada ? rc.usada.v : null, linhaId = (r && r.linhaId) || linhaDe(d);
+  const pct = x => nf(x * 100, x >= 0.1 ? 0 : x >= 0.01 ? 1 : 2) + '%', vezes = x => nf(x, x < 10 ? 1 : 0), pessoas = v => nf(v, Number.isInteger(v) ? 0 : 1);
+  const anoTxt = a => String(a ?? '').trim(), anoOk = a => /^\d{4}$/.test(anoTxt(a)) && +a >= 1900, vazio = a => anoTxt(a) === '';
+  const gR = (inf && inf.g) ?? P.receita.g, gT = (r && r.g) ?? C.gSetor;
+
+  // receita: anos, valores repetidos, saltos e crescimento
+  const linR = [{ ano: d.fatAno, v: d.faturamento && d.faturamento.v, meses: d.fatMeses, bruta: d.fatTipo === 'bruta' }]
+    .concat((d.receitasAnos || []).map(x => ({ ano: x.ano, v: x.v, meses: x.meses }))).filter(x => valorPos(x))
+    .map(x => ({ raw: x.ano, ano: anoOk(x.ano) ? +x.ano : null, v: +x.v, meses: mesesValor(x.meses), bruta: !!x.bruta }));
+  for (const x of linR) {
+    if (vazio(x.raw)) continue;
+    if (!x.ano) av('faturamento', 'C', `Ano da receita inválido (${anoTxt(x.raw)}).`);
+    else if (x.ano > anoAtual) av('faturamento', 'C', `Receita de ${x.ano}, ano futuro.`);
+    else if (x.ano === anoAtual && x.meses === 12) av('faturamento', 'A', `${anoAtual} em curso com 12 meses.`);
+  }
+  if (inf && inf.ano && inf.ano <= anoAtual && Math.abs(ano - inf.ano) >= 5) av('faturamento', 'A', `Receita de ${inf.ano}, ${Math.abs(ano - inf.ano)} anos ${inf.ano < ano ? 'antes' : 'depois'} de ${ano}.`);
+  const repetidos = (lista, campo, pre) => {
+    const g = {}; for (const x of lista) if (x.ano) (g[x.ano + '|' + x.meses] = g[x.ano + '|' + x.meses] || []).push(x.v);
+    for (const [k, vs] of Object.entries(g)) { const u = [...new Set(vs)]; if (u.length > 1) av(campo, 'C', `${pre}Dois valores para ${k.split('|')[0]}: ${fmtRS(u[0])} e ${fmtRS(u[1])}.`); }
+  };
+  repetidos(linR, 'faturamento', '');
+  const saltos = (lista, campo, rot, rotCresc, usado) => {
+    const v = {}; for (const x of lista) if (x.ano && x.ano <= anoAtual) v[x.ano] = x.anual ?? x.v;
+    const a = Object.keys(v).map(Number).sort((p, q) => p - q);
+    for (let i = 1; i < a.length; i++) {
+      const q = v[a[i]] / v[a[i - 1]];
+      if (q >= 10 || q <= 0.1) av(campo, 'A', `${rot} de ${a[i - 1]} (${fmtRS(v[a[i - 1]])}) e de ${a[i]} (${fmtRS(v[a[i]])}): ${vezes(Math.max(q, 1 / q))} vezes ${q > 1 ? 'maior' : 'menor'}.`);
+    }
+    if (a.length >= 2 && usado) {
+      const a0 = a[0], a1 = a[a.length - 1], g = Math.pow(v[a1] / v[a0], 1 / (a1 - a0)) - 1;
+      if (g < C.histMin || g > C.histMax) av(campo, 'A', `${rotCresc} de ${nf(g * 100, 0)}% ao ano entre ${a0} e ${a1}; a conta usa ${nf(clamp(g, C.histMin, C.histMax) * 100, 0)}%.`);
+    }
+  };
+  saltos(linR.filter(x => x.meses === 12), 'faturamento', 'Receita', 'Crescimento', !!(inf && inf.dt && inf.gFonte === 'historico'));
+
+  // receita × funcionários e porte
+  const RF = rc && (rc.caminhos || []).find(x => x.cod === 'RF');
+  if (func && rc && rc.modo === 'informada' && RF) {
+    const q = Rus / RF.v;
+    if (q > 10 || q < 0.1) av('funcionarios', 'A', `Receita de ${fmtRS(Rus / func)} por funcionário. No segmento, cerca de ${fmtRS(RF.v / func)}.`);
+  }
+  if (func && sm && rc && rc.modo === 'informada' && d.natureza !== 'terceiro' && Rus / func < 12 * sm)
+    av('funcionarios', 'C', `Receita de ${fmtRS(Rus / func)} por funcionário no ano, abaixo de 12 salários mínimos (${fmtRS(12 * sm)}).`);
+  const enq = ['MEI', 'ME', 'EPP'].includes(d.enquadramento) && !PAIS.semEnquadramento && P.limites ? d.enquadramento : null;
+  if (enq && inf) { const lim = faixaEnquadramento(enq, inf.ano || ano, P).max, anual = inf.valor * inf.fm; if (anual > lim) av('faturamento', 'C', `Receita de ${fmtRS(anual)}, acima do limite do ${enq} (${fmtRS(lim)}).`); }
+  if (enq === 'MEI' && func > 1) av('funcionarios', 'C', `MEI com ${pessoas(func)} funcionários; o limite é 1.`);
+  if ((d.natureza === 'pequena' || enq === 'ME' || enq === 'EPP') && func > 99) av('funcionarios', 'A', `Pequena com ${pessoas(func)} funcionários.`);
+  if (func > 2100000) av('funcionarios', 'A', `Mais funcionários (${pessoas(func)}) que o maior empregador do mundo (2,1 milhões).`);
+  for (const k of ['funcionarios', 'profTI', 'usuarios', 'globalFunc']) { const v = valorPos(d[k]); if (v && !Number.isInteger(v)) av(k, 'C', `Número de pessoas com fração (${nf(v, 1)}).`); }
+
+  // receita global do grupo (subsidiária)
+  if (d.natureza === 'subsidiaria') {
+    const part = valorPos(d.globalPart), gF = valorPos(d.globalFunc), G = rc && rc.global;
+    if (part > 100) av('globalPart', 'C', `Participação de ${nf(part, 0)}%, acima de 100%.`);
+    if (!vazio(d.globalAno)) {
+      if (!anoOk(d.globalAno)) av('globalRec', 'C', `Ano da receita global inválido (${anoTxt(d.globalAno)}).`);
+      else if (+d.globalAno > anoAtual) av('globalRec', 'C', `Receita global de ${+d.globalAno}, ano futuro.`);
+    }
+    if (gF && func && gF < func) av('globalFunc', 'C', `Funcionários no mundo (${pessoas(gF)}) menos que ${PAIS.noPais} (${pessoas(func)}).`);
+    if (G && G.vBRL && inf) {
+      const glob = G.vBRL * Math.pow(1 + gR, ano - G.ano), loc = inf.v;
+      if (glob < loc) av('globalRec', 'C', `Receita global (${fmtRS(glob)}) menor que a receita ${PAIS.noPais} (${fmtRS(loc)}).`);
+      else if (part && part <= 100) {
+        const obs = loc / glob, q = (part / 100) / obs, lim = Math.exp((V.z99 || 2.576) * P.receita.sGlobal);
+        if (q > lim || q < 1 / lim) av('globalPart', 'A', `Receita ${PAIS.noPais} = ${pct(obs)} da global; participação informada: ${nf(part, 0)}%.`);
+      }
+    }
+    const moeda = d.globalMoeda || 'USD', tx = valorPos({ v: d.globalTaxa });
+    if (tx && moeda !== PAIS.moeda && moeda !== 'outra') {
+      const tab = taxaPTAX(moeda, anoOk(d.globalAno) ? +d.globalAno : ano - 1), nome = String((PAIS.termos || {}).taxa || 'câmbio').replace(/^(a|o) /, '');
+      if (tab && (tx / tab.v > 1.5 || tab.v / tx > 1.5 || (tx < 1 && tab.v > 1)))
+        av('globalTaxa', 'A', `Câmbio de ${nf(tx, tx < 10 ? 2 : 0)}; ${nome} de ${String(tab.data).split('-').reverse().join('/')}: ${nf(tab.v, 2)}.`);
+    }
+  }
+
+  // equipe de TI, usuários e salário
+  if (prof && func) {
+    if (prof > func) av('profTI', 'C', `Mais profissionais de TI (${pessoas(prof)}) que funcionários (${pessoas(func)}).`);
+    else if (linhaId !== 'tecnologia' && prof > 0.25 * func)
+      av('profTI', 'A', `Profissionais de TI = ${pct(prof / func)} dos funcionários; ${linhaId === 'bancos' ? 'em bancos, cerca de 13%' : linhaId === 'saude' ? 'em saúde, cerca de 6,5%' : 'nos setores fora de tecnologia, até cerca de 13%'}.`);
+  }
+  if (us && prof && us < prof) av('usuarios', 'C', `Menos usuários de computador (${pessoas(us)}) que profissionais de TI (${pessoas(prof)}).`);
+  if (us && func && us > 1.2 * func) av('usuarios', 'A', `Mais usuários de computador (${pessoas(us)}) que funcionários (${pessoas(func)}).`);
+  const sal = valorPos(d.salarioTI);
+  if (sal && sm && sal < sm) av('salarioTI', 'A', `Salário de ${fmtRS(sal)} por mês, abaixo do mínimo (${fmtRS(sm)}).`);
+  if (sal) {
+    const sUF = salarioUF(d.uf, P), ref = sUF ?? P.regional.mediaNacional;
+    if (sal > 5 * ref) av('salarioTI', 'A', `Salário de ${fmtRS(sal)} por mês, ${vezes(sal / ref)} vezes a média de TI ${sUF ? 'em ' + String(d.uf).replace(/^[A-Z]{2}-/, '') : PAIS.noPais} (${fmtRS(ref)}).`);
+  }
+
+  // gasto de TI real: anos, contra a receita do mesmo ano, repetidos, saltos
+  const linG = (d.gastosReais || []).filter(x => valorPos(x)).map(x => ({ raw: x.ano, ano: anoOk(x.ano) ? +x.ano : null, v: +x.v, meses: mesesValor(x.meses), anual: gastoAnual(x) }));
+  const recDoAno = a => {
+    const x = linR.find(y => y.ano === a);
+    if (x) return x.v * 12 / x.meses * (x.bruta && (P.setores[linhaId] || {}).ded ? 1 - P.setores[linhaId].ded : 1);
+    return Rus ? Rus / Math.pow(1 + gR, ano - a) : null;
+  };
+  const pSetor = (P.setores[linhaId] || {}).p;
+  for (const x of linG) {
+    if (vazio(x.raw)) { av('reais', 'C', `Gasto de TI de ${fmtRS(x.v)} sem ano.`); continue; }
+    if (!x.ano) { av('reais', 'C', `Ano do gasto de TI inválido (${anoTxt(x.raw)}).`); continue; }
+    if (x.ano > anoAtual) { av('reais', 'C', `Gasto de TI de ${x.ano}, ano futuro.`); continue; }
+    if (x.ano === anoAtual && x.meses === 12) av('reais', 'A', `${anoAtual} em curso com 12 meses.`);
+    const R = recDoAno(x.ano); if (!R) continue;
+    if (x.anual > R) av('reais', 'C', `Gasto de TI de ${x.ano} (${fmtRS(x.anual)}) maior que a receita de ${x.ano} (${fmtRS(R)}).`);
+    else if (pSetor && (x.anual / R > 5 * pSetor || x.anual / R < pSetor / 5)) av('reais', 'A', `Gasto de TI = ${pct(x.anual / R)} da receita; no setor, cerca de ${fmtPct(pSetor, 1)}.`);
+  }
+  const validos = linG.filter(x => x.ano && x.ano <= anoAtual);
+  if (validos.length) { const a = Math.max(...validos.map(x => x.ano)); if (ano - a >= 5) av('reais', 'A', `Gasto de TI de ${a}, ${ano - a} anos antes de ${ano}.`); }
+  repetidos(validos, 'reais', '');
+  saltos(validos, 'reais', 'Gasto de TI', 'Crescimento do gasto de TI', r && r.gFonte === 'historico');
+
+  // custo da equipe, adições e contratos contra o gasto e a receita
+  const custo = r && r.custoEquipe != null ? r.custoEquipe : prof ? prof * (sal ?? salarioUF(d.uf, P) ?? P.regional.mediaNacional) * 12 * P.equipe.fatorCLT : null;
+  const gRef = (() => { if (!validos.length) return null; const x = validos.slice().sort((p, q) => Math.abs(p.ano - ano) - Math.abs(q.ano - ano) || q.ano - p.ano)[0]; return { ano: x.ano, v: x.anual, noAno: x.anual * Math.pow(1 + gT, ano - x.ano) }; })();
+  if (custo && !orgao) {
+    if (gRef && custo > gRef.noAno) av('profTI', 'C', `Custo da equipe de TI (${fmtRS(custo)}) maior que o gasto de TI de ${gRef.ano} (${fmtRS(gRef.v)}).`);
+    if (Rus && custo > Rus) av('profTI', 'C', `Custo da equipe de TI (${fmtRS(custo)}) maior que a receita (${fmtRS(Rus)}).`);
+  }
+  const adic = d.natureza === 'listada' ? valorPos(d.adicoes) : null;
+  if (adic && Rus && adic > Rus) av('adicoes', 'C', `Adições (${fmtRS(adic)}) maiores que a receita (${fmtRS(Rus)}).`);
+  if (adic && gRef && adic > gRef.noAno) av('adicoes', 'C', `Adições (${fmtRS(adic)}) maiores que o gasto de TI de ${gRef.ano} (${fmtRS(gRef.v)}).`);
+  const contr = d.natureza === 'publico' && d.tipoPublico === 'estatal' ? valorPos(d.contratos) : null;
+  if (contr && Rus && contr > Rus) av('contratos', 'C', `Contratos de TI (${fmtRS(contr)}) maiores que a receita (${fmtRS(Rus)}).`);
+  return out;
 }
 
 /* ---------- próximo melhor dado (5.6) ---------- */
@@ -6808,16 +7069,16 @@ const TESTES = [
         ['E1', e('E1').v, 6.36e6, 'rs'], ['σ E1', e('E1').s, 0.864, 's'],
         ['E2', e('E2').v, 9.26e6, 'rs'], ['σ E2', e('E2').s, 0.949, 's'],
         ['E3', e('E3').v, 13.18e6, 'rs'], ['σ E3', e('E3').s, 0.901, 's'],
-        ['F', r.F, 9.59e6, 'rs'], ['σ_final', r.sigmaFinal, 0.591, 's'], ['s_disp', r.sDisp, 0.308, 's'], ['Sem alerta', r.alerta, false, 'b'],
-        ['P10', r.p10, 4.50e6, 'rs'], ['P90', r.p90, 20.44e6, 'rs'], ['% inferior', r.pctLo, -53, 'i'], ['% superior', r.pctHi, 113, 'i'],
-        ['Índice de confiança', r.ic, 53, 'i'],
-        ['Equipe', cat('equipe'), 3.45e6, 'rs'], ['Nuvem e SaaS', cat('nuvem'), 2.38e6, 'rs'], ['Hardware', cat('hardware'), 1.69e6, 'rs'],
-        ['Serviços', cat('servicos'), 1.15e6, 'rs'], ['Licenças', cat('licencas'), 613500, 'rs'], ['Telecom', cat('telecom'), 306800, 'rs'],
+        ['F', r.F, 9.455e6, 'rs'], ['σ_final', r.sigmaFinal, 0.618, 's'], ['Teste de coerência: Q abaixo do χ² de 99%', r.Q < r.qLimite, true, 'b'], ['Sem alerta', r.alerta, false, 'b'],
+        ['P10', r.p10, 4.281e6, 'rs'], ['P90', r.p90, 20.88e6, 'rs'], ['% inferior', r.pctLo, -55, 'i'], ['% superior', r.pctHi, 121, 'i'],
+        ['Índice de confiança', r.ic, 49, 'i'],
+        ['Equipe', cat('equipe'), 3.404e6, 'rs'], ['Nuvem e SaaS', cat('nuvem'), 2.345e6, 'rs'], ['Hardware', cat('hardware'), 1.664e6, 'rs'],
+        ['Serviços', cat('servicos'), 1.135e6, 'rs'], ['Licenças', cat('licencas'), 605200, 'rs'], ['Telecom', cat('telecom'), 302600, 'rs'],
         ['Taxa g', r.g, 0.08, 's'], ['Origem de g', r.gFonte, 'media', 'b'],
-        ['Projeção 2027', pj(2027).base, 10.35e6, 'rs'], ['Projeção 2028', pj(2028).base, 11.18e6, 'rs'], ['Projeção 2029', pj(2029).base, 12.08e6, 'rs'],
-        ['Projeção 2030', pj(2030).base, 13.04e6, 'rs'], ['Projeção 2031', pj(2031).base, 14.09e6, 'rs'],
-        ['2031 conservador', pj(2031).cons, 11.66e6, 'rs'], ['2031 acelerado', pj(2031).acel, 16.89e6, 'rs'],
-        ['2031 P10', pj(2031).lo, 6.27e6, 'rs'], ['2031 P90', pj(2031).hi, 31.65e6, 'rs']
+        ['Projeção 2027', pj(2027).base, 10.21e6, 'rs'], ['Projeção 2028', pj(2028).base, 11.03e6, 'rs'], ['Projeção 2029', pj(2029).base, 11.91e6, 'rs'],
+        ['Projeção 2030', pj(2030).base, 12.86e6, 'rs'], ['Projeção 2031', pj(2031).base, 13.89e6, 'rs'],
+        ['2031 conservador', pj(2031).cons, 11.5e6, 'rs'], ['2031 acelerado', pj(2031).acel, 16.66e6, 'rs'],
+        ['2031 P10', pj(2031).lo, 5.982e6, 'rs'], ['2031 P90', pj(2031).hi, 32.27e6, 'rs']
       ];
     }
   },
@@ -6831,14 +7092,14 @@ const TESTES = [
       return [
         ['Usuários', r.usuarios, 5.04, 's'], ['Pequena', r.pequena, true, 'b'], ['E2 desligado', !r.ests.some(x => x.cod === 'E2'), true, 'b'],
         ['Faturamento usado', r.fatUsado, 170763, 'rs'], ['f1', r.f1, 0.96, 's'],
-        ['E1', e('E1').v, 2951, 'rs'], ['σ E1', e('E1').s, 1.055, 's'],
-        ['F', r.F, 2951, 'rs'], ['P10', r.p10, 763, 'rs'], ['P90', r.p90, 11406, 'rs'], ['% inferior', r.pctLo, -74, 'i'], ['% superior', r.pctHi, 287, 'i'],
-        ['Índice de confiança', r.ic, 13, 'i'], ['Taxa g', r.g, 0.08, 's'], ['Origem de g', r.gFonte, 'media', 'b'], ['Projeção 2031', pj(2031).base, 4336, 'rs'],
+        ['E1', e('E1').v, 2951, 'rs'], ['σ E1', e('E1').s, 0.893, 's'],
+        ['F', r.F, 2951, 'rs'], ['P10', r.p10, 939, 'rs'], ['P90', r.p90, 9272, 'rs'], ['% inferior', r.pctLo, -68, 'i'], ['% superior', r.pctHi, 214, 'i'],
+        ['Índice de confiança', r.ic, 35, 'i'], ['Taxa g', r.g, 0.08, 's'], ['Origem de g', r.gFonte, 'media', 'b'], ['Projeção 2031', pj(2031).base, 4336, 'rs'],
         ['Equipe', cat('equipe'), 590, 'rs'], ['Nuvem e SaaS', cat('nuvem'), 915, 'rs'], ['Hardware', cat('hardware'), 649, 'rs'],
         ['Serviços', cat('servicos'), 443, 'rs'], ['Licenças', cat('licencas'), 236, 'rs'], ['Telecom', cat('telecom'), 118, 'rs'],
         // o gasto de TI não é sugerido: é o que a análise quer estimar (dono do produto, 26/11/2026)
         ['PMD sem gasto de TI', pmd.some(x => x.id === 'gastoDeclarado' || x.id === 'gastoReal'), false, 'b'],
-        ['PMD 1º: profissionais de TI', pmd[0] && pmd[0].id, 'profTI', 'b'], ['PMD profissionais de TI', g('profTI'), 34, 'i']
+        ['PMD 1º: profissionais de TI', pmd[0] && pmd[0].id, 'profTI', 'b'], ['PMD profissionais de TI', g('profTI'), 14, 'i']
       ];
     }
   },
@@ -6857,10 +7118,10 @@ const TESTES = [
         ['E2', e('E2').v, 35.77e6, 'rs'], ['σ E2', e('E2').s, 0.752, 's'],
         ['E5', e('E5').v, 78.12e6, 'rs'], ['σ E5', e('E5').s, 0.453, 's'],
         ['E0', e('E0').v, 96.80e6, 'rs'], ['σ E0', e('E0').s, 0.112, 's'],
-        ['Modelo M', r.modelo && r.modelo.v, 56.98e6, 'rs'], ['σ_M', r.modelo && r.modelo.s, 0.361, 's'],
-        ['F', r.F, 92.95e6, 'rs'], ['σ_final', r.sigmaFinal, 0.233, 's'], ['σ_F', r.sigmaF, 0.109, 's'], ['s_disp', r.sDisp, 0.233, 's'], ['Alerta: mercado longe do gasto real', r.alerta, true, 'b'],
-        ['P10', r.p10, 68.60e6, 'rs'], ['P90', r.p90, 124.49e6, 'rs'], ['% inferior', r.pctLo, -26, 'i'], ['% superior', r.pctHi, 35, 'i'],
-        ['Índice de confiança', r.ic, 84, 'i'], ['Projeção 2027', pj(2027).base, 102.24e6, 'rs'], ['Projeção 2031', pj(2031).base, 149.69e6, 'rs']
+        ['Modelo M', r.modelo && r.modelo.v, 57.45e6, 'rs'], ['σ_M', r.modelo && r.modelo.s, 0.37, 's'],
+        ['F', r.F, 92.67e6, 'rs'], ['σ_final', r.sigmaFinal, 0.107, 's'], ['σ_F', r.sigmaF, 0.107, 's'], ['Q do teste de coerência (limite 11,34 com 4 caminhos)', r.Q, 3.345, 's'], ['Sem alerta: o gasto real cabe no que o modelo explica', r.alerta, false, 'b'],
+        ['P10', r.p10, 80.79e6, 'rs'], ['P90', r.p90, 106.3e6, 'rs'], ['% inferior', r.pctLo, -13, 'i'], ['% superior', r.pctHi, 15, 'i'],
+        ['Índice de confiança', r.ic, 100, 'i'], ['Projeção 2027', pj(2027).base, 101.9e6, 'rs'], ['Projeção 2031', pj(2031).base, 149.2e6, 'rs']
       ];
     }
   },
@@ -6873,9 +7134,9 @@ const TESTES = [
       return [
         ['Receita pelos funcionários', cam('RF').v, 622.70e6, 'rs'], ['σ receita pelos funcionários', cam('RF').s, 0.808, 's'],
         ['Câmbio USD 31/12/2025', rc.global && rc.global.taxa, 5.5024, 's'], ['Receita pela receita global', cam('RG').v, 883.14e6, 'rs'], ['σ receita global', cam('RG').s, 0.682, 's'],
-        ['Receita líquida estimada', rc.usada && rc.usada.v, 763.63e6, 'rs'], ['σ receita estimada', rc.usada && rc.usada.s, 0.638, 's'], ['Modo da receita', rc.modo, 'estimada', 'b'],
-        ['E1', e('E1').v, 11.80e6, 'rs'], ['σ E1', e('E1').s, 0.904, 's'], ['E2', e('E2').v, 10.46e6, 'rs'],
-        ['F', r.F, 11.03e6, 'rs'], ['σ_final', r.sigmaFinal, 0.738, 's'], ['Índice de confiança', r.ic, 40, 'i'],
+        ['Receita líquida estimada', rc.usada && rc.usada.v, 767.9e6, 'rs'], ['σ receita estimada', rc.usada && rc.usada.s, 0.561, 's'], ['Modo da receita', rc.modo, 'estimada', 'b'],
+        ['E1', e('E1').v, 11.86e6, 'rs'], ['σ E1', e('E1').s, 0.851, 's'], ['E2', e('E2').v, 10.46e6, 'rs'],
+        ['F', r.F, 11.05e6, 'rs'], ['σ_final', r.sigmaFinal, 0.738, 's'], ['Índice de confiança', r.ic, 42, 'i'],
         ['Conservadora (P25)', r.resumo.conservadora, 6.71e6, 'rs'], ['Geral sem equipe interna', r.resumo.geralSem, 7.06e6, 'rs'], ['Conservadora sem equipe interna', r.resumo.conservadoraSem, 4.29e6, 'rs']
       ];
     }
@@ -6890,8 +7151,8 @@ const TESTES = [
         ['Receita líquida (bruta − 18%)', rc.informada && rc.informada.liq, 410e6, 'rs'], ['Receita levada a 2026', rc.usada && rc.usada.v, 469.41e6, 'rs'], ['σ da receita', rc.usada && rc.usada.s, 0.170, 's'],
         ['Modo da receita', rc.modo, 'informada', 'b'], ['Estimativa só para comparação', rc.comparacao, true, 'b'], ['Receita oficial fora da faixa estimada, sem aviso', (rc.avisos || []).length, 0, 'i'],
         ['E1', e('E1').v, 8.70e6, 'rs'], ['σ E1', e('E1').s, 0.653, 's'], ['E2', e('E2').v, 17.93e6, 'rs'],
-        ['F', r.F, 11.87e6, 'rs'], ['σ_final', r.sigmaFinal, 0.604, 's'], ['Índice de confiança', r.ic, 52, 'i'],
-        ['Conservadora (P25)', r.resumo.conservadora, 7.90e6, 'rs'], ['Geral sem equipe interna', r.resumo.geralSem, 7.60e6, 'rs']
+        ['F', r.F, 9.676e6, 'rs'], ['σ_final', r.sigmaFinal, 0.649, 's'], ['Índice de confiança', r.ic, 47, 'i'],
+        ['Conservadora (P25)', r.resumo.conservadora, 6.245e6, 'rs'], ['Geral sem equipe interna', r.resumo.geralSem, 6.193e6, 'rs']
       ];
     }
   },
@@ -6905,7 +7166,7 @@ const TESTES = [
       return [
         ['Receita pela curva da base', rc.usada && rc.usada.v, 3022.50e6, 'rs'], ['σ da receita', rc.usada && rc.usada.s, 1.237, 's'], ['Só o caminho do percentual', r.ests.map(x => x.cod).join() === 'EP', true, 'b'],
         ['Percentual do setor', e('EP').p, 0.015, 's'], ['EP = receita × percentual', e('EP').v, 45.34e6, 'rs'], ['σ do EP: √(0,5² + σ da receita²)', e('EP').s, 1.334, 's'],
-        ['F', r.F, 45.34e6, 'rs'], ['σ_final', r.sigmaFinal, 1.334, 's'], ['Índice de confiança', r.ic, 0, 'i'], ['Conservadora (P25)', r.resumo.conservadora, 18.43e6, 'rs']
+        ['F', r.F, 45.34e6, 'rs'], ['σ_final', r.sigmaFinal, 1.334, 's'], ['Índice de confiança', r.ic, 24, 'i'], ['Conservadora (P25)', r.resumo.conservadora, 18.43e6, 'rs']
       ];
     }
   }
@@ -6928,7 +7189,7 @@ function rodarTestes(P) {
     return { id: t.id, titulo: t.titulo, itens, ok: itens.every(i => i.ok) };
   });
 }
-if (typeof module !== 'undefined') module.exports = { CONFIG, PAIS, rpeSegmento, indiceConfianca, nivelConfianca, incertezaSetores, calcularListaPers, segDe, segmentoTab, fatoresCalibrados, parametrosCalibrados, comPais, paisDe, calcular, proximoMelhorDado, calibrar, rodarTestes, fmtRS, zNormal, receitaEmpresa, taxaPTAX, juntarLog,
+if (typeof module !== 'undefined') module.exports = { CONFIG, PAIS, rpeSegmento, indiceConfianca, consistencia, glsLog, juntarCaminhos, PhiNormal, gastoAnual, nivelConfianca, incertezaSetores, calcularListaPers, segDe, segmentoTab, fatoresCalibrados, parametrosCalibrados, comPais, paisDe, calcular, proximoMelhorDado, calibrar, rodarTestes, fmtRS, zNormal, receitaEmpresa, taxaPTAX, juntarLog,
   lerTabela, mapaAutomatico, registrosBase, setoresDaBase, calibrarBase, calibrarRegistros, parametrosCalibrados, fatoresCalibrados, numeroTexto, gruposColunas, PAPEIS_BASE,
   MUNICIPIOS, municipiosUF, municipioOficial, chaveCidade, ajustesLocais, fatorLocal, receitasInformadas, receitaDoAno, crescimentoReceita, calibracaoPublica };
 </script>
@@ -7998,7 +8259,7 @@ const AJUDA = {
   usuarios: 'Pessoas que usam computador no trabalho. Sem valor, vale o padrão do setor, em cinza no campo.',
   profTI: 'Pessoas da equipe interna de TI, contando quem desenvolve sistemas.',
   salarioTI: 'Salário médio mensal da equipe de TI. Sem valor, vale a média do estado.',
-  digital: 'Dependência de tecnologia do negócio. Automática: alta em startups, tecnologia, varejo online e educação a distância.',
+  digital: 'Dependência de tecnologia do negócio. Automática: média em todos os setores; alta ou baixa quando escolhida.',
   vagasTI: 'Vagas abertas na área de TI.',
   gastosReais: 'Quanto a empresa gastou de fato com TI em cada ano, quando publica ou declara (relatório anual, balanço, portal da transparência).',
   gastoDeclarado: 'Quanto a empresa diz que gastou com TI no ano de referência.',
@@ -8251,7 +8512,7 @@ function blocoGlobal(d) {
     <div class="campo field largo"><div class="campo-rot"><label for="f-globalRec">Receita global, na moeda original</label>${botaoAjuda('globalRec', 'Receita global')}</div><input class="input" type="text" inputmode="decimal" id="f-globalRec" data-campo="globalRec" data-parte="v" value="${esc(fmtIn(g.v))}" autocomplete="off"><div class="campo-pe">${botaoOrigem('campo:globalRec', g.o, temValor(g))}</div><p class="valid" id="v-globalRec"></p></div>
     <div class="campo field"><div class="campo-rot"><label for="f-globalMoeda">Moeda</label></div><select class="select" id="f-globalMoeda" data-simples="globalMoeda" data-rerender>${moedas.map(([v, t]) => `<option value="${v}" ${m === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="campo field"><div class="campo-rot"><label for="f-globalAno">Ano da receita global</label></div><input class="input" type="text" inputmode="numeric" id="f-globalAno" data-simples="globalAno" value="${esc(d.globalAno)}" placeholder="${ANO - 1}" maxlength="4" autocomplete="off"></div>
-    ${m === PAIS.moeda ? '' : `<div class="campo field largo"><div class="campo-rot"><label for="f-globalTaxa">Câmbio: ${PAIS.moeda === 'BRL' ? 'reais' : 'pesos'} por 1 ${m === 'outra' ? 'unidade da moeda' : m}</label></div><div class="linha-dupla" style="margin-top:0"><input class="input" type="text" inputmode="decimal" id="f-globalTaxa" data-simples-num="globalTaxa" value="${esc(fmtIn(d.globalTaxa))}" autocomplete="off" style="flex:1 1 160px;width:auto">${m === 'outra' || !PAIS.apiCambio ? '' : `<button type="button" class="btn xs" data-acao="buscar-ptax">${ico('busca')}Buscar PTAX</button>`}</div><div class="campo-pe"><span class="dica" id="dica-taxa">${dicaTaxa(d)}</span></div></div>`}
+    ${m === PAIS.moeda ? '' : `<div class="campo field largo"><div class="campo-rot"><label for="f-globalTaxa">Câmbio: ${PAIS.moeda === 'BRL' ? 'reais' : 'pesos'} por 1 ${m === 'outra' ? 'unidade da moeda' : m}</label></div><div class="linha-dupla" style="margin-top:0"><input class="input" type="text" inputmode="decimal" id="f-globalTaxa" data-simples-num="globalTaxa" value="${esc(fmtIn(d.globalTaxa))}" autocomplete="off" style="flex:1 1 160px;width:auto">${m === 'outra' || !PAIS.apiCambio ? '' : `<button type="button" class="btn xs" data-acao="buscar-ptax">${ico('busca')}Buscar PTAX</button>`}</div><div class="campo-pe"><span class="dica" id="dica-taxa">${dicaTaxa(d)}</span></div><p class="valid" id="v-globalTaxa"></p></div>`}
     ${campoNum(d, 'globalPart', 'Participação ' + PAIS.doPais + ' na receita do grupo', { un: '%' })}
     ${campoNum(d, 'globalFunc', 'Funcionários no mundo', { un: 'pessoas' })}
     </div></div>`;
@@ -8305,8 +8566,8 @@ function atualizarReceitaUI(d, r) {
   const box = $('#rec-est'); if (!box) return;
   box.innerHTML = caixaReceitaEst(r.receita); box.hidden = !box.innerHTML;
 }
-// receita informada mais de 10 vezes acima ou abaixo da estimada pelos funcionários: o aviso fica no campo dos funcionários
-const funcLongeDaReceita = rc => !!(rc && rc.modo === 'informada' && rc.estimativa && Math.max(rc.usada.v / rc.estimativa.v, rc.estimativa.v / rc.usada.v) > 10);
+// receita informada mais de 10 vezes acima ou abaixo da indicada pelos funcionários: o aviso fica no campo dos funcionários (consistencia)
+const funcLongeDaReceita = rc => { const RF = rc && rc.modo === 'informada' && (rc.caminhos || []).find(x => x.cod === 'RF'); return !!RF && Math.max(rc.usada.v / RF.v, RF.v / rc.usada.v) > 10; };
 function caixaReceitaEst(rec) {
   if (!rec) return '';
   const est = rec.estimativa, av = (funcLongeDaReceita(rec) ? [] : rec.avisos).map(a => `<div class="alerta alert warn">${ico('alerta')}<p>${esc(a)}</p></div>`).join('');
@@ -8490,17 +8751,14 @@ function validar(d) {
     else if (f.v !== '' && +f.v < 0) v[k] = 'Valor negativo.';
   }
   if ((d.receitasAnos || []).some(x => Number.isNaN(x.v) || (x.v !== '' && +x.v < 0))) v.faturamento = 'Valor inválido ou negativo.';
-  const fat = valorPos(d.faturamento);
-  if (fat && valorPos(d.gastoDeclarado) && +d.gastoDeclarado.v > fat) v.gastoDeclarado = 'Gasto de TI maior que a receita.';
-  const reaisAltos = (d.gastosReais || []).some(x => fat && +x.v > fat);
-  const reaisNeg = (d.gastosReais || []).some(x => x.v !== '' && +x.v < 0);
-  if (reaisAltos || reaisNeg) v.reais = reaisNeg ? 'Valor negativo.' : 'Gasto de TI maior que a receita.';
-  // funcionários longe do que a receita indica: só a advertência; o número entra na conta como foi informado (pedido do dono do produto)
-  const fu = valorPos(d.funcionarios) && +d.funcionarios.v, rc = fu && !v.funcionarios && calc(d).receita;
-  if (funcLongeDaReceita(rc))
-    (v.avisos = {}).funcionarios = `Receita de ${fmtRS(rc.usada.v / fu)} por funcionário. No segmento, cerca de ${fmtRS(rc.estimativa.v / fu)}.`;
+  if ((d.gastosReais || []).some(x => x.v !== '' && +x.v < 0)) v.reais = 'Valor negativo.';
+  // consistência entre os campos (consistencia, no motor): só avisos, vários por campo; a conta usa o valor digitado (regra do dono do produto)
+  v.avisos = {};
+  for (const a of avisosDados(d)) (v.avisos[a.campo] = v.avisos[a.campo] || []).push(a.texto);
   return v;
 }
+// os avisos de consistência da análise, no país dela
+function avisosDados(d, r = calc(d)) { return comPais(paisDe(d), () => consistencia(d, r, r.Pm || P(), anoDe(d), ANO)); }
 
 /* ---------- tipo de estimativa e salários da equipe ---------- */
 // tipo de estimativa: cada opção mostra de onde vem e quanto daria para esta empresa
@@ -8595,12 +8853,21 @@ const botaoCartao = ab => `<button type="button" class="cr-abrir btn xs" data-ac
 // o que mais aumentaria a confiança, sem o que a pessoa já disse que não achou, que a empresa não divulga ou que não se aplica
 const proximosDados = (d, r) => proximoMelhorDado(d, ...contexto(r.modoCalc, d), r).filter(p => !(d.semDado || {})[p.id === 'gastoReal' ? 'gastosReais' : p.id]);
 // caminhos que se afastam: a média de mercado longe de um dado real não é erro de dado, e o resultado segue o dado real
-function avisoDivergencia(r) {
-  const m = r.maisDistante; if (!r.alerta || !m) return '';
-  const v = m.v, lado = v > r.F ? 'acima' : 'abaixo';
-  if (m.modelo && r.temReal) return `<div class="nota alert neutral">${ico('info')}<p>“${esc(m.nome)}”: ${fmtRS(v)}, ${lado} do dado real.</p></div>`;
-  if (!m.modelo) return `<div class="alerta critico alert crit">${ico('alerta')}<p><b>Dados reais divergentes.</b> “${esc(m.nome)}”: ${fmtRS(v)}; resultado: ${fmtRS(r.F)}.</p></div>`;
-  return `<div class="alerta critico alert crit">${ico('alerta')}<p><b>Cálculos divergentes.</b> “${esc(m.nome)}”: ${fmtRS(v)}; resultado: ${fmtRS(r.F)}.</p></div>`;
+// o dado de onde sai cada caminho, para o alerta dizer o que conferir
+const DADO_CAMINHO = { E1: ['faturamento', 'receita'], E2: ['funcionarios', 'funcionários ou usuários'], E3: ['profTI', 'profissionais de TI'], E5: ['adicoes', 'adições'], EP: ['faturamento', 'receita'],
+  E0: ['reais', 'gasto de TI de outro ano'], E4p: ['contratos', 'contratos de TI'] };
+// dados fora do limite (verificação antes da junção) e caminhos que discordam além do que o modelo explica (teste de coerência): o alerta diz o dado
+function avisoDivergencia(r, d) {
+  const out = [], ver = r.verificacao || [];
+  if (ver.length) out.push(`<div class="alerta alert warn">${ico('alerta')}<p><b>Dados incoerentes.</b> ${ver.map(x => esc(x.texto)).join(' ')}</p></div>`);
+  const m = r.maisDistante;
+  if (r.alerta && m) {
+    const [campo, dado] = DADO_CAMINHO[m.cod] || ['', ''], lado = m.v > r.F ? 'acima' : 'abaixo';
+    const doCampo = d ? avisosDados(d, r).filter(a => a.campo === campo && a.tipo === 'C' && !ver.some(x => x.texto === a.texto)).map(a => ' ' + esc(a.texto)).join('') : '';
+    if (m.modelo && r.temReal) out.push(`<div class="nota alert neutral">${ico('info')}<p>“${esc(m.nome)}” (${esc(dado)}): ${fmtRS(m.v)}, ${lado} do dado real.${doCampo}</p></div>`);
+    else out.push(`<div class="alerta critico alert crit">${ico('alerta')}<p><b>${m.modelo ? 'Cálculos divergentes' : 'Dados reais divergentes'}.</b> “${esc(m.nome)}” (${esc(dado)}): ${fmtRS(m.v)}; resultado: ${fmtRS(r.F)}.${doCampo}</p></div>`);
+  }
+  return out.join('');
 }
 const ANIM = { id: null, mostrado: null, raf: 0 };
 let ultimoAnuncio = '', tmAnuncio = 0;
@@ -8628,7 +8895,7 @@ function atualizarPainel() {
   // o cartão é redesenhado a cada tecla: as dicas continuam como a pessoa deixou
   const dic = el.querySelector('[data-dicas]'); if (dic) UI.dicasAbertas = dic.open;
   const v = validar(d);
-  $$('.valid[id^="v-"]').forEach(x => { const k = x.id.slice(2), a = v.avisos && v.avisos[k]; if (k !== 'cnpj' && k !== 'municipio' && k !== 'nome') { const h = v[k] ? esc(v[k]) : a ? msgCNPJ(esc(a), 'warn') : ''; if (x._ult !== h) { x.innerHTML = h; x._ult = h; } } });
+  $$('.valid[id^="v-"]').forEach(x => { const k = x.id.slice(2), a = v.avisos && v.avisos[k]; if (k !== 'cnpj' && k !== 'municipio' && k !== 'nome') { const h = v[k] ? esc(v[k]) : a && a.length ? msgCNPJ(a.map(esc).join('<br>'), 'warn') : ''; if (x._ult !== h) { x.innerHTML = h; x._ult = h; } } });
   const vc = $('#v-cnpj'); if (vc) vc.innerHTML = [v.cnpj || UI.cnpjMsg, v.cnpjFilial].filter(Boolean).join('<br>');
   atualizarReceitaUI(d, r);
   atualizarSemDado();
@@ -8695,7 +8962,7 @@ function painelTI(el, emp, r) {
       <p class="cr-faixa">Faixa provável <b>${fmtRS(r.p10)} a ${fmtRS(r.p90)}</b> <span class="text-secondary">(${fmtSinal(r.pctLo)} a ${fmtSinal(r.pctHi)})</span></p>${daRec}
       <div class="cr-conf">${chipConf(r)}<small>${esc(rotuloConfianca(r))}</small></div></div>${abrir}</div>
     <div class="cr-resto"><div class="cr-in">${regua(r, 320)}
-    ${avisoDivergencia(r)}
+    ${avisoDivergencia(r, d)}
     ${r.avisos.map(a => `<div class="alerta alert warn">${ico('alerta')}<p>${esc(a)}</p></div>`).join('')}
     <div class="cr-bloco"><h3>${r.capex || r.opex ? 'Resumo' : `Resumo, ${com ? 'com' : 'sem'} salários de TI`}</h3><div class="cr-dois"><div><small>Geral</small><b>${fmtRS(g)}</b>${rec ? `<small>${fmtPct(g / rec.v)} da receita${r.capex || r.opex || !com ? '' : ' (Índice G)'}</small>` : ''}</div><div><small>Conservadora</small><b>${fmtRS(c)}</b>${rec ? `<small>${fmtPct(c / rec.v)} da receita</small>` : ''}</div></div></div>
     ${ano}${metodo}
@@ -9246,10 +9513,7 @@ acoes({
 const FONTE_G = { historico: 'calculado pelo histórico de gasto real', media: 'média do mercado', manual: 'informado' };
 const ICO_CAMINHO = { E0: 'historico', E1: 'moeda', E2: 'monitor', E3: 'equipe', E4: 'doc', E4p: 'governo', E5: 'caixa', EP: 'empresas' };
 const icoCaminho = e => `<span class="ic-cam ${e.modelo ? 'mod' : 'real'}" data-tooltip="${e.cod === 'E3' || e.cod === 'E5' ? 'Dado da empresa com uma proporção de mercado' : e.modelo ? 'Média de mercado' : 'Dado real da empresa'}">${ico(ICO_CAMINHO[e.cod] || 'info')}</span>`;
-function nivelPrecisao(s) {
-  const I = P().incertezas, i = 100 * (I.escalaZero - s) / (I.escalaZero - I.escalaCem);
-  return i >= 70 ? 'alta' : i >= 40 ? 'média' : 'baixa';
-}
+function nivelPrecisao(s) { return nivelConfianca(indiceConfianca(s, P().incertezas)); }
 function quemDoSetor(r) { return r.linhaId === 'outros' ? 'Na média de todos os setores, as empresas' : `Empresas do setor “${r.linha.nome}”`; }
 function textoCaminho(e, r) {
   const Pm = P(), sp = r.pequena ? Pm.equipe.sPessoalPequena : Pm.equipe.sPessoal;
@@ -9261,7 +9525,7 @@ function textoCaminho(e, r) {
         : rc.modo === 'estimada' ? 'A receita foi estimada pela ferramenta: não é dado oficial. ' : '';
       return pre + `${quemDoSetor(r)} gastam com TI, no valor central, ${fmtPct(r.linha.p)} da receita líquida.`;
     }
-    case 'E2': return `${quemDoSetor(r)} gastam, no valor central, ${fmtRS(r.linha.capu)} por ano para cada usuário de computador.`;
+    case 'E2': return `${quemDoSetor(r)} gastam, no valor central, ${fmtRS(e.capu ?? r.linha.capu)} por ano para cada usuário de computador.`;
     case 'E3': return `Primeiro se calcula quanto a equipe interna de TI custa em um ano. Como a equipe costuma ser ${fmtPct(sp, 0)} do gasto total de TI, o custo é dividido por essa parte para chegar ao total.`;
     case 'E4': return `O gasto de TI de ${r.ano} foi informado: ele substitui a estimativa.`;
     case 'E4p': return r.custoEquipe != null ? 'Os contratos e despesas de TI do ano são somados ao custo da equipe interna de TI.' : `Os contratos não incluem a equipe interna, que costuma ser ${fmtPct(sp, 0)} do gasto de TI. Por isso os contratos são divididos pela parte restante.`;
@@ -9281,7 +9545,7 @@ function listaCaminhos(r) {
   const cab = '<div class="cam-cab-lista" aria-hidden="true"><span>Caminho</span><span class="cp">Valor e faixa (escala log)</span><span style="text-align:right">Valor</span><span class="cw" style="text-align:right">Peso</span><span></span></div>';
   const itens = ests.map(e => {
     const comp = r.E4ativo && e.cod !== 'E4', tipo = comp ? 'comp' : e.modelo ? 'mod' : 'real', prec = nivelPrecisao(e.s);
-    const pi = Math.round(clamp(100 * (I.escalaZero - e.s) / (I.escalaZero - I.escalaCem), 0, 100));
+    const pi = indiceConfianca(e.s, I);
     return `<details class="cam-item"><summary><span class="cam-nome">${icoCaminho(e)}<span>${esc(e.nome)}<small>${comp ? 'fora do resultado' : e.cod === 'E3' || e.cod === 'E5' ? 'dado da empresa, proporção de mercado' : e.modelo ? 'média de mercado' : 'dado da empresa'}</small></span></span>${plotCaminho(e, tipo, X, r)}<span class="cam-val">${fmtRS(e.v)}</span>${pesoHtml(comp ? null : e.peso || 0)}${ico('chev', 'chev')}</summary>
       <div class="cam-corpo"><p>${esc(textoCaminho(e, r))}</p>${contaHtml(e)}<div class="leg"><span>Precisão ${prec} (${pi} de 100)</span>${origemChip(e.origem)}</div></div></details>`;
   }).join('');
@@ -9303,12 +9567,15 @@ function etapasJuncao(r) {
   const M = r.modelo, mod = r.ests.filter(e => e.modelo), reais = r.ests.filter(e => e.cod === 'E0' || e.cod === 'E4p'), rows = [];
   if (M) {
     const proprio = mod.some(e => e.cod === 'E3' || e.cod === 'E5');
-    rows.push(linhaEtapa(M.pct ? 'Estimativa pela receita e o percentual da base' : proprio ? 'Médias de mercado e dados da empresa' : 'Estimativa pelas médias de mercado', mod.length > 1 ? `Média ponderada de ${listaNomes(mod)}, cada um pesado pela sua precisão.${proprio ? ' A equipe de TI e o balanço medem a própria empresa e entram como independentes das médias.' : ''}` : `Vem só de ${listaNomes(mod)}.`, fmtRS(M.vBruto)));
+    const e12 = mod.some(e => e.cod === 'E1') && mod.some(e => e.cod === 'E2');
+    rows.push(linhaEtapa(M.pct ? 'Estimativa pela receita e o percentual da base' : proprio ? 'Médias de mercado e dados da empresa' : 'Estimativa pelas médias de mercado', mod.length > 1 ? `Média ponderada de ${listaNomes(mod)}, cada um pesado pela sua precisão.${e12 ? ' Pela receita e pelo número de usuários usam o mesmo % do setor: o erro dele conta uma vez só.' : ''}${proprio ? ' A equipe de TI e o balanço medem a própria empresa e entram como independentes das médias.' : ''}` : `Vem só de ${listaNomes(mod)}.`, fmtRS(M.vBruto)));
   }
   if (reais.length) {
     const peso = Math.round(reais.reduce((a, e) => a + (e.peso || 0), 0) * 100);
     rows.push(linhaEtapa('Dados reais da empresa', `${listaNomes(reais)} ${reais.length > 1 ? 'entram' : 'entra'} com peso maior porque ${reais.length > 1 ? 'são dados' : 'é um dado'} da própria empresa.`, peso + '% do peso'));
   }
+  if ((r.verificacao || []).length) rows.push(linhaEtapa('Dados incoerentes', 'O cálculo de cada dado da lista vale menos: ' + r.verificacao.map(x => esc(x.texto)).join(' '), 'menos peso'));
+  if (r.alerta) rows.push(linhaEtapa('Caminhos incoerentes', `Os cálculos discordam além do que as incertezas explicam${r.maisDistante ? '; o mais distante é “' + esc(r.maisDistante.nome) + '”' : ''}. A faixa fica ${nf(r.birge, 1)} vezes mais larga.`, '× ' + nf(r.birge, 2)));
   if (r.pisoAdicoes) rows.push(linhaEtapa('Valor mínimo', 'O resultado não pode ficar abaixo das adições em TI declaradas no balanço.', fmtRS(r.F)));
   rows.push(linhaEtapa('Resultado', M && !reais.length ? (M.pct ? 'Sem dados reais da empresa, o resultado é a receita vezes o percentual.' : 'Sem dados reais da empresa, o resultado é a estimativa pelas médias de mercado.') : '', fmtRS(r.F), 'total'));
   return `<ol class="etapas breakdown">${rows.join('')}</ol>`;
@@ -9332,7 +9599,7 @@ function tabelaAjustes(r, d) {
   }
   if (usaE1 || usaE2) {
     const porque = {
-      digital: m => `Baixa ${nf(Mo.digital.baixa, 1)}, média ${nf(Mo.digital.media, 1)}, alta ${nf(Mo.digital.alta, 1)}.${m.auto ? ' Automática, pela natureza e pelo setor.' : ''}`,
+      digital: m => `Baixa ${nf(Mo.digital.baixa, 1)}, média ${nf(Mo.digital.media, 1)}, alta ${nf(Mo.digital.alta, 1)}.${m.auto ? ' Automática: média em todos os setores.' : ''}`,
       matriz: () => 'Parte da TI é paga e gerida pela matriz no exterior.'
     };
     for (const m of r.mods) add(esc(m.nome), nf(m.v, 2), porque[m.tipo] ? porque[m.tipo](m) : '');
@@ -9349,13 +9616,17 @@ function tabelaAjustes(r, d) {
 }
 function motivosFaixa(r) {
   const usados = r.ests.filter(e => !(r.E4ativo && e.cod !== 'E4')), m = [];
+  m.push(['info', `Confiança ${r.ic}: chance estimada de o valor real ficar entre ${fmtRS(r.F / 1.5)} e ${fmtRS(r.F * 1.5)} (±50%).`]);
   m.push(r.temReal ? ['oficial', 'Com dado real da empresa.'] : ['info', 'Sem dado real da empresa: no mesmo setor, o gasto vai de metade ao dobro da média.']);
   if (!r.temReal && ehVezen(r.modoCalc) && r.linha && r.linha.sNivel >= 0.4) m.push(['alerta', `O nível do setor “${r.linha.nome}” é incerto: as referências vão de ${fmtPct(Math.min(r.linha.pInt, r.linha.pBR || r.linha.pInt), 1)} a ${fmtPct(Math.max(r.linha.pInt, r.linha.pBR || r.linha.pInt), 1)} da receita.`]);
   if (usados.some(e => ['terceiros', 'palpite', 'enquadramento', 'estimado', 'combinada'].includes(e.origem))) m.push(['terceiros', 'Há dados de terceiros, palpites ou estimados.']);
-  if (!r.E4ativo && r.sDisp > r.sigmaF + 1e-9) m.push(['alerta', 'Cálculos divergentes: faixa alargada.']);
+  if (r.alerta) m.push(['alerta', `Cálculos incoerentes: faixa ${nf(r.birge, 1)} vezes mais larga.`]);
+  if ((r.verificacao || []).length) m.push(['alerta', 'Dados incoerentes: ' + r.verificacao.map(x => ROT_CAMPO_VERIF[x.campo] || x.campo).filter((x, i, a) => a.indexOf(x) === i).join(', ') + '.']);
   if (r.pequena) m.push(['porte', 'Pequena empresa: a pesquisa da FGV cobre médias e grandes.']);
   if (!r.temReal && usados.filter(e => e.modelo).length === 1) m.push(['lista', 'Um cálculo só.']);
-  return `<ul class="motivos-i">${m.map(([i, t]) => `<li>${ico(i)}<span>${t}</span></li>`).join('')}</ul>`;
+  // o que baixa a confiança: a confiança sem cada parcela da incerteza (r.reducoes, do motor)
+  const red = (r.reducoes || []).map(x => `<li>${ico('lampada')}<span>${esc(x.rot)}: sem essa parcela, confiança ${x.ic}.</span></li>`).join('');
+  return `<ul class="motivos-i">${m.map(([i, t]) => `<li>${ico(i)}<span>${t}</span></li>`).join('')}</ul>${red ? `<p class="passo-intro" style="margin:8px 0 0">O que baixa a confiança</p><ul class="motivos-i">${red}</ul>` : ''}`;
 }
 // quanto a confiança sobe com cada dado; o botão leva ao campo
 function melhorias(r, pmd) {
@@ -9363,10 +9634,11 @@ function melhorias(r, pmd) {
 }
 function numerosTecnicos(r) {
   const s3 = x => nf(x, 3), M = r.modelo, lin = [];
-  const tabS = r.ests.map(e => `<tr><td>${esc(e.nome)} <span class="cod">${e.cod}</span></td><td class="n numeric">${s3(e.sMod)}</td><td class="n numeric">${s3(e.sIn)}</td><td class="n numeric">${s3(e.s)}</td><td class="n numeric">${r.E4ativo && e.cod !== 'E4' ? '—' : Math.round((e.peso || 0) * 100) + '%'}</td></tr>`).join('');
+  const tabS = r.ests.map(e => `<tr><td>${esc(e.nome)} <span class="cod">${e.cod}</span></td><td class="n numeric">${s3(e.sVerif ? Math.hypot(e.sMod, e.sVerif) : e.sMod)}</td><td class="n numeric">${s3(e.sIn)}</td><td class="n numeric">${s3(e.s)}</td><td class="n numeric">${r.E4ativo && e.cod !== 'E4' ? '—' : Math.round((e.peso || 0) * 100) + '%'}</td></tr>`).join('');
   if (M) { lin.push([M.pct ? 'Receita × percentual da base (M)' : 'Médias de mercado (M)', fmtRS(M.vBruto)], ['Incerteza de M (σ_M)', s3(M.sBruto)]); if (M.pct && M.p != null) lin.push(['Percentual da base' + (M.local ? ' × lugar' : ''), fmtPct(M.p, 2) + (M.local ? ' × ' + nf(M.local.f, 2) : '')]); }
   lin.push(['Incerteza da combinação (σ_F)', s3(r.sigmaF)]);
-  if (!r.E4ativo) lin.push(['Dispersão entre os caminhos (s_disp)', s3(r.sDisp)]);
+  if (!r.E4ativo && r.Q != null) lin.push(['Teste de coerência (Q; limite do χ² de 99%)', nf(r.Q, 2) + ' (' + nf(r.qLimite, 2) + ')'], ['Fator de alargamento (Birge)', nf(r.birge, 2)]);
+  if (r.E4ativo && r.excessoE4) lin.push(['Excesso do gasto do ano sobre a faixa de 99% do modelo', s3(r.excessoE4)]);
   lin.push(['Incerteza final (σ_final)', s3(r.sigmaFinal)], ['Índice de confiança', String(r.ic)]);
   return `<details class="tecnico"><summary>Números técnicos desta empresa</summary><div class="tec-corpo">
     <p class="passo-intro" style="margin:0">Incertezas (σ) em escala logarítmica: 0,10 equivale a cerca de ±10%. Os códigos (E1, E2...) são os da Metodologia.</p>
@@ -9480,7 +9752,7 @@ function corpoResultado(emp) {
   const secoes = [
     ['res-estimativa', 'Estimativa', heroResultado(r, d)],
     ['res-resumo', 'Para o resumo', secaoRes('res-resumo', 'faixa', 'Estimativas para o resumo', `Geral: valor central. Conservadora: percentil ${Math.round(r.resumo.q * 100)}.`, graficoEstimativas(r), `<div class="acoes">${seletorSalarios(r.resumo.comSalarios, '-res')}<button type="button" class="btn" data-acao="resumo">${ico('copiar')}Copiar resumo</button></div>`)],
-    ['res-caminhos', 'Como se chega ao número', secaoRes('res-caminhos', 'lista', 'Como se chega ao número', 'Um cálculo por tipo de dado, juntados pela precisão de cada um.', listaCaminhos(r) + (r.alerta ? `<div class="alerta critico alert crit">${ico('alerta')}<p><b>Cálculos divergentes.</b> “${esc(r.maisDistante.nome)}”: ${fmtRS(r.maisDistante.v)}.</p></div>` : '') + `<h3>Do valor de cada caminho ao resultado</h3>${etapasJuncao(r)}`)],
+    ['res-caminhos', 'Como se chega ao número', secaoRes('res-caminhos', 'lista', 'Como se chega ao número', 'Um cálculo por tipo de dado, juntados pela precisão de cada um.', listaCaminhos(r) + avisoDivergencia(r, d) + `<h3>Do valor de cada caminho ao resultado</h3>${etapasJuncao(r)}`)],
     ['res-faixa', 'Faixa e confiança', secaoRes('res-faixa', 'faixa', 'Faixa provável e confiança', `Faixa de 80%: ${fmtSinal(r.pctLo)} a ${fmtSinal(r.pctHi)} do valor central.`, graficoFaixa(r, W) + `<div class="duas-col" style="margin-top:18px"><div><h3 style="margin-top:0">Por que a faixa tem essa largura</h3>${motivosFaixa(r)}</div>${pmd.length ? `<div><h3 style="margin-top:0">Como aumentar a confiança</h3>${melhorias(r, pmd)}</div>` : ''}</div>`)],
     ...(temRec ? [['res-receita', 'Receita líquida', secaoRes('res-receita', 'moeda', 'Receita líquida', subReceita(r), blocoReceitaDet(r))]] : []),
     ['res-ajustes', 'Ajustes pelo perfil', secaoRes('res-ajustes', 'ajuste', 'Ajustes pelo perfil da empresa', 'Fatores aplicados às médias de mercado.', graficoAjustes(r, d))],
@@ -9607,7 +9879,7 @@ function textoResumo(d, r) {
   } else b(`Método: ${nomeModo(r.modoCalc)}, com referências públicas (${T.fontesMetodo}).${altR}`);
   const bench = [];
   if (usados.some(e => e.cod === 'E1')) bench.push(`o setor “${r.linha.nome}” gasta ${fmtPct(r.linha.p)} da receita com TI, ${T.nivelSetor} (ajuste de porte ${nf(r.f1, 2)})`);
-  if (usados.some(e => e.cod === 'E2')) bench.push(`${fmtRS(r.linha.capu)} por usuário de computador por ano (ajuste de porte ${nf(r.f2, 3)}; regional ${nf(r.Ief, 3)})`);
+  if (usados.some(e => e.cod === 'E2')) bench.push(`${fmtRS(usados.find(e => e.cod === 'E2').capu ?? r.linha.capu)} por usuário de computador por ano (ajuste de porte ${nf(r.f2, 3)}; regional ${nf(r.Ief, 3)})`);
   if (usados.some(e => e.cod === 'E3' || e.cod === 'E4p')) bench.push(`${T.salarioFonte} e equipe interna = ${fmtPct(r.pequena ? Pm.equipe.sPessoalPequena : Pm.equipe.sPessoal, 0)} do gasto de TI`);
   if (usados.some(e => e.cod === 'EP')) bench.push(`percentual da receita gasto com TI medido em ${nf(calR.ti && calR.ti.N || 0, 0)} empresas${calR.ti && calR.ti.nS && calR.ti.nS[r.linhaId] ? ` (${nf(calR.ti.nS[r.linhaId], 0)} do setor)` : ''}: ${fmtPct(r.modelo && r.modelo.p, 2)}`);
   if (usados.some(e => e.cod === 'E5')) bench.push(`investimento = ${fmtPct(r.linhaId === 'bancos' ? Pm.equipe.sCapexBancos : Pm.equipe.sCapex, 0)} do gasto de TI (${T.capexFonte})`);
@@ -9620,7 +9892,9 @@ function textoResumo(d, r) {
   if (semDado.length) b('Dados sem informação: ' + semDado.join('; ') + '.');
   const faltam = pendentes(d).map(c => CAMPOS_SEM_DADO[c].rot(d));
   if (faltam.length) b('Dados não informados: ' + faltam.join('; ') + '.');
-  const lim = [`confiança ${r.ic} de 100 (${r.icNivel})`, `faixa provável de 80%: ${fmtRS(r.p10)} a ${fmtRS(r.p90)}`];
+  const comAviso = avisosDados(d, r).map(a => a.texto).concat((r.verificacao || []).map(x => x.texto)).filter((x, i, a) => a.indexOf(x) === i);
+  if (comAviso.length) b('Dados com aviso: ' + comAviso.join(' '));
+  const lim = [`confiança ${r.ic} de 100 (${r.icNivel}): chance estimada de o valor real ficar entre ${fmtRS(r.F / 1.5)} e ${fmtRS(r.F * 1.5)}`, `faixa provável de 80%: ${fmtRS(r.p10)} a ${fmtRS(r.p90)}`];
   if (!r.temReal) lim.push('sem gasto de TI real ou declarado da empresa: o resultado depende de médias de mercado');
   if (u && rec.modo !== 'informada') lim.push('receita estimada, não oficial');
   if (inf && rec.modo === 'informada' && inf.meses < 12) lim.push(`receita de ${inf.meses} meses levada a 12 meses, sem ajuste de sazonalidade`);
@@ -10140,12 +10414,14 @@ function atualizarTabelaLote() { const L = listaPorId(UI.rota.id), el = $('#lote
 function tabelaLista(L) {
   const colunas = [{ t: 'Empresa', l: 34 }, { t: 'CNPJ', l: 20 }, { t: 'Setor', l: 32 }, { t: 'UF', l: 6 }, { t: 'Município', l: 22 }, { t: 'Receita líquida usada (R$)', tipo: 'rs', l: 22 }, { t: 'Origem da receita', l: 26 }, { t: 'Funcionários', tipo: 'int', l: 14 }, { t: 'Situação', l: 18 },
     { t: 'Investimento em TI, valor central (R$)', tipo: 'rs', l: 24 }, { t: 'P10 (R$)', tipo: 'rs', l: 18 }, { t: 'P90 (R$)', tipo: 'rs', l: 18 }, { t: 'Estimativa conservadora (R$)', tipo: 'rs', l: 22 }, { t: 'Geral sem salários de TI (R$)', tipo: 'rs', l: 22 },
-    { t: 'Índice de confiança', tipo: 'int', l: 12 }, { t: 'Nível de confiança', l: 14 }, { t: 'Método', l: 20 }, { t: 'Observação', l: 26 }];
-  const linhas = calcularLista(L).map(({ x, r }) => {
+    { t: 'Índice de confiança', tipo: 'int', l: 12 }, { t: 'Nível de confiança', l: 14 }, { t: 'Método', l: 20 }, { t: 'Observação', l: 26 }, { t: 'Avisos', l: 40 }];
+  // avisos de cada linha: as contradições entre os dados (regras C de consistencia), com os mesmos textos da análise
+  const linhas = calcularLista(L).map(({ x, d, r }) => {
+    const avisos = avisosDados(d, r).filter(a => a.tipo === 'C').map(a => a.texto).join(' ');
     const rec = r.receita && r.receita.usada;
     const origem = !rec ? '' : x.fr && r.receita.modo === 'informada' ? `Oficial (${x.fr})` : rotOrigem(origemReceita(r.receita), true);
     return [x.n || (x.ne === 1 ? 'CNPJ não encontrado' : ''), x.c ? cnpjMascara(x.c) : '', x.s === '@publico' ? 'Setor público' : nomeFiltro(x.s || 'naosei'), x.u, x.m, rec ? rec.v : '', origem, x.f ? +x.f : '', x.st ? x.st.r : '',
-      r.vazio ? '' : r.F, r.vazio ? '' : r.p10, r.vazio ? '' : r.p90, r.vazio ? '' : r.resumo.conservadora, r.vazio ? '' : r.resumo.geralSem, r.vazio ? '' : r.ic, r.vazio ? '' : r.icNivel, nomeModo(r.vazio ? L.modo : r.modoCalc).toLowerCase(), r.vazio ? (x.ne === 1 ? 'CNPJ não encontrado' : L.tipo === 'cnpj' ? 'sem base para estimar: faltam os funcionários' : 'faltam dados de porte') : ''];
+      r.vazio ? '' : r.F, r.vazio ? '' : r.p10, r.vazio ? '' : r.p90, r.vazio ? '' : r.resumo.conservadora, r.vazio ? '' : r.resumo.geralSem, r.vazio ? '' : r.ic, r.vazio ? '' : r.icNivel, nomeModo(r.vazio ? L.modo : r.modoCalc).toLowerCase(), r.vazio ? (x.ne === 1 ? 'CNPJ não encontrado' : L.tipo === 'cnpj' ? 'sem base para estimar: faltam os funcionários' : 'faltam dados de porte') : '', avisos];
   });
   return { colunas, linhas };
 }
@@ -10456,8 +10732,10 @@ function LETRAS(Pm) {
     g: [vv('g'), 'crescimento do gasto de TI', 'ver Projeção'],
     K: [vv('K'), 'contratos e despesas de TI (setor público)', ''],
     D: [vv('D'), 'gasto de TI do ano de referência, declarado ou real', ''],
-    Ei: [vv('E', 'i'), 'caminhos de mercado ativos', 'E1, E2'],
-    Xj: [vv('X', 'j'), 'média de mercado e caminhos com dados da empresa', `${vv('E', 'm')}, E3, E5, E0, E4p`],
+    Ei: [vv('E', 'i'), 'caminhos ativos', 'E1, E2, E3, E5, E0, E4p (EP nos métodos por percentual)'],
+    Xj: [vv('X', 'j'), 'caminhos ativos', 'E1, E2, E3, E5, E0, E4p'],
+    Sig: [vv('Σ'), 'covariância dos erros dos caminhos', 'diagonal: σ² de cada um'],
+    Q: [vv('Q'), 'teste de coerência entre os caminhos', `limite: χ² de 99% com k − 1 graus`],
     w: [vv('w'), 'peso de cada valor', ''],
     sig: [vv('σ'), 'incerteza de cada valor', 'ver Incerteza'],
     F: [vv('F'), 'valor central do investimento em TI', ''],
@@ -10476,12 +10754,15 @@ const FX = {
   e0: () => [vv('E', '0'), `${vv('G')} · ${pot(`(1 + ${vv('g')})`, vv('a'))}`],
   e4p: () => [vv('E', '4p'), `${vv('K')} + ${vv('T')} · ${vv('S')} · 12 · ${vv('c')}`, `sem equipe: ${vv('K')} ÷ (1 − ${vv('s')})`],
   e4: () => [vv('E', '4'), vv('D')],
-  media: () => [`ln ${vv('E', 'm')}`, `Σ ${vv('w', 'i')} · ln ${vv('E', 'i')} ÷ Σ ${vv('w', 'i')}`],
-  final: () => [`ln ${vv('F')}`, `Σ ${vv('w', 'j')} · ln ${vv('X', 'j')} ÷ Σ ${vv('w', 'j')}`, `com ${vv('E', '4')}: ${vv('F')} = ${vv('E', '4')}`],
-  peso: () => [vv('w'), `1 ÷ ${vv('σ')}²`],
+  media: () => [`${vv('Σ', 'E1,E2')}`, `${vv('σ', 'setor')}²`, 'o erro do % do setor, comum aos dois'],
+  final: () => [`ln ${vv('F')}`, `Σ ${vv('w', 'i')} · ln ${vv('E', 'i')}`, `com ${vv('E', '4')}: ${vv('F')} = ${vv('E', '4')}`],
+  peso: () => [vv('w'), `${vv('Σ')}⁻¹ · 1 ÷ (1ᵀ · ${vv('Σ')}⁻¹ · 1)`, 'somam 1'],
+  sigF: () => [vv('σ', 'F'), `1 ÷ √(1ᵀ · ${vv('Σ')}⁻¹ · 1)`],
+  q: () => [vv('Q'), `${vv('e')}ᵀ · ${vv('Σ')}⁻¹ · ${vv('e')}`, `${vv('e', 'i')} = ln ${vv('E', 'i')} − ln ${vv('F')}`],
+  sf: () => [vv('σ', 'f'), `máx(${vv('σ', 'F')} · ${vv('b')}, piso)`, `${vv('b')} = mín(2, √(${vv('Q')} ÷ (${vv('k')} − 1))) se ${vv('Q')} passa do χ² de 99%; senão 1`],
   p10: () => [vv('P', '10'), `${vv('F')} · ${pot('e', `−${nf(Z90, 4)} · ${vv('σ', 'f')}`)}`],
   p90: () => [vv('P', '90'), `${vv('F')} · ${pot('e', `+${nf(Z90, 4)} · ${vv('σ', 'f')}`)}`],
-  conf: Pm => [vv('Confiança'), `100 · (${nf(Pm.incertezas.escalaZero, 2)} − ${vv('σ', 'f')}) ÷ (${nf(Pm.incertezas.escalaZero, 2)} − ${nf(Pm.incertezas.escalaCem, 2)})`, 'entre 0 e 100'],
+  conf: Pm => [vv('Confiança'), `100 · (2 · Φ(ln ${nf(Pm.incertezas.faixaConf, 1)} ÷ ${vv('σ', 'f')}) − 1)`, `chance de o real ficar entre ${vv('F')} ÷ ${nf(Pm.incertezas.faixaConf, 1)} e ${vv('F')} · ${nf(Pm.incertezas.faixaConf, 1)}; de 1 a 100`],
   cons: Pm => [vv('Conservadora'), `${vv('F')} · ${pot('e', `${nf(zNormal(Pm.estimativas.conservadora), 4).replace('-', '−')} · ${vv('σ', 'f')}`)}`, `percentil ${nf(Pm.estimativas.conservadora * 100, 0)}`]
 };
 
@@ -10515,7 +10796,7 @@ function metVisao(Pm) {
     ${passo('Receita líquida', 'met-receita', eqs(FX.receita()) + legDe(Pm, ['V', 'd', 'm', 'gR', 'a']))}
     ${passo('Caminhos de mercado', 'met-caminhos', eqs(FX.e1(), FX.e2()) + legDe(Pm, ['p', 'f12', 'M', 'U', 'CAPU', 'I']))}
     ${passo('Caminhos com dados da empresa', 'met-caminhos', eqs(FX.e3(), FX.e5(), FX.e0(), FX.e4p(), FX.e4()) + legDe(Pm, ['T', 'S', 'c', 's', 'A', 'q', 'G', 'g', 'K', 'D']))}
-    ${passo('Média ponderada', 'met-juncao', eqs(FX.peso(), FX.media(), FX.final()) + legDe(Pm, ['sig', 'Ei', 'Xj', 'F']))}
+    ${passo('Média ponderada', 'met-juncao', eqs(FX.media(), FX.peso(), FX.final(), FX.sigF(), FX.q(), FX.sf()) + legDe(Pm, ['Sig', 'Ei', 'Q', 'F']))}
     ${passo('Resultado', 'met-faixa', eqs([vv('Geral'), vv('F')], FX.cons(Pm), FX.p10(), FX.p90(), FX.conf(Pm)) + legDe(Pm, ['sf']))}
   </ol>`;
 }
@@ -10588,10 +10869,10 @@ function metAjustes(Pm) {
     + bloco('Ajustes da empresa', eqs([vv('M'), `${vv('m', 'digital')} · ${vv('m', 'matriz')}`, `entre ${nf(Mo.mMin, 1)} e ${nf(Mo.mMax, 1)}`])
       + tabM(['Ajuste', 'Quando', ['Fator', '×']], [
         ['Intensidade digital baixa', 'Escolhida na análise', nf(Mo.digital.baixa, 2)],
-        ['Intensidade digital média', 'Padrão', nf(Mo.digital.media, 2)],
-        ['Intensidade digital alta', 'Startups e tecnologia', nf(Mo.digital.alta, 2)],
+        ['Intensidade digital média', 'Padrão, em todos os setores', nf(Mo.digital.media, 2)],
+        ['Intensidade digital alta', 'Escolhida na análise', nf(Mo.digital.alta, 2)],
         ['TI gerida na matriz', 'Subsidiárias', nf(Mo.tiMatriz, 2)]])
-      + notas(['Entra em E1 e E2.']));
+      + notas(['Entra em E1 e E2.', 'O % de cada setor já é a mediana do setor, tecnologia incluída: a intensidade alta ou baixa vale só quando escolhida.']));
 }
 function metIncerteza(Pm) {
   return bloco('', eqs([vv('σ', 'i'), `√(${vv('σ', 'modelo')}² + ${vv('σ', 'dado')}²)`], [vv('σ', 'E0'), `√(${vv('σ', 'dado')}² + ${vv('a')} · ${vv('σ', 'g')}²)`])
@@ -10602,35 +10883,62 @@ function metIncerteza(Pm) {
       + notas(['A faixa legal inteira cabe na faixa provável de 80%.']));
 }
 function metJuncao(Pm) {
-  const I = Pm.incertezas;
-  return bloco('Caminhos de mercado', eqs(FX.peso(), FX.media(), [vv('σ', 'm'), `√((1 + ${vv('ρ')} · (${vv('n')} − 1)) ÷ Σ ${vv('w', 'i')})`])
-      + leg([LETRAS(Pm).Ei, [vv('n'), 'número de caminhos de mercado ativos, 1 ou 2', ''], [vv('ρ'), 'correlação entre E1 e E2', nf(I.rho, 2)]])
-      + notas(['E1 e E2 usam médias do setor e erram juntos quando a empresa foge da média do setor: por isso a correlação, que faz os dois juntos valerem menos que dois dados independentes.']))
-    + bloco('Com os dados da empresa', eqs(FX.final(), [vv('σ', 'F'), `1 ÷ √(Σ ${vv('w', 'j')})`], [vv('F'), vv('A'), 'com adições e sem E4', '≥'])
-      + leg([LETRAS(Pm).Xj])
-      + notas(['A equipe de TI (E3), as adições do balanço (E5) e os dados reais (E0, E4p) medem a própria empresa. Erram por outros motivos (a parte da equipe ou do investimento no gasto, o ano do dado) e entram como independentes da média de mercado: cada um estreita a faixa.',
-        'Peso de cada caminho no resultado: o peso dele na média de mercado vezes o peso dessa média nesta etapa.']))
-    + bloco('Incerteza final', eqs([vv('s', 'disp'), `√(Σ ${vv('w', 'i')} · (ln ${vv('E', 'i')} − ln ${vv('F')})² ÷ Σ ${vv('w', 'i')})`], [vv('σ', 'f'), `máx(${vv('σ', 'F')}, ${vv('s', 'disp')}, piso)`])
-      + leg([[vv('s', 'disp'), 'distância entre os caminhos ativos e F', 'sem E4'], ['piso', 'sem dado real', nf(I.pisoSemReal, 2)], ['', 'com dado real: E0, E4 ou E4p', nf(I.pisoComReal, 2)]])
-      + notas(['Alerta de caminhos divergentes quando a distância passa de 1,5 vez a incerteza de F.', 'Com gasto declarado, a incerteza final é a do dado, com o mesmo piso.']));
+  const I = Pm.incertezas, V = Pm.verificacao || {}, limRpe = V.kRpe * V.sRpe;
+  return bloco('Verificação dos dados', eqs([vv('δ'), `|ln(${vv('R')} ÷ ${vv('R', 'N')})|`, `limite ${nf(V.kRpe, 1)} · ${nf(V.sRpe, 2)} = ${nf(limRpe, 2)} (${nf(Math.exp(limRpe), 1)} vezes)`],
+        [vv('σ', 'i'), `√(${vv('σ', 'i')}² + (${vv('δ')} − ${nf(limRpe, 2)})²)`, 'no caminho do dado suspeito'],
+        [vv('σ', 'E3'), `√(${vv('σ', 'E3')}² + (ln(${vv('T')} ÷ ${vv('L')}) + 1)²)`, `com ${vv('T')} > ${vv('L')} = ${nf(V.equipe, 1)} · ${vv('N')} (tecnologia: ${nf(V.equipeTec, 0)} · ${vv('N')})`],
+        [vv('σ', 'E5'), `√(${vv('σ', 'E5')}² + (ln(${vv('A')} ÷ (${nf(V.adicoes, 2)} · ${vv('R')})) + 1)²)`, `com ${vv('A')} > ${nf(V.adicoes, 2)} · ${vv('R')}`])
+      + leg([[vv('R', 'N'), 'receita indicada pelos funcionários (receita por funcionário do segmento)', ''], [vv('N'), 'funcionários', ''], [vv('T'), 'profissionais de TI', ''], [vv('A'), 'adições do ano em software e equipamentos', '']])
+      + notas(['Nenhum dado sai da conta: o caminho do dado que passa do limite vale menos, pelo tamanho do excesso, e o resultado diz qual é o dado.',
+        'Receita × funcionários: perde precisão o dado de origem pior. Com a mesma origem, a receita, se ela dá menos de 12 salários mínimos por funcionário (até 300 mil funcionários); senão, os funcionários (o caminho pelos usuários, quando os usuários saem dos funcionários).',
+        `Adições acima de ${fmtPct(V.adicoes, 0)} da receita não valem como piso do resultado.`]))
+    + bloco('Junção dos caminhos', eqs(FX.media(), [vv('Σ', 'E3,E4p'), `(${vv('T')} · ${vv('S')} · 12 · ${vv('c')} ÷ ${vv('E', '4p')}) · ${vv('σ', 'dado T')}²`, 'com a equipe somada aos contratos'], FX.peso(), FX.final(), FX.sigF(), [vv('F'), vv('A'), 'com adições plausíveis e sem E4', '≥'])
+      + leg([LETRAS(Pm).Sig, LETRAS(Pm).Ei, [vv('σ', 'setor'), 'σ de E1 do setor: variação entre empresas e nível do setor', 'ver Setores'], [vv('w', 'i'), 'peso de cada caminho', 'mínimos quadrados generalizados']])
+      + notas(['Contas em logaritmo. Na diagonal de Σ, o σ² de cada caminho; fora dela, o erro que dois caminhos dividem.',
+        'E1 e E2 usam o mesmo % do setor (o gasto por usuário sai dele): o erro do % conta uma vez só. Com a receita oficial, o caminho pelos usuários quase não acrescenta.',
+        'E3 e E4p, com a equipe somada aos contratos, dividem o erro do número de profissionais. Os outros pares são independentes: cada um estreita a faixa.',
+        'Peso negativo (possível com caminhos muito correlacionados) não fica: o caminho sai e a conta se refaz sem ele.']))
+    + bloco('Teste de coerência', eqs(FX.q(), FX.sf()) + leg([LETRAS(Pm).Q, [vv('k'), 'número de caminhos ativos', ''], [vv('b'), 'fator de alargamento (Birge)', `1 a ${nf(I.birgeMax, 0)}`], ['piso', 'sem dado real', nf(I.pisoSemReal, 2)], ['', 'com dado real: E0, E4 ou E4p', nf(I.pisoComReal, 2)]])
+      + tabM([vv('k'), ['Limite de', vv('Q')]], [2, 3, 4, 5, 6].map(k => [String(k), nf(CHI2_99[k - 1], 2)]), { iguais: true })
+      + notas(['Q mede se os caminhos discordam mais do que as incertezas deles explicam. Abaixo do limite, a faixa não muda.',
+        `Acima do limite, com 3 caminhos ou mais, o mais afastado perde peso (peso t de Student com ${nf(I.nuT, 0)} graus de liberdade, recalculado até estabilizar), e a faixa alarga pelo fator b, no máximo ${nf(I.birgeMax, 0)} vezes.`,
+        'O alerta de caminhos incoerentes diz o caminho mais afastado e o dado de onde ele sai.']))
+    + bloco('Gasto do ano', eqs([vv('σ', 'E4'), `√(${vv('σ', 'dado')}² + máx(0, |ln(${vv('E', '4')} ÷ ${vv('M')})| − ${nf(V.z99, 3)} · ${vv('σ', 'M')})²)`])
+      + leg([[vv('M'), 'junção dos caminhos sem os dados reais', ''], [vv('σ', 'M'), 'incerteza dessa junção', '']])
+      + notas(['O resultado é sempre o gasto informado. Só o excesso além da faixa de 99% do cálculo pelas médias entra na incerteza dele: um gasto dentro dessa faixa não muda nada.']))
+    + bloco('Avisos dos dados', tabM(['Regra', 'Limite'], [
+        ['Profissionais de TI × funcionários', 'Mais que os funcionários; fora de tecnologia, mais de 25% (bancos: 12% a 13%)'],
+        ['Usuários de computador', 'Menos que os profissionais de TI; mais de 1,2 vez os funcionários'],
+        ['Receita × funcionários', 'Mais de 10 vezes acima ou abaixo da receita por funcionário do segmento; menos de 12 salários mínimos por funcionário'],
+        ['Salário de TI', 'Abaixo do salário mínimo do país; mais de 5 vezes a média de TI da região'],
+        ['Gasto de TI real', 'Maior que a receita do mesmo ano; fora de 1/5 a 5 vezes o % do setor; ano futuro, inválido ou 5 anos antes; dois valores no mesmo ano; salto de 10 vezes'],
+        ['Receita', 'Ano futuro, inválido ou a 5 anos do ano de referência; dois valores no mesmo ano; salto de 10 vezes; crescimento fora do limite da conta; acima do limite do enquadramento'],
+        ['Receita global do grupo', 'Participação acima de 100%; receita global menor que a local; funcionários no mundo menos que no país; câmbio a mais de 1,5 vez da tabela'],
+        ['Equipe, adições e contratos', 'Custo da equipe maior que o gasto de TI ou que a receita; adições maiores que a receita ou que o gasto; contratos maiores que a receita']], { larg: ['14rem', ''] })
+      + notas(['Os avisos ficam no campo e no resumo, com o fato e o número. A conta usa o valor digitado; a participação acima de 100% entra como 100%.',
+        'Fora de 99% do esperado: 5 vezes o % do setor é a faixa de 99% da variação entre empresas (0,60); a receita global fora de 4,7 vezes a participação é a de 99% da incerteza da participação (0,60).',
+        `Salário mínimo mensal: ${fmtRS(PAIS.salarioMinimo ? PAIS.salarioMinimo.valor : 0)} (${esc((PAIS.salarioMinimo || {}).fonte || '')}).`]));
 }
 function metFaixa(Pm) {
-  const I = Pm.incertezas, ic = s => Math.round(clamp(100 * (I.escalaZero - s) / (I.escalaZero - I.escalaCem), 0, 100)), nivel = n => n >= 70 ? 'alta' : n >= 40 ? 'média' : 'baixa';
+  const I = Pm.incertezas, ic = s => indiceConfianca(s, I), nivel = nivelConfianca;
   return eqs(FX.p10(), FX.p90(), FX.conf(Pm)) + legDe(Pm, ['F', 'sf'])
-    + notas(['Entre P10 e P90 ficam 8 de cada 10 casos. Em logaritmo, a faixa sobe mais do que desce.', 'Nível da confiança: alta de 70 a 100, média de 40 a 69, baixa abaixo de 40.'])
-    + tabM([['Incerteza final', vv('σ', 'f')], ['P10', 'sobre F'], ['P90', 'sobre F'], ['Confiança', '0 a 100'], 'Nível'],
-      [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.2].map(s => { const n = ic(s); return [nf(s, 2), '−' + nf((1 - Math.exp(-Z90 * s)) * 100, 0) + '%', '+' + nf((Math.exp(Z90 * s) - 1) * 100, 0) + '%', String(n), nivel(n)]; }),
+    + notas(['Entre P10 e P90 ficam 8 de cada 10 casos. Em logaritmo, a faixa sobe mais do que desce.',
+      `Confiança: a chance estimada de o valor real ficar a ±${nf((I.faixaConf - 1) * 100, 0)}% do resultado, com o erro normal em logaritmo (Φ, a distribuição normal acumulada). Nunca chega a 0.`,
+      'Nível da confiança: alta de 70 a 100, média de 40 a 69, baixa abaixo de 40.',
+      'No Resultado, a lista do que baixa a confiança dá a confiança sem cada parcela da incerteza: variação entre empresas do setor, nível do setor, origem dos dados, dados incoerentes e pequena empresa.'])
+    + tabM([['Incerteza final', vv('σ', 'f')], ['P10', 'sobre F'], ['P90', 'sobre F'], ['Confiança', '1 a 100'], 'Nível'],
+      [0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.2, 2.0].map(s => { const n = ic(s); return [nf(s, 2), '−' + nf((1 - Math.exp(-Z90 * s)) * 100, 0) + '%', '+' + nf((Math.exp(Z90 * s) - 1) * 100, 0) + '%', String(n), nivel(n)]; }),
       { num: [true, true, true, true, false], iguais: true })
     + graficoIC(Pm);
 }
 // confiança em função da incerteza final, com as três faixas de nível
 function graficoIC(Pm) {
   const I = Pm.incertezas, W = Math.max(280, Math.min(640, larguraGraf() - (window.innerWidth > 980 ? 236 : 6))), H = 200, m = { l: 40, r: 14, t: 12, b: 38 };
-  const sMax = 1.3, X = s => m.l + s / sMax * (W - m.l - m.r), Y = v => H - m.b - v / 100 * (H - m.t - m.b);
-  const sDe = v => I.escalaZero - v / 100 * (I.escalaZero - I.escalaCem);
+  const sMax = 2.0, X = s => m.l + s / sMax * (W - m.l - m.r), Y = v => H - m.b - v / 100 * (H - m.t - m.b);
+  const sDe = v => Math.log(I.faixaConf) / zNormal((1 + v / 100) / 2);
   const faixa = (a, b, cor, rot) => `<rect x="${m.l}" y="${Y(b)}" width="${W - m.l - m.r}" height="${Y(a) - Y(b)}" fill="${cor}"/><text x="${W - m.r - 6}" y="${Y(b) + 14}" text-anchor="end" font-size="11" fill="var(--muted-foreground)">${rot}</text>`;
-  const pts = [[0, 100], [I.escalaCem, 100], [I.escalaZero, 0], [sMax, 0]].map(([s, v]) => `${X(s).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  const tx = [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2].map(s => `<text x="${X(s)}" y="${H - m.b + 16}" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">${nf(s, 1)}</text>`).join('');
+  const pts = Array.from({ length: 101 }, (_, i) => { const s = Math.max(0.01, i / 100 * sMax); return [s, indiceConfianca(s, I)]; }).map(([s, v]) => `${X(s).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const tx = [0, 0.4, 0.8, 1.2, 1.6, 2.0].map(s => `<text x="${X(s)}" y="${H - m.b + 16}" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">${nf(s, 1)}</text>`).join('');
   const ty = [0, 40, 70, 100].map(v => `<text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted-foreground)">${v}</text>`).join('');
   return `<div class="graf d-graf"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;height:auto" role="img" aria-label="Índice de confiança em função da incerteza final">
     ${faixa(70, 100, 'var(--ok-bg)', 'alta')}${faixa(40, 70, 'var(--warn-bg)', 'média')}${faixa(0, 40, 'var(--crit-bg)', 'baixa')}
@@ -10715,8 +11023,8 @@ function nivelSetores(Pm) {
 const NOMES_FONTE = {
   'equipe.fatorCLT': 'Custo total ÷ salário (c)', 'equipe.sPessoal': 'Parte da equipe no gasto de TI (s)', 'equipe.sPessoalPequena': 'Parte da equipe, pequenas (s)', 'equipe.sCapex': 'Parte de investimento no gasto de TI (q)',
   'equipe.sCapexBancos': 'Parte de investimento, bancos (q)', 'regional.mediaNacional': 'Salário médio de TI, média nacional', 'incertezas.sE3': 'Incerteza do modelo de E3', 'incertezas.sE4p': 'Incerteza do modelo de E4p', 'incertezas.extraPago': 'Incerteza a mais de E4p, despesa paga', 'incertezas.extraEmpenhado': 'Incerteza a mais de E4p, despesa empenhada', 'incertezas.extraDotacao': 'Incerteza a mais de E4p, dotação',
-  'incertezas.sE5': 'Incerteza do modelo de E5', 'incertezas.rho': 'Correlação entre caminhos de mercado (ρ)', 'incertezas.sigmaG': 'Incerteza do crescimento, por ano', 'incertezas.extraPequena': 'Incerteza extra de E1 nas pequenas',
-  'incertezas.pisoSemReal': 'Piso da incerteza sem dado real', 'incertezas.pisoComReal': 'Piso da incerteza com dado real', 'incertezas.escalaZero': 'Incerteza com confiança 0', 'incertezas.escalaCem': 'Incerteza com confiança 100',
+  'incertezas.sE5': 'Incerteza do modelo de E5', 'incertezas.faixaConf': 'Faixa da confiança (±50%)', 'incertezas.nuT': 'Graus de liberdade do peso t', 'incertezas.birgeMax': 'Teto do alargamento da faixa', 'incertezas.sigmaG': 'Incerteza do crescimento, por ano', 'incertezas.extraPequena': 'Incerteza extra de E1 nas pequenas',
+  'incertezas.pisoSemReal': 'Piso da incerteza sem dado real', 'incertezas.pisoComReal': 'Piso da incerteza com dado real', 'verificacao.sRpe': 'Variação da receita por funcionário', 'verificacao.kRpe': 'Limite da receita × funcionários', 'verificacao.equipe': 'Limite da equipe de TI ÷ funcionários', 'verificacao.adicoes': 'Limite das adições ÷ receita',
   origens: 'Incerteza por origem do dado', modificadores: 'Ajustes da empresa (M)', 'crescimento.gSetor': 'Crescimento do gasto de TI, média de mercado', 'crescimento.cenario': 'Cenários da projeção',
   limites: 'Limites do enquadramento', categorias: 'Divisão por categoria', nivel: 'Nível do % da receita e do gasto por usuário', porte: 'Faixas de porte', calibracao: 'Regras dos métodos por percentual',
   'receita.g': 'Crescimento da receita, sem histórico', 'receita.sFunc': 'Incerteza da receita pelos funcionários', 'receita.sGlobal': 'Incerteza da participação pelos funcionários', 'receita.prodBR': 'Produtividade do Brasil na participação',
@@ -10746,6 +11054,7 @@ const MANUTENCAO = [
   { tipo: 'anual', o: 'Receita por funcionário dos segmentos (companhias abertas, CVM)', onde: 'Vezen BR: receita estimada pelos funcionários e gasto por usuário dos segmentos que fogem da linha', ano: 'DFP de 2025 e Formulário de Referência de 2026', rev: '2027-06-01', busca: 'rpeSeg, rpeFonte, tools/calibrar-rpe.cjs', quando: 'Todo ano, depois das DFP (abril) e dos Formulários de Referência (maio)' },
   { tipo: 'anual', o: 'Variação entre empresas do mesmo setor (quartis do gasto de TI ÷ receita: Avasant, ISV Co-Sell)', onde: 'Vezen BR, CR1, FGV e Personalizado com poucas empresas: incerteza dos caminhos de mercado e confiança', ano: '2025 e 2026', rev: '2027-06-01', busca: 'sEmpresa, incertezaSetores', quando: 'A cada nova edição dos estudos' },
   { tipo: 'anual', o: 'Lista de municípios (IBGE)', onde: 'Campo Município e ajustes por cidade', ano: '2026', rev: '2027-12-01', busca: 'MUNICIPIOS, IBGE', quando: 'Todo ano' },
+  { tipo: 'lei', o: 'Salário mínimo mensal de cada país (Brasil, México, Argentina, Chile, Colômbia, Peru, EUA)', onde: 'Avisos dos dados: receita por funcionário e salário de TI; verificação da receita × funcionários', ano: '2026 (Argentina: janeiro; Peru: desde 01/10/2026)', rev: '2027-01-15', busca: 'salarioMinimo', quando: 'Todo janeiro e quando um decreto mudar o valor' },
   { tipo: 'lei', o: 'Limites de porte (LC 123/2006 e PLP 186/2026) e encargos sobre o salário de cada país', onde: 'Enquadramento, pequenas empresas e custo da equipe', ano: 'Leis em vigor em novembro de 2026', quando: 'Quando a lei mudar' },
   { tipo: 'lei', o: 'Censos econômicos (INEGI 2024, Census SUSB 2022, INEI 2023)', onde: 'Receita estimada pelos funcionários fora do Brasil', ano: '2022 a 2024', quando: 'A cada novo censo (o do México é a cada cinco anos)' },
   { tipo: 'fixo', o: 'Fórmulas: caminhos, média ponderada, faixa provável, confiança e projeção', onde: 'Todos os métodos', ano: 'Não depende do ano', quando: 'Só numa versão nova da ferramenta' },
@@ -10908,7 +11217,7 @@ function mxVisao() {
     ${passo('Receita do ano', 'mx-receita', eqs(FXMX.receita(), FXMX.rf()) + legMX(['V', 'm', 'gR', 'a', 'N', 'r', 'fr']))}
     ${passo('Caminhos com médias de mercado', 'mx-caminhos', eqs(FXMX.e1(), FXMX.e2(), FX.e3(), FX.e5()) + legMX(['p', 'M', 'U', 'CAPU', 'I', 'T', 'S', 'c', 's', 'A', 'q']))}
     ${passo('Caminhos com dados reais da empresa', 'mx-caminhos', eqs(FX.e0(), FX.e4p(), FX.e4()) + legMX(['G', 'g', 'K', 'D']))}
-    ${passo('Média ponderada, faixa e confiança', 'mx-incerteza', eqs(FX.peso(), FX.media(), FX.final(), FX.p10(), FX.p90()) + legMX(['F', 'sf']))}
+    ${passo('Média ponderada, faixa e confiança', 'mx-incerteza', eqs(FX.media(), FX.peso(), FX.final(), FX.p10(), FX.p90()) + legMX(['F', 'sf']))}
   </ol>
   ${notas(['Cada caminho é uma forma independente de chegar ao gasto de TI. A ferramenta usa os caminhos que os dados permitem e junta os valores dando mais peso aos mais precisos.',
     'Dados reais da empresa pesam mais que as médias de mercado. Com o gasto de TI do próprio ano de referência, ele é o resultado.',
@@ -10957,16 +11266,18 @@ function mxAjustes() {
       'O porte entra na receita estimada pelos funcionários (Receita) e, nas empresas com até 50 pessoas, na parte da equipe e na incerteza.']))
     + bloco('Regional', eqs([vv('I'), `1 + 0,5 · (${vv('S', 'estado')} ÷ ${vv('S', 'México')} − 1)`]) + tabM(['Estado', ['Salário de TI', 'MX$ por mês'], 'Base'], [['Média nacional', fmtRS(R.mediaNacional), esc(PAIS.fontes['regional.mediaNacional'].fonte)], ...R.grupos.map(g => [g.ufs.map(u => PAIS.nomesUf[u]).join(', '), fmtRS(g.salario), esc(g.base)])], { num: [false, true, false] })
       + notas(['Só a Cidade do México tem ajuste próprio. Nos outros estados, vale a média nacional.', 'Metade da diferença de salário entra no gasto por usuário: o resto do gasto de TI (equipamentos, software, nuvem) tem preço nacional ou em dólar.']))
-    + bloco('Ajustes da empresa', tabM(['Ajuste', ['Fator', vv('M')]], [['Intensidade digital baixa', nf(Mo.digital.baixa, 2)], ['Intensidade digital média', nf(Mo.digital.media, 2)], ['Intensidade digital alta (automática em startups e tecnologia)', nf(Mo.digital.alta, 2)], ['TI gerida na matriz, no exterior', nf(Mo.tiMatriz, 2)]], { num: [false, true] })
+    + bloco('Ajustes da empresa', tabM(['Ajuste', ['Fator', vv('M')]], [['Intensidade digital baixa', nf(Mo.digital.baixa, 2)], ['Intensidade digital média', nf(Mo.digital.media, 2)], ['Intensidade digital alta (escolhida na análise)', nf(Mo.digital.alta, 2)], ['TI gerida na matriz, no exterior', nf(Mo.tiMatriz, 2)]], { num: [false, true] })
       + notas([`Os fatores se multiplicam e ficam entre ${nf(Mo.mMin, 1)} e ${nf(Mo.mMax, 1)}.`, 'TI gerida na matriz: comum nas maquiladoras do programa IMMEX, cujos sistemas, rede e licenças costumam ser pagos pela matriz estrangeira.']));
 }
 function mxIncerteza() {
   const M = PAIS.parametros, I = M.incertezas, N = M.nivel;
   return bloco('Incerteza de cada caminho', eqs([vv('σ'), `√(${vv('σ', 'modelo')}² + ${vv('σ', 'dado')}²)`]) + leg([[vv('σ', 'modelo'), 'quanto a média de mercado varia entre empresas do setor', 'por caminho'], [vv('σ', 'dado'), 'quanto o dado da empresa pode estar errado, pela origem', `oficial ${nf(M.origens.oficial, 2)}; terceiros ${nf(M.origens.terceiros, 2)}; palpite ${nf(M.origens.palpite, 2)}`]])
       + notas([`Sem empresas mexicanas com gasto de TI conhecido para conferir as médias, a incerteza do caminho pela receita tem ${fmtPct(N.sNivel, 0)} a mais e a do caminho pelos usuários ${fmtPct(N.sCapu, 0)} a mais do que teriam com essa conferência.`]))
-    + bloco('Média ponderada', eqs(FX.peso(), FX.media(), FX.final()) + leg([[vv('w'), 'peso de cada valor', ''], [vv('E', 'm'), 'média dos caminhos de mercado (E1, E2, E3, E5)', ''], [vv('X', 'j'), 'essa média e os caminhos com dados reais (E0, E4p)', '']])
-      + notas([`Primeiro, os caminhos de mercado são juntados entre si; como usam médias parecidas, a ferramenta supõe que andam juntos (correlação ${nf(I.rho, 1)}). Depois, essa média é juntada aos caminhos com dados reais.`, 'Com caminhos muito discordantes, a faixa se alarga, com aviso.']))
-    + bloco('Faixa provável e confiança', eqs(FX.p10(), FX.p90(), FX.conf(M), FX.cons(M)) + notas([`Em 80 de cada 100 casos, o gasto real fica entre ${vv('P', '10')} e ${vv('P', '90')}.`, `A incerteza final nunca fica abaixo de ${nf(I.pisoSemReal, 2)} sem dado real da empresa, nem de ${nf(I.pisoComReal, 2)} com dado real.`, 'Confiança: 70 ou mais é alta, de 40 a 69 é média, abaixo de 40 é baixa.']));
+    + bloco('Média ponderada', eqs(FX.media(), FX.peso(), FX.final(), FX.sigF(), FX.q(), FX.sf()) + leg([[vv('Σ'), 'covariância dos erros dos caminhos', ''], [vv('w', 'i'), 'peso de cada caminho', 'somam 1'], [vv('E', 'i'), 'caminhos ativos (E1, E2, E3, E5, E0, E4p)', ''], [vv('k'), 'número de caminhos', '']])
+      + notas(['Os caminhos são juntados de uma vez, pela precisão de cada um (mínimos quadrados generalizados). O caminho pela receita e o pelos usuários usam o mesmo % do setor: o erro dele conta uma vez só. Os outros caminhos entram como independentes.',
+        'Antes da junção, o caminho de um dado fora do limite (receita × funcionários, equipe de TI × funcionários, adições × receita) vale menos, pelo tamanho do excesso.',
+        'Q mede se os caminhos discordam além do que as incertezas explicam. Acima do limite do χ² de 99%, com 3 caminhos ou mais o mais afastado perde peso, e a faixa alarga no máximo 2 vezes, com aviso.']))
+    + bloco('Faixa provável e confiança', eqs(FX.p10(), FX.p90(), FX.conf(M), FX.cons(M)) + notas([`Em 80 de cada 100 casos, o gasto real fica entre ${vv('P', '10')} e ${vv('P', '90')}.`, `A incerteza final nunca fica abaixo de ${nf(I.pisoSemReal, 2)} sem dado real da empresa, nem de ${nf(I.pisoComReal, 2)} com dado real.`, 'Confiança: chance estimada de o valor real ficar a ±50% do resultado; 70 ou mais é alta, de 40 a 69 é média, abaixo de 40 é baixa.']));
 }
 function mxSetores() {
   const B = CONFIG.paises.BR.parametros, M = PAIS.parametros, N = M.nivel;
@@ -11025,7 +11336,7 @@ function paisVisao() {
     ${passo('Receita do ano', 'receita', eqs(FXMX.receita(), FXMX.rf()) + legPais(['V', 'm', 'gR', 'a', 'N', 'r', 'fr']))}
     ${passo('Caminhos com médias de mercado', 'caminhos', eqs(FXMX.e1(), FXMX.e2(), FX.e3(), FX.e5()) + legPais(['p', 'M', 'U', 'CAPU', 'I', 'T', 'S', 'c', 's', 'A', 'q']))}
     ${passo('Caminhos com dados reais da empresa', 'caminhos', eqs(FX.e0(), FX.e4p(), FX.e4()) + legPais(['G', 'g', 'K', 'D']))}
-    ${passo('Média ponderada, faixa e confiança', 'incerteza', eqs(FX.peso(), FX.media(), FX.final(), FX.p10(), FX.p90()) + legPais(['F', 'sf']))}
+    ${passo('Média ponderada, faixa e confiança', 'incerteza', eqs(FX.media(), FX.peso(), FX.final(), FX.p10(), FX.p90()) + legPais(['F', 'sf']))}
   </ol>
   ${notas(['Cada caminho é uma forma independente de chegar ao gasto de TI. A ferramenta usa os caminhos que os dados permitem e junta os valores dando mais peso aos mais precisos.',
     'Dados reais da empresa pesam mais que as médias de mercado. Com o gasto de TI do próprio ano de referência, ele é o resultado.',
@@ -11070,16 +11381,18 @@ function paisAjustes() {
     + bloco('Regional', eqs([vv('I'), `1 + 0,5 · (${vv('S', PAIS.termos.unidade.toLowerCase())} ÷ ${vv('S', PAIS.nome)} − 1)`])
       + tabM([PAIS.termos.unidade, ['Salário de TI', PAIS.simbolo + ' por mês'], 'Base'], [['Média nacional', fmtRS(R.mediaNacional), esc(PAIS.fontes['regional.mediaNacional'].fonte)], ...R.grupos.map(g => [g.ufs.map(u => PAIS.nomesUf[u]).join(', '), fmtRS(g.salario), esc(g.base)])], { num: [false, true, false] })
       + notas([D.regional, 'Metade da diferença de salário entra no gasto por usuário: o resto do gasto de TI (equipamentos, software, nuvem) tem preço nacional ou em dólar.']))
-    + bloco('Ajustes da empresa', tabM(['Ajuste', ['Fator', vv('M')]], [['Intensidade digital baixa', nf(Mo.digital.baixa, 2)], ['Intensidade digital média', nf(Mo.digital.media, 2)], ['Intensidade digital alta (automática em startups e tecnologia)', nf(Mo.digital.alta, 2)], ['TI gerida na matriz, no exterior', nf(Mo.tiMatriz, 2)]], { num: [false, true] })
+    + bloco('Ajustes da empresa', tabM(['Ajuste', ['Fator', vv('M')]], [['Intensidade digital baixa', nf(Mo.digital.baixa, 2)], ['Intensidade digital média', nf(Mo.digital.media, 2)], ['Intensidade digital alta (escolhida na análise)', nf(Mo.digital.alta, 2)], ['TI gerida na matriz, no exterior', nf(Mo.tiMatriz, 2)]], { num: [false, true] })
       + notas([`Os fatores se multiplicam e ficam entre ${nf(Mo.mMin, 1)} e ${nf(Mo.mMax, 1)}.`, D.matriz]));
 }
 function paisIncerteza() {
   const M = PAIS.parametros, I = M.incertezas, N = M.nivel;
   return bloco('Incerteza de cada caminho', eqs([vv('σ'), `√(${vv('σ', 'modelo')}² + ${vv('σ', 'dado')}²)`]) + leg([[vv('σ', 'modelo'), 'quanto a média de mercado varia entre empresas do setor', 'por caminho'], [vv('σ', 'dado'), 'quanto o dado da empresa pode estar errado, pela origem', `oficial ${nf(M.origens.oficial, 2)}; terceiros ${nf(M.origens.terceiros, 2)}; palpite ${nf(M.origens.palpite, 2)}`]])
       + notas([`Sem empresas ${PAIS.termos.gentilico} com gasto de TI conhecido para conferir as médias, a incerteza do caminho pela receita tem ${fmtPct(N.sNivel, 0)} a mais e a do caminho pelos usuários ${fmtPct(N.sCapu, 0)} a mais do que teriam com essa conferência.`]))
-    + bloco('Média ponderada', eqs(FX.peso(), FX.media(), FX.final()) + leg([[vv('w'), 'peso de cada valor', ''], [vv('E', 'm'), 'média dos caminhos de mercado (E1, E2, E3, E5)', ''], [vv('X', 'j'), 'essa média e os caminhos com dados reais (E0, E4p)', '']])
-      + notas([`Primeiro, os caminhos de mercado são juntados entre si; como usam médias parecidas, a ferramenta supõe que andam juntos (correlação ${nf(I.rho, 1)}). Depois, essa média é juntada aos caminhos com dados reais.`, 'Com caminhos muito discordantes, a faixa se alarga, com aviso.']))
-    + bloco('Faixa provável e confiança', eqs(FX.p10(), FX.p90(), FX.conf(M), FX.cons(M)) + notas([`Em 80 de cada 100 casos, o gasto real fica entre ${vv('P', '10')} e ${vv('P', '90')}.`, `A incerteza final nunca fica abaixo de ${nf(I.pisoSemReal, 2)} sem dado real da empresa, nem de ${nf(I.pisoComReal, 2)} com dado real.`, 'Confiança: 70 ou mais é alta, de 40 a 69 é média, abaixo de 40 é baixa.']));
+    + bloco('Média ponderada', eqs(FX.media(), FX.peso(), FX.final(), FX.sigF(), FX.q(), FX.sf()) + leg([[vv('Σ'), 'covariância dos erros dos caminhos', ''], [vv('w', 'i'), 'peso de cada caminho', 'somam 1'], [vv('E', 'i'), 'caminhos ativos (E1, E2, E3, E5, E0, E4p)', ''], [vv('k'), 'número de caminhos', '']])
+      + notas(['Os caminhos são juntados de uma vez, pela precisão de cada um (mínimos quadrados generalizados). O caminho pela receita e o pelos usuários usam o mesmo % do setor: o erro dele conta uma vez só. Os outros caminhos entram como independentes.',
+        'Antes da junção, o caminho de um dado fora do limite (receita × funcionários, equipe de TI × funcionários, adições × receita) vale menos, pelo tamanho do excesso.',
+        'Q mede se os caminhos discordam além do que as incertezas explicam. Acima do limite do χ² de 99%, com 3 caminhos ou mais o mais afastado perde peso, e a faixa alarga no máximo 2 vezes, com aviso.']))
+    + bloco('Faixa provável e confiança', eqs(FX.p10(), FX.p90(), FX.conf(M), FX.cons(M)) + notas([`Em 80 de cada 100 casos, o gasto real fica entre ${vv('P', '10')} e ${vv('P', '90')}.`, `A incerteza final nunca fica abaixo de ${nf(I.pisoSemReal, 2)} sem dado real da empresa, nem de ${nf(I.pisoComReal, 2)} com dado real.`, 'Confiança: chance estimada de o valor real ficar a ±50% do resultado; 70 ou mais é alta, de 40 a 69 é média, abaixo de 40 é baixa.']));
 }
 function paisSetores() {
   const M = PAIS.parametros, N = M.nivel, D = PAIS.doc, c = PAIS.codigo;
@@ -11956,7 +12269,7 @@ const GLOSSARIO = [
     d: 'Intervalo em que o valor real provavelmente está: do P10 ao P90 da estimativa, cerca de 80% dos casos.',
     u: 'Quanto mais larga a faixa, menos precisa é a estimativa.' },
   { id: 'confianca', t: 'Confiança', n: 'Índice de confiança', c: 'calc', a: ['índice de confiança'], ci: true, m: 'met-faixa',
-    d: 'Nota de 0 a 100 que resume o quanto a estimativa é firme. Sobe com dados oficiais e cai com palpites e estimativas de terceiros.',
+    d: 'Nota de 1 a 100: a chance estimada de o valor real ficar a ±50% do resultado. Sobe com dados oficiais e coerentes e cai com palpites, estimativas de terceiros e dados incoerentes.',
     u: 'Mostra quanto confiar no resultado e quais dados melhorariam a nota.' },
   { id: 'incerteza', t: 'Incerteza', n: 'σ (sigma)', c: 'calc', a: ['incertezas', 'σ'], ci: true, m: 'met-incerteza',
     d: 'Medida do quanto a estimativa pode errar, chamada de σ (sigma). Um σ de 0,10 equivale a errar cerca de 10% para mais ou para menos.',

@@ -2,6 +2,40 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.47.0] - 2026-12-14
+
+### Alterado
+- **Junção dos caminhos (GLS).** E1 e E2 dividem o erro do setor: a covariância entra na junção (ρ = σE1/σE2), no lugar de ρ = 0,5. Equipe de TI e gasto pela equipe dividem o erro do número de profissionais. Caminho com peso negativo sai e a conta é refeita.
+- **Teste de coerência.** O máximo entre σF e a dispersão dos caminhos sai. Um teste χ² a 99% verifica se os caminhos concordam; só quando falha, a faixa abre até 2 vezes e, com três caminhos ou mais, o caminho isolado perde peso (t de Student, ν = 4).
+- **Verificação dos dados antes da junção.** Receita contra funcionários (mais de 5,8 vezes fora da receita por funcionário do segmento), profissionais de TI contra funcionários e adições contra receita. O dado suspeito continua na conta; o caminho dele perde precisão na medida do excesso, e o resultado diz qual é o dado.
+- **Confiança** = 100 × probabilidade de o valor real ficar a ±50% do central, entre 1 e 100. O resultado lista o que baixa a confiança.
+- **Gasto de TI do ano** muito fora da faixa de 99% do modelo de mercado: só o excesso entra na incerteza; o valor continua o informado.
+- **Avisos de consistência** em cada campo, com o fato e o número (por exemplo, mais profissionais de TI que funcionários, usuários acima de 1,2 vez os funcionários, salário abaixo do mínimo, gasto de TI maior que a receita do ano, ano futuro ou inválido, participação acima de 100%). Correções que antes eram silenciosas agora avisam. Salário mínimo dos 7 países com fonte.
+- Aviso de receita fora da faixa estimada na faixa de 99%.
+- Intensidade digital automática média em todos os setores (antes, alta em Tecnologia e startups, contada duas vezes). Adições acima de 15% da receita deixam de servir de piso. Incertezas somadas em quadratura. Texto do caminho por usuários com o custo por usuário usado na conta. Estados Unidos com o nível internacional do setor.
+- Métodos reescrito com a junção, o teste de coerência e a confiança.
+
+### Casos de aceitação (valores novos)
+| Caso | Item | Antes | Agora |
+|---|---|---|---|
+| A | F | 9,59 mi | 9,46 mi |
+| A | P10 / P90 | 4,50 / 20,44 mi | 4,28 / 20,88 mi |
+| A | Confiança | 53 | 49 |
+| B | P10 / P90 | 763 / 11.406 | 939 / 9.272 |
+| B | Confiança | 13 | 35 |
+| C | F | 92,95 mi | 92,67 mi |
+| C | P10 / P90 | 68,60 / 124,49 mi | 80,79 / 106,30 mi |
+| C | Confiança | 84 | 100 |
+| D | Receita estimada | 763,63 mi | 767,90 mi |
+| D | F | 11,03 mi | 11,05 mi |
+| D | Confiança | 40 | 42 |
+| E | F | 11,87 mi | 9,68 mi |
+| E | Conservadora (P25) | 7,90 mi | 6,25 mi |
+| E | Confiança | 52 | 47 |
+| F | Confiança | 0 | 24 |
+
+E cai 19% porque, com receita oficial, o caminho pelos usuários (que repete a receita estimada pelos funcionários) perde peso de 43% para 15%.
+
 ## [4.46.0] - 2026-12-13
 
 ### Alterado

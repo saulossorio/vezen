@@ -182,8 +182,8 @@ const cnpjCom = base12 => { const d = base12.split('').map(Number); const dv = n
   ok('Dica do câmbio mostra a PTAX da tabela', (await p.textContent('#dica-taxa')).includes('31/12/2025') && (await p.textContent('#dica-taxa')).includes('5,5024'), await p.textContent('#dica-taxa'));
   await p.fill('#f-fatAno', '2026'); await p.selectOption('#f-anoRef', '2026'); await p.waitForTimeout(300); // o caso D da aceitação é de 2026
   const rD = await motor(() => { const r = calc(UI.atual.dados); return { rec: r.receita.usada.v, F: r.F }; });
-  ok('Receita estimada = caso D (763,63 mi)', Math.abs(rD.rec / 763.63e6 - 1) < 0.001, rD.rec);
-  ok('F = caso D sem equipe de TI (11,03 mi)', Math.abs(rD.F / 11.03e6 - 1) < 0.001, rD.F);
+  ok('Receita estimada = caso D (767,94 mi)', Math.abs(rD.rec / 767.94e6 - 1) < 0.001, rD.rec);
+  ok('F = caso D sem equipe de TI (11,05 mi)', Math.abs(rD.F / 11.049e6 - 1) < 0.001, rD.F);
   ok('Caixa mostra os dois caminhos', (await p.textContent('#rec-est')).includes('Pelos funcionários') && (await p.textContent('#rec-est')).includes('Pela receita global do grupo'));
   // câmbio de ano fora da tabela: busca na API
   await p.fill('#f-globalAno', '2017'); await p.waitForTimeout(100);
