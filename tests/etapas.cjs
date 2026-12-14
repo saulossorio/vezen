@@ -1,6 +1,6 @@
-// Ajuda dos testes de tela: cada passo da análise mostra uma etapa por vez (as outras ficam fechadas ou ainda não aparecem).
+// Ajuda dos testes de tela: cada passo da análise mostra o cartão de uma etapa por vez.
 // Os testes que não são das etapas mexem em campos de qualquer etapa; antes de usar um seletor que não está na tela,
-// a etapa que tem o campo é aberta, como a pessoa faria pelo Editar. O teste próprio das etapas (tela-etapas) não usa isto.
+// a etapa que tem o campo é aberta, sem transição. O teste próprio das etapas (tela-etapas) não usa isto.
 async function abrirOnde(p, sel) {
   if (typeof sel !== 'string') return;
   await p.evaluate(s => {

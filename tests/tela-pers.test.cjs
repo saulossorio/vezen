@@ -53,9 +53,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   const etapa = async et => { await p.evaluate(e => navegar(hashEtapa(UI.atual, e)), et); await p.waitForTimeout(450); };
   await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(300);
   await etapa('ti');
-  check('cartão do Personalizado diz a lista', /Lista própria: 53 empresas, CAPEX/.test(await txt(p, '[data-acao=escolher-modo][data-v=propria]')));
+  check('cartão do Personalizado diz a lista', /53 empresas, CAPEX/.test(await txt(p, '[data-acao=escolher-modo][data-v=propria]')));
   await p.click('[data-acao=escolher-modo][data-v=propria]'); await p.waitForTimeout(350);
-  check('passo Investimento em TI: a seção da lista em uso e o tipo do gasto, sem escolha de CAPEX', /Em uso: a lista/.test(await txt(p, '#sec-pers')) && await p.locator('#form .escopo input').count() === 0 && /CAPEX: o tipo do gasto da lista/.test(await txt(p, '#form .escopo')));
+  check('passo Investimento em TI: a etapa Personalizado com a lista em uso e o tipo do gasto, sem escolha de CAPEX', /Em uso: a lista .*, 53 empresas, Investimento em TI \(CAPEX\)/.test(await txt(p, '#sec-pers')) && /Personalizado/.test(await txt(p, '#sec-metodo h2')) && await p.locator('#painel .cr-escopo, #form .escopo').count() === 0);
   await etapa('receita');
   await p.fill('#f-nome', 'Teste Pers'); await p.selectOption('#f-setor', 'comercio/varejo'); await p.selectOption('#f-uf', 'SP');
   await p.fill('#f-faturamento', '1.000.000.000'); await p.locator('#f-faturamento').evaluate(e => e.dispatchEvent(new Event('input', { bubbles: true }))); await p.waitForTimeout(400);

@@ -2,6 +2,27 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.46.0] - 2026-12-13
+
+### Alterado
+- **Uma etapa por vez.** Cada passo mostra só a etapa aberta, com Voltar e Continuar. Saem as etapas feitas empilhadas, a lista das etapas seguintes, Concluir e Pular as opcionais. A ação do passo (Investimento em TI, Ver resultado) fica no pé da última etapa obrigatória. A troca de etapa usa a transição do Grin (grin-slide-in, para a direita ao avançar e para a esquerda ao voltar), sem rolagem animada. Etapa X de N conta só as obrigatórias.
+- **Método escolhido uma vez.** Sai a etapa Método do passo Investimento em TI. O método se troca num menu no cartão do resultado, com o valor de cada um; CAPEX, OPEX ou os dois ficam no mesmo cartão.
+- **Valor da busca alterado à mão** perde o selo da base e a origem Oficial.
+- Usuários de computador e salário da equipe de TI vazios usam o padrão e não aparecem como dado que falta. O padrão do salário aparece no campo.
+- Textos da tela revistos: saem explicações do cálculo, avisos prévios e frases de confirmação. Avisos com o fato e o número.
+- Transições de tela com as durações do Grin (320 ms).
+
+### Corrigido
+- Botão de busca dentro do campo do documento com a mesma folga nos quatro lados.
+- Ícones alinhados ao texto (receita estimada, link da DRE, cartões de Métodos, celular). O ícone do link da DRE com a cor do link.
+- Valores e faixas sem quebra no meio. Siglas das fontes sem minúscula.
+
+### Removido
+- Lembrete de backup na tela Empresas e menções a backup nos avisos e no apagar dados.
+- Aviso do custo da equipe contra a fatia Equipe interna: a fatia sai do próprio resultado.
+- Início de atividade e capital social abaixo do CNPJ.
+- Botões repetidos do passo seguinte no cartão do resultado.
+
 ## [4.45.0] - 2026-12-13
 
 ### Alterado

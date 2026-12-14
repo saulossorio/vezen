@@ -56,15 +56,19 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await passo('ti');
   check('Investimento em TI: os quatro métodos do Brasil em cartões, o Personalizado por último', (await p.$$eval('.comecos-met .comeco', cs => cs.map(c => c.dataset.v).join())) === 'base,padrao,fgv,propria');
   await p.click('[data-acao=escolher-modo][data-v=base]'); await p.waitForTimeout(500);
-  await p.abrir('#form .modo-op');
-  check('o método escolhido fica marcado no passo', await p.evaluate(() => document.querySelector('#form input[data-modo]:checked').value) === 'base');
-  const dis = await p.evaluate(() => [...document.querySelectorAll('#form input[data-modo]')].map(i => i.value + ':' + i.disabled).join(','));
+  // o método escolhido na entrada se troca no menu do cartão; o que estimar (CAPEX, OPEX) também fica no cartão
+  const menuMet = async () => { await p.click('#painel [data-acao=menu-metodo]'); await p.waitForTimeout(250); };
+  const metodo = async v => { await menuMet(); await p.click(`#pop [data-acao=escolher-metodo][data-v=${v}]`); await p.waitForTimeout(700); };
+  const escopo = async v => { await p.click(`#painel .cr-escopo .seg-op:has(#f-escopo-${v})`); await p.waitForTimeout(700); };
+  check('sem etapa nem seletor de método no formulário', await p.locator('#sec-metodo, #form .modo-op, #form input[data-modo]').count() === 0);
+  await menuMet();
+  check('o método escolhido fica marcado no menu do cartão', await p.evaluate(() => [...document.querySelectorAll('#pop [data-acao=escolher-metodo]')].filter(i => i.getAttribute('aria-checked') === 'true').map(i => i.dataset.v).join()) === 'base' && (await txt(p, '#painel [data-acao=menu-metodo]')) === 'Vezen BR');
+  const dis = await p.evaluate(() => [...document.querySelectorAll('#pop [data-acao=escolher-metodo]')].map(i => i.dataset.v + ':' + i.disabled).join(','));
   check('Personalizado pode ser escolhido sem dados (pede a lista)', dis === 'base:false,padrao:false,fgv:false,propria:false', dis);
   const v0 = await txt(p, '#cr-valor');
-  check('o passo mostra quanto daria o CR1', /R\$/.test(await txt(p, '#form .modo-op:has(input[value=padrao]) .mo-val')), await txt(p, '#form .modo-op:has(input[value=padrao])'));
-  check('nomes e descrições dos métodos', (await txt(p, '#form .modo-op:has(input[value=base]) b')) === 'Vezen BR' && /^Só investimento \(CAPEX\), por segmento e estado/.test(await txt(p, '#form .modo-op:has(input[value=padrao]) small')) && /^Sem lista enviada/.test(await txt(p, '#form .modo-op:has(input[value=propria]) small')));
-  await p.abrir('#form .modo-op');
-  await p.click('#form label.modo-op:has(input[data-modo][value=padrao])'); await p.waitForTimeout(900);
+  check('o menu mostra quanto daria o CR1', /R\$/.test(await txt(p, '#pop [data-v=padrao] small')), await txt(p, '#pop [data-v=padrao]'));
+  check('nomes e descrições dos métodos', /^Vezen BR/.test(await txt(p, '#pop [data-v=base]')) && /^Sem lista enviada/.test(await txt(p, '#pop [data-v=propria] small')) && await p.evaluate(() => descModo('padrao') === 'CAPEX por segmento e estado'));
+  await p.click('#pop [data-acao=escolher-metodo][data-v=padrao]'); await p.waitForTimeout(900);
   const v1 = await txt(p, '#cr-valor');
   // só os campos que entram na conta: nos métodos por percentual somem usuários e a equipe; com gasto de TI do ano, também no Vezen
   const campos = () => p.evaluate(() => ['f-funcionarios', 'f-usuarios', 'sec-ti', 'sec-gasto'].filter(id => document.getElementById(id)).join());
@@ -77,12 +81,10 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   check('CR1: no passo Receita, o segmento da lista única, estado, receita e funcionários', camposCR1 === 'f-funcionarios' && await p.locator('#f-setor').count() === 1 && await p.locator('#f-segCR, #f-segFGV, #f-municipio').count() === 0 && await p.inputValue('#f-setor') === 'administrativo/' && await p.evaluate(() => !pendentes(UI.atual.dados).some(c => SO_VEZEN.includes(c))), await campos());
   check('Vezen: todos os campos, e eles somem com gasto de TI do ano', await p.evaluate(() => { const d = JSON.parse(JSON.stringify(UI.atual.dados)); d.modo = 'base'; const antes = SO_VEZEN.filter(c => entraNaConta(d, c)).length; d.gastoDeclarado = { v: 1e6, o: 'oficial' }; return antes === SO_VEZEN.length && !SO_VEZEN.some(c => entraNaConta(d, c)) && entraNaConta(d, 'funcionarios'); }));
   await passo('ti');
-  await p.abrir('#form .modo-op');
-  check('CR1 muda o valor e usa só o caminho do percentual', v0 !== v1 && await p.evaluate(() => document.querySelector('#form input[data-modo]:checked').value === 'padrao' && calc(UI.atual.dados).ests.map(e => e.cod).join() === 'EP'), `${v0} → ${v1}`);
+  check('CR1 muda o valor e usa só o caminho do percentual', v0 !== v1 && await p.evaluate(() => modoDe(UI.atual.dados) === 'padrao' && calc(UI.atual.dados).ests.map(e => e.cod).join() === 'EP') && (await txt(p, '#painel [data-acao=menu-metodo]')) === 'CR1', `${v0} → ${v1}`);
   check('CR1: receita informada × percentual do segmento no estado, rótulo CAPEX', await p.evaluate(() => { const r = calc(UI.atual.dados); return Math.abs(r.F / (r.receita.usada.v * 0.03) - 1) < 1e-9 && r.receita.modo === 'informada'; }) && /Investimento em TI \(CAPEX\)/.test(await txt(p, '#painel .cr-rot')));
-  check('confiança do CR1: percentual do estudo, com a variação entre empresas das pesquisas', /Percentual do estudo/.test(await txt(p, '#painel .cr-conf')), await txt(p, '#painel .cr-conf'));
-  await p.abrir('#form .modo-op');
-  check('CR1: o que estimar é fixo (CAPEX), sem escolha', await p.locator('#form .escopo input').count() === 0 && /CAPEX: o estudo CR1 mede só o investimento/.test(await txt(p, '#form .escopo')));
+  check('confiança do CR1: percentual do estudo', /Percentual do estudo/.test(await txt(p, '#painel .cr-conf')), await txt(p, '#painel .cr-conf'));
+  check('CR1: o que estimar é fixo (CAPEX), sem escolha nem texto', await p.locator('#painel .cr-escopo, #form .escopo').count() === 0);
   await passo('receita');
   await p.selectOption('#f-setor', 'tecnologia/'); await p.waitForTimeout(500);
   check('CR1: o segmento da análise dá o segmento do estudo (Tecnologia, telecom e mídia → Tecnologia da informação)', await p.evaluate(() => UI.atual.dados.setor === 'tecnologia' && calc(UI.atual.dados).segCR === 'ti'));
@@ -90,28 +92,22 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   check('CR1: Agronegócio usa o segmento Agronegócio do estudo', await p.evaluate(() => calc(UI.atual.dados).segCR === 'agro'));
   await p.selectOption('#f-setor', 'administrativo/'); await p.waitForTimeout(300);
   check('CR1: órgão público informa a despesa empenhada total', await p.evaluate(() => rotulos({ natureza: 'publico', modo: 'padrao' }).fat === 'Despesa empenhada total' && rotulos({ natureza: 'publico', modo: 'base' }).fat === 'Orçamento total'));
-  // Vezen BR: CAPEX e OPEX, só CAPEX ou só OPEX
+  // Vezen BR: CAPEX e OPEX, só CAPEX ou só OPEX, no cartão
   await passo('ti');
-  await p.abrir('#form .modo-op');
-  await p.click('#form label.modo-op:has(input[data-modo][value=base])'); await p.waitForTimeout(700);
-  await p.abrir('#form .modo-op');
-  await p.click('#form .escopo .seg-op:has(#f-escopo-capex)'); await p.waitForTimeout(700);
+  await metodo('base');
+  check('Vezen: o que estimar no cartão, com CAPEX e OPEX marcado', await p.locator('#painel .cr-escopo input[name=escopo]').count() === 3 && await p.locator('#f-escopo-total').isChecked());
+  await escopo('capex');
   check('Vezen só CAPEX: gasto total × 32% e rótulo CAPEX', await p.evaluate(() => { const d = UI.atual.dados, r = calc(d), t = calc(Object.assign({}, d, { escopo: '' })); return d.escopo === 'capex' && r.capex && Math.abs(r.F / t.F - 0.32) < 1e-9 && Math.abs(r.p90 / t.p90 - 0.32) < 1e-9 && r.ests.every(e => /CAPEX/.test(e.partes[e.partes.length - 1].rot)); }) && /Investimento em TI \(CAPEX\)/.test(await txt(p, '#painel .cr-rot')));
-  await p.abrir('#form .modo-op');
-  await p.click('#form .escopo .seg-op:has(#f-escopo-opex)'); await p.waitForTimeout(700);
+  await escopo('opex');
   check('Vezen só OPEX: gasto total × 68% e rótulo OPEX', await p.evaluate(() => { const d = UI.atual.dados, r = calc(d), t = calc(Object.assign({}, d, { escopo: '' })); return d.escopo === 'opex' && r.opex && Math.abs(r.F / t.F - 0.68) < 1e-9; }) && /Investimento em TI \(OPEX\)/.test(await txt(p, '#painel .cr-rot')));
-  await p.abrir('#form .modo-op');
-  await p.click('#form .escopo .seg-op:has(#f-escopo-total)'); await p.waitForTimeout(600);
+  await escopo('total');
   check('Vezen volta ao gasto total, CAPEX e OPEX', await p.evaluate(() => !calc(UI.atual.dados).capex && !calc(UI.atual.dados).opex) && /Investimento em TI \(CAPEX e OPEX\)/.test(await txt(p, '#painel .cr-rot')));
-  await p.abrir('#form .modo-op');
-  await p.click('#form label.modo-op:has(input[data-modo][value=fgv])'); await p.waitForTimeout(700);
-  await p.abrir('#form .modo-op');
-  check('FGV: receita × Índice G de Serviços (14,5%), CAPEX e OPEX, e também só CAPEX', await p.evaluate(() => { const r = calc(UI.atual.dados); return r.modoCalc === 'fgv' && !r.capex && Math.abs(r.F / (r.receita.usada.v * 0.145) - 1) < 1e-9; }) && await p.locator('#form .escopo input[name=escopo]').count() === 3);
+  await metodo('fgv');
+  check('FGV: receita × Índice G de Serviços (14,5%), CAPEX e OPEX, e também só CAPEX', await p.evaluate(() => { const r = calc(UI.atual.dados); return r.modoCalc === 'fgv' && !r.capex && Math.abs(r.F / (r.receita.usada.v * 0.145) - 1) < 1e-9; }) && await p.locator('#painel .cr-escopo input[name=escopo]').count() === 3);
   await passo('receita');
   check('FGV: o mesmo campo Segmento, sem estado', await p.locator('#f-setor').count() === 1 && await p.inputValue('#f-setor') === 'administrativo/' && await p.locator('#f-uf, #f-segCR, #f-segFGV').count() === 0);
   await passo('ti');
-  await p.abrir('#form .modo-op');
-  await p.click('#form label.modo-op:has(input[data-modo][value=padrao])'); await p.waitForTimeout(700);
+  await metodo('padrao');
   // gasto real de 2024: no CR1 não entra (o método é só o percentual); no Vezen, entra como dado real
   await p.evaluate(() => { UI.atual.dados.gastosReais = [{ ano: '2024', v: 4000000, o: 'oficial', meses: '12' }]; marcarAlterado(); });
   check('sem a caixa “Usar esta empresa no Personalizado”', await p.locator('#f-usarCalib').count() === 0);

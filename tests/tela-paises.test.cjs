@@ -59,7 +59,10 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     const cartao = await txt(p, '#app');
     check('cartão em MX$' + suf, /MX\$ [\d.,]+ (mi|bi)/.test(cartao) && !/R\$ [\d.,]+ (mi|bi)/.test(cartao));
     await passo('ti'); await p.click('.comecos-met .comeco[data-v=mx]'); await p.waitForTimeout(500);
-    check('no México, o Vezen MX e o Personalizado no passo, sem separar CAPEX e OPEX' + suf, await p.evaluate(() => modoDe(UI.atual.dados)) === 'mx' && (await p.$$eval('#form input[data-modo]', is => is.map(i => i.value).join())) === 'propria,mx' && await p.locator('#form .escopo input').count() === 0 && /sem fonte local/.test(await txt(p, '#form .escopo')));
+    if (suf) await p.evaluate(() => { UI.cartaoAberto = true; atualizarPainel(); }); // no celular, o método fica nos detalhes do cartão
+    await p.click('#painel [data-acao=menu-metodo]'); await p.waitForTimeout(250);
+    check('no México, o Vezen MX e o Personalizado no menu do cartão, sem separar CAPEX e OPEX' + suf, await p.evaluate(() => modoDe(UI.atual.dados)) === 'mx' && (await p.$$eval('#pop [data-acao=escolher-metodo]', is => is.map(i => i.dataset.v).join())) === 'propria,mx' && await p.locator('#pop [data-v=mx][aria-checked=true]').count() === 1 && await p.locator('#painel .cr-escopo').count() === 0);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await passo('receita');
     check('termos do México: segmento, estado de resultados, sem faturamento bruto' + suf, (await txt(p, 'label[for=f-setor]')) === 'Segmento' && await p.locator('input[name=fatTipo]').count() === 0 && await p.evaluate(() => rotOrigem('oficial', true) === 'Estado de resultados'));
     const ajudaMX = await p.evaluate(() => { const d = UI.atual.dados; return { setor: textoAjuda('setor', d), contratos: textoAjuda('contratos', d), tiMatriz: textoAjuda('tiMatriz', d), global: blocoGlobal(d) + dicaTaxa(Object.assign({}, d, { globalTaxa: 20, globalTaxaFonte: 'manual' })) }; });
@@ -175,12 +178,12 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     let [verde, r, msg] = await buscar('97.004.000-5');
     check('Chile: RUT conferido acende a busca', verde);
     check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||financas|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
-    check('Chile: a mensagem traz só a faixa de vendas, que nenhum campo guarda', !/Preenchido/.test(msg) && /mais de 1 milhão de UF/.test(msg), msg);
+    check('Chile: busca com dados, sem mensagem', msg === '', msg);
     check('Chile: selos via SII', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via SII').length)) >= 4);
     [verde, r] = await buscar('61.704.000-K');
     check('Chile: Codelco é estatal de mineração', r.startsWith('CORP NACIONAL DEL COBRE DE CHILE|publico|estatal|oleo|CL-RM|16898'), r);
     [verde, r, msg] = await buscar('11.111.111-1');
-    check('Chile: RUT fora da nómina avisa', /não está na nómina/.test(msg), msg);
+    check('Chile: RUT fora da nómina avisa', /RUT fora da nómina/.test(msg), msg);
     check('Chile: sem erros de JavaScript', !erros.length, erros.join(' | '));
     await p.close();
   }

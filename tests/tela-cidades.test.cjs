@@ -48,15 +48,18 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   await p.fill('#f-cnpj', '11.222.333/0001-81'); await p.press('#f-cnpj', 'Tab'); await p.waitForTimeout(400);
   check('CNPJ: sair do campo não busca', await p.evaluate(() => UI.atual.dados.municipio) === '' && await p.locator('[data-acao=buscar-cnpj] use[href="#i-busca"]').count() === 1);
   await p.click('[data-acao=buscar-cnpj]'); await p.waitForTimeout(1200);
-  check('CNPJ: depois da busca, a lupa vira atualizar', await p.locator('[data-acao=buscar-cnpj] use[href="#i-atualizar"]').count() === 1 && /Atualizar/.test(await p.getAttribute('[data-acao=buscar-cnpj]', 'aria-label')));
+  check('CNPJ: depois da busca, a lupa vira atualizar', await p.locator('[data-acao=buscar-cnpj] use[href="#i-atualizar"]').count() === 1 && /Buscar de novo/.test(await p.getAttribute('[data-acao=buscar-cnpj]', 'aria-label')));
   check('CNPJ: município oficial', await p.evaluate(() => UI.atual.dados.municipio) === 'São José dos Campos' && await p.inputValue('#f-uf') === 'SP', await p.evaluate(() => UI.atual.dados.municipio));
   check('CNPJ: receita da DRE na CVM, com ano, origem DRE e link', await p.evaluate(() => { const d = UI.atual.dados; return d.faturamento.v === 1234567000 && d.faturamento.o === 'oficial' && d.fatAno === '2025' && d.receitasAnos.length === 1 && +d.receitasAnos[0].ano === 2024; })
     && await p.inputValue('#f-faturamento') === '1.234.567.000' && await p.locator('.campo-rec a[href="https://exemplo.invalid/dfp-2025"]').count() === 1 && await p.locator('.campo-rec .selo', { hasText: 'via CVM' }).count() === 1);
   await p.abrir('#f-funcionarios');
   check('CNPJ: funcionários do Formulário de Referência da CVM, oficiais, com o selo via CVM', await p.evaluate(() => { const f = UI.atual.dados.funcionarios; return f.v === 1500 && f.o === 'oficial' && UI.atual.dados.viaCNPJ.funcionarios === 'CVM'; }) && await p.locator('#f-funcionarios').evaluate(e => e.closest('.campo').querySelector('.selo').textContent) === 'via CVM');
   check('CNPJ: o cartão do passo Receita mostra a busca oficial em uso', /Busca oficial/.test(await txt(p, '#painel .escada-rec li.usa')) && /CVM, 2025/.test(await txt(p, '#painel .escada-rec li.usa')));
-  await p.fill('#f-faturamento', '1.300.000.000'); await p.waitForTimeout(300); await p.click('#f-cnpj'); await p.waitForTimeout(300);
-  check('CNPJ: editar a receita tira o selo da CVM', await p.evaluate(() => !UI.atual.dados.viaCVM));
+  await p.fill('#f-funcionarios', '1.600'); await p.waitForTimeout(300);
+  check('CNPJ: editar os funcionários tira o selo e a origem Oficial', await p.evaluate(() => !UI.atual.dados.viaCNPJ.funcionarios && UI.atual.dados.funcionarios.o === '') && await p.locator('#f-funcionarios').evaluate(e => !e.closest('.campo').querySelector('.selo')));
+  await p.fill('#f-faturamento', '1.300.000.000'); await p.waitForTimeout(300);
+  check('CNPJ: editar a receita tira o selo da CVM, o link do documento e a origem Oficial', await p.evaluate(() => !UI.atual.dados.viaCVM && UI.atual.dados.faturamento.o === '') && await p.locator('.campo-rec .selo, .campo-rec .dica-cvm').count() === 0);
+  await p.click('#f-cnpj'); await p.waitForTimeout(300);
   await p.fill('#f-cnpj', '33.444.555/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.viaCVM, null, { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(300);
   await p.abrir('.campo-rec .selo');
@@ -77,7 +80,7 @@ const mi = s => { const m = /R\$ ([\d.,]+) mi/.exec(s); return m ? +m[1].replace
   await p.fill('#f-nome', ''); await p.fill('#f-cnpj', '11.222.333/0001-81'); await p.click('[data-acao=buscar-cnpj]');
   await p.waitForFunction(() => UI.atual.dados.uf === 'RJ', null, { timeout: 15000 }).catch(() => {}); await p.waitForTimeout(300);
   check('CNPJ: com a BrasilAPI fora, a reserva Minha Receita preenche, com o selo da Receita Federal e sem mensagem', await p.evaluate(() => UI.atual.dados.nome === 'EMPRESA RESERVA LTDA' && UI.atual.dados.municipio === 'Niterói' && UI.atual.dados.viaCNPJ.nome === 'Receita Federal') && (await txt(p, '#v-cnpj')) === '', await txt(p, '#v-cnpj'));
-  check('Situação: empresa baixada fica em vermelho, antes de qualquer número', /Baixada desde 02\/05\/2024/.test(await txt(p, '.aviso-situacao.crit')) && /não opera/.test(await txt(p, '.aviso-situacao')) && await p.evaluate(() => document.querySelector('.aviso-situacao').compareDocumentPosition(document.querySelector('#sec-ident')) & Node.DOCUMENT_POSITION_FOLLOWING));
+  check('Situação: empresa baixada fica em vermelho, antes de qualquer número', (await txt(p, '.aviso-situacao.crit')) === 'Baixada desde 02/05/2024 (Receita Federal).' && await p.evaluate(() => document.querySelector('.aviso-situacao').compareDocumentPosition(document.querySelector('#sec-ident')) & Node.DOCUMENT_POSITION_FOLLOWING));
 
   // 3. celular
   await p.setViewportSize({ width: 375, height: 800 }); await p.waitForTimeout(200);
