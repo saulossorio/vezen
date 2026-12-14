@@ -2,6 +2,37 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.48.0] - 2026-12-14
+
+### Alterado
+- **Receita e Investimento em TI são duas ferramentas.** A Receita termina em **Ver receita**, num resultado próprio (`#/analise/<id>/receita/resultado`: valor, faixa, base da conta, confiança, receita por ano, ajustes, Copiar resumo, Editar dados) com o Investimento em TI como card opcional embaixo. O Investimento em TI termina em **Ver investimento** e ganhou as etapas Empresa (a mesma da Receita) e Porte (só sem receita). Análise só de receita não calcula nem guarda investimento em TI: Empresas, Recentes, Comparação e Excel mostram "Não estimado" (ou a célula vazia).
+- **Etapas:** Continuar leva à próxima etapa incompleta; com o resto completo, a ação do fim já aparece na etapa aberta (com a busca completa, Empresa → Ver receita é um clique). A análise, nova ou salva, abre na primeira etapa incompleta. Sai a caixa da estimativa da receita. A estimativa da receita só é obrigatória quando a receita em uso não é a oficial.
+- **Campo que falta** (âmbar tracejado) só depois de tocado: ao sair do campo ou no Continuar, como o Grin valida. O nome vazio segue a mesma regra, em âmbar.
+- **Início** com o cabeçalho das outras telas, os cards Receita e Investimento em TI (sempre uma análise nova) e Recentes (a análise não salva e até 5 salvas).
+- **Rascunho:** a análise não salva fica no navegador (`vezen.rascunho`) e volta ao recarregar, na mesma etapa. Endereço desconhecido ou análise inexistente abre o Início (nunca Empresas); rota antiga vira o endereço novo também ao abrir a página. Sai o aviso do navegador ao fechar.
+- **Selo de fonte** (Grin 3.25): um botão por fonte em cada etapa ("via Receita Federal", "via CVM", "via IF.data", "via ANS", "via SUSEP", "via SII", "via RUES", "via Supersociedades", "via Superfinanciera"), com o popover do que é a fonte, os campos preenchidos, a data da consulta ou o ano do documento e o link do registro oficial. No campo, só um ponto. Sai o link solto do documento embaixo da receita.
+- **Cartão:** a receita mostra o valor, a faixa (fora a oficial), a base da conta ("Pelos funcionários (1.000) e o segmento Comércio", "Valor informado · Palpite" ou o selo "DRE 2025 · CVM") e a confiança; saem "Estimada pela ferramenta", a escada da origem, o ano e Detalhes. O investimento mostra o valor, a faixa, a parte da receita (link ao resultado da receita), a confiança (a frase na dica), o alerta crítico como link ao campo, o método com o que estimar e Como aumentar a confiança, com Pesquisar com IA no fim; saem a régua, o resumo Geral/Conservadora, o ano e Copiar resumo. No celular, o cartão preso embaixo fica só com o valor, a confiança e o método.
+- **Cabeçalho:** o título acompanha o nome digitado; ao lado, o país e o ano de referência (que inclui o ano salvo, mesmo antigo); ações só ⋮ (com Pesquisar com IA e Copiar resumo) e Salvar. A barra lateral mostra também a análise não salva; Receita e Investimento em TI começam uma análise nova quando a aberta está salva e sem alterações.
+- **Resultado do investimento:** o método como texto e botão (sem escolher de novo) e sem o ano; a receita com o link Ver receita.
+- **Empresas:** estado vazio "Sem empresas salvas" / "As análises salvas aparecem aqui."; sem "Analisar uma lista" no cabeçalho e sem o aviso de revisão de dados (fica em Métodos); a linha abre no resultado da última ferramenta. **Listas › Analisar uma lista:** trilha de navegação, Buscar no cabeçalho, sem barra de etapas, sem aviso prévio e sem "Nenhum CNPJ colado.". **Personalizado:** texto do cabeçalho numa frase. **Métodos:** sem o botão Testes de aceitação no cabeçalho.
+- **Busca:** não sobrescreve o que a pessoa digitou (só preenche o vazio ou o que ela mesma preencheu); uma consulta por vez, com a lupa ocupada (spinner do Grin), e a resposta de um CNPJ trocado durante a consulta é descartada (também na busca do Chile e da Colômbia); receita oficial de ANS, SUSEP e IF.data sempre líquida (antes, com "Faturamento bruto" marcado, era reduzida); sai o registro de início de atividade e capital social.
+- **Números:** "1,000.50" (Estados Unidos e México), símbolos US$, MX$, COL$, S/ e "millones", "mil millones", "M" e "MM" são lidos; o campo mostra até 4 casas.
+- Um nome por origem em toda a tela (Oficial, Estimativa de terceiros, Palpite, Estimativa). Ajuda da receita fora do Brasil sem o texto do México; câmbio do grupo com a moeda do país (antes "pesos" nos Estados Unidos).
+- Ajuda na ordem das outras ferramentas: Tour, Métodos, Glossário, Código e documentação, Limpar cache (sem segunda linha) e a assinatura.
+- Movimento: troca de tela e de etapa pelo `Grin.swapView` (o cabeçalho fica parado); valor do cartão que muda marcado com `Grin.markChanged`, selos que chegam com `Grin.appear`.
+- Tour: segue o fluxo novo (Ver receita, o card Investimento em TI) e não depende mais do ano do calendário.
+- Análises antigas sem ano de referência recebem o ano da receita (ou o ano antes da criação), para não mudarem de ano sozinhas.
+- Interface: siglas dos países alinhadas, título que quebra a linha (sem reticências a 768 px), ponto âmbar também no Gasto de TI real, "Sem dado?" da altura de Adicionar ano, Setor e lugar em até duas linhas na tabela de Empresas, o gasto real pendente sem mudar de tamanho.
+
+### Removido
+- Código sem uso: importação antiga do Personalizado (`#arq-base`, `lerBaseNova`, `secaoBaseNova`), `calMinhaAntiga`, `seletorModo`, `escadaReceita`, `caixaReceitaEst`, `estadoAtual`, `chipEstado`, `secao`, `campoGrupo`, `avisoManutencao`, as ações `voltar-metodo`, `pers-editar`, `digital-alta` e `cartao-abrir`, e o CSS que só eles usavam (`.estado`, `.modo-op`, `.escada-rec`, `.calc-caixa`, `.dica-acao`, `.cal-form`, `.vazio-cal`, `.lat-dados`, `.lembrete`...). Sobreposições ao Grin: a regra da lupa de 24 px, o `aria-busy` próprio, `.segmented { flex-wrap }` e o título com reticências.
+
+### Grin
+- Grin 3.26, a mesma versão do Laika. O verificador de tom é o do Grin (`tools/check-tone.cjs`; `tools/checar-tom.cjs` fica como o nome chamado pelo gancho de pre-commit) e recusa também "estimada pela ferramenta" e "só para comparação"; o texto enviado à IA fica entre os marcadores `tom-ia`.
+
+### Testes
+- Novos: rascunho que volta ao recarregar (Receita e TI), rota desconhecida e análise inexistente no Início, selo de fonte com o popover, fluxo só de receita até o resultado e "Não estimado" em Empresas e no Excel, busca que não sobrescreve o digitado e corrida da busca, tour com o relógio em 2027, folga igual da lupa nas duas densidades, números no formato de cada país.
+
 ## [4.47.0] - 2026-12-14
 
 ### Alterado

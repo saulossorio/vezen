@@ -27,7 +27,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 1. telas vazias
   await ir('#/empresas');
-  check('empresas vazia é um estado vazio como o de Listas: sem países, métodos nem cards, com Nova análise', await p.locator('#app .empty-state').count() === 1 && await p.locator('#app .action-card, #app .pais-op').count() === 0 && await p.locator('#app .empty-state [data-acao=nova]').count() === 1);
+  check('empresas vazia é um estado vazio como o de Listas: sem países, métodos nem cards, com Nova análise', await p.locator('#app .empty-state').count() === 1 && await p.locator('#app .action-card, #app .pais-op').count() === 0 && await p.locator('#app .empty-state a[href="#/receita?nova"]').count() === 1 && (await txt(p, '#app .empty-state p')) === 'As análises salvas aparecem aqui.');
   check('empresas vazia oferece a empresa modelo', await p.locator('#app .empty-state [data-acao=modelo]').count() === 1);
   await ir('#/listas');
   check('listas vazia sem passos, texto curto', await p.locator('.passos-vazio').count() === 0 && /Sem listas importadas/.test(await txt(p, '.empty-state')));
@@ -39,11 +39,11 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('entrada em abas, Colar CNPJs primeiro', /^Colar CNPJs ?Arquivo$/.test(await txt(p, '.abas-lote')) && await p.locator('#painel-colar').isVisible() && !(await p.locator('#painel-arquivo').isVisible()));
   check('sem Parquet nos formatos aceitos', !/parquet/i.test(await p.evaluate(() => document.documentElement.outerHTML)));
   await p.click('#tab-arquivo'); await p.waitForTimeout(150);
-  check('etapa 1: escolher o arquivo', await p.locator('#soltar-lista').isVisible() && /Escolher o arquivo/.test(await txt(p, '#painel-arquivo .etapas-lote [aria-current=step]')));
+  check('Analisar uma lista: trilha Listas › Analisar uma lista, sem barra de etapas, sem aviso prévio e sem Voltar às listas', await p.locator('#soltar-lista').isVisible() && await p.locator('#app .cab nav.breadcrumb a[href="#/listas"]').count() === 1 && await p.locator('#app .steps, #app .etapas-lote').count() === 0 && !/Receita oficial só/.test(await txt(p, '#app')) && !/Voltar às listas/.test(await txt(p, '#app')));
   // a planilha de exemplo mais uma empresa sem receita e sem funcionários (colunas: Empresa;CNPJ;Setor;Estado;Ano;Receita;Funcionários;Funcionários de TI;Gasto de TI)
   fs.writeFileSync(path.join(TMP, 'vezen-lista-teste.csv'), fs.readFileSync(path.join(D, 'minhas.csv'), 'utf8').replace(/^﻿/, '').trim().replace(/;2025;/g, ';2024;') + '\r\nSem Dados Ltda;;Indústria;SP;2024;;;;\r\n'); // dados de 2024: o gasto real vira E0 e o método muda o resultado
   await p.setInputFiles('#arq-lista', path.join(TMP, 'vezen-lista-teste.csv')); await p.waitForTimeout(800);
-  check('etapa 2: conferir as colunas', /Conferir as colunas/.test(await txt(p, '.etapas-lote [aria-current=step]')) && await p.inputValue('#mp-nome') === 'Empresa' && await p.inputValue('#mp-funcionarios') === 'Funcionários');
+  check('etapa 2: conferir as colunas, com a trilha', /Conferir as colunas/.test(await txt(p, '#app .cab .breadcrumb [aria-current=page]')) && await p.inputValue('#mp-nome') === 'Empresa' && await p.inputValue('#mp-funcionarios') === 'Funcionários');
   check('contagem antes de estimar', /15 empresas/.test(await txt(p, '[data-acao=criar-lista]')) && /15 empresas no arquivo, 14 com dados de porte/.test(await txt(p, '#app')), await txt(p, '[data-acao=criar-lista]'));
   await p.selectOption('#lt-modo', 'base'); await p.waitForTimeout(200);
   await p.fill('#lt-nome', 'Clientes do evento');
@@ -103,7 +103,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   await ir('#/listas/nova');
   check('a aba escolhida continua ao voltar', await p.locator('#painel-arquivo').isVisible());
   await p.click('#tab-colar'); await p.waitForTimeout(100);
-  check('sem CNPJ, Buscar desligado', await p.locator('[data-acao=buscar-cnpjs]').isDisabled());
+  check('sem CNPJ, Buscar desligado, no cabeçalho, sem "Nenhum CNPJ colado."', await p.locator('#app .cab [data-acao=buscar-cnpjs]').isDisabled() && (await txt(p, '#lt-cont')) === '');
   // banco pela CVM; privada sem funcionários; outra em recuperação com funcionários (coluna do Excel); repetido; inválido; CNPJ que não existe; zeros do começo cortados pelo Excel
   await p.fill('#lt-cnpjs', 'CNPJ\tFuncionários\n191\n11.222.333/0001-81\n19131243000197\t1.200\n11222333000181\n12.345.678/0001-00\n11.444.777/0001-61');
   await p.waitForTimeout(150);
@@ -197,7 +197,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 8. Limpar cache (Grin 3.24) apaga tudo o que o Vezen guarda, com confirmação quando há empresas ou listas salvas
   const nSalvo = await p.evaluate(() => [S.empresas.length, S.listas.length]);
-  await p.evaluate(() => { localStorage.setItem('outra-ferramenta', 'x'); localStorage.setItem('vezen.pais', 'MX'); });
+  await p.evaluate(() => { localStorage.setItem('outra-ferramenta', 'x'); localStorage.setItem('vezen.pais', 'MX'); localStorage.setItem('vezen.rascunho', JSON.stringify({ emp: { id: 'x', dados: {} } })); });
   await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-clear-cache]'); await p.waitForTimeout(400);
   const dlgTxt = await txt(p, '#grin-clear-cache .dialog-body');
   check('Limpar cache com dados salvos pede confirmação, com o que sai', nSalvo[0] + nSalvo[1] > 0 && await p.locator('#grin-clear-cache[open]').count() === 1 && /empresa|lista/.test(dlgTxt), dlgTxt);
@@ -205,7 +205,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('Cancelar não apaga nada', (await p.evaluate(() => JSON.parse(localStorage.getItem('estimador-ti.v1')).empresas.length)) === nSalvo[0]);
   await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-clear-cache]'); await p.waitForTimeout(400);
   await p.click('#grin-clear-cache [data-grin-erase]'); await p.waitForLoadState('load'); await p.waitForTimeout(1200);
-  check('Apagar tudo: sem empresas, sem listas e sem as chaves do Vezen; a de outra ferramenta fica', await p.evaluate(() => S.empresas.length === 0 && S.listas.length === 0 && localStorage.getItem('vezen.pais') === null && localStorage.getItem('outra-ferramenta') === 'x'));
+  check('Apagar tudo: sem empresas, sem listas e sem as chaves do Vezen; a de outra ferramenta fica', await p.evaluate(() => S.empresas.length === 0 && S.listas.length === 0 && localStorage.getItem('vezen.pais') === null && localStorage.getItem('vezen.rascunho') === null && localStorage.getItem('outra-ferramenta') === 'x'));
 
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));
   console.log('FALHAS (' + falhas.length + '):\n  ' + falhas.join('\n  '));

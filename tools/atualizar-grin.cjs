@@ -2,7 +2,7 @@
 /* Troca o Grin embutido no index.html por outra versão publicada.
    Uso: node tools/atualizar-grin.cjs 2.52             (baixa dist/ da tag v2.52 no GitHub)
         node tools/atualizar-grin.cjs 2.52 ../grin     (lê dist/ da tag v2.52 de uma cópia local do repositório do Grin)
-   Substitui o CSS (dist/grin.inline.css, com as fontes dentro) e o JavaScript (dist/grin.js) inteiros, atualiza o número
+   Substitui o CSS (dist/grin.inline.css, com as fontes dentro) e o JavaScript (dist/grin.js) inteiros, copia o verificador de tom (dist/check-tone.cjs), atualiza o número
    da versão no index.html e nos documentos que o citam e confere que as duas fontes continuam embutidas.
    Depois: suba a versão do Vezen (VERSAO_APP, package.json e CHANGELOG.md), rode os testes e confira a tela. Veja AGENTS.md. */
 'use strict';
@@ -46,6 +46,8 @@ function trocar(s, abre, novo) {
   const fontes = (s.match(/font\/woff2;base64/g) || []).length;
   if (fontes !== 2) throw new Error(`Esperava as 2 fontes embutidas (Geist e Geist Mono) e achei ${fontes}`);
   fs.writeFileSync(HTML, s);
+  // o verificador de tom é o do Grin: a cópia em tools/check-tone.cjs acompanha a versão (tools/checar-tom.cjs só o chama)
+  try { fs.writeFileSync(path.join(RAIZ, 'tools', 'check-tone.cjs'), await lerDist('check-tone.cjs')); } catch (e) { console.warn('Atenção: dist/check-tone.cjs não encontrado nesta versão do Grin; tools/check-tone.cjs ficou como estava.'); }
   for (const d of DOCS) {
     const p = path.join(RAIZ, d), t = fs.readFileSync(p, 'utf8');
     const n = t.replace(new RegExp(`(Grin |release v|tag/v|da v)${esc}\\b`, 'g'), `$1${nova}`);

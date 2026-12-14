@@ -59,12 +59,11 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     const cartao = await txt(p, '#app');
     check('cartão em MX$' + suf, /MX\$ [\d.,]+ (mi|bi)/.test(cartao) && !/R\$ [\d.,]+ (mi|bi)/.test(cartao));
     await passo('ti'); await p.click('.comecos-met .comeco[data-v=mx]'); await p.waitForTimeout(500);
-    if (suf) await p.evaluate(() => { UI.cartaoAberto = true; atualizarPainel(); }); // no celular, o método fica nos detalhes do cartão
-    await p.click('#painel [data-acao=menu-metodo]'); await p.waitForTimeout(250);
-    check('no México, o Vezen MX e o Personalizado no menu do cartão, sem separar CAPEX e OPEX' + suf, await p.evaluate(() => modoDe(UI.atual.dados)) === 'mx' && (await p.$$eval('#pop [data-acao=escolher-metodo]', is => is.map(i => i.dataset.v).join())) === 'propria,mx' && await p.locator('#pop [data-v=mx][aria-checked=true]').count() === 1 && await p.locator('#painel .cr-escopo').count() === 0);
+    await p.click('#painel [data-acao=menu-metodo]'); await p.waitForSelector('#pop [data-acao=escolher-metodo]', { timeout: 2000 }).catch(() => {});
+    check('no México, o Vezen MX e o Personalizado no menu do cartão, sem separar CAPEX e OPEX' + suf, await p.evaluate(() => modoDe(UI.atual.dados)) === 'mx' && (await p.$$eval('#pop [data-acao=escolher-metodo]', is => is.map(i => i.dataset.v).join())) === 'propria,mx' && await p.locator('#pop [data-v=mx][aria-checked=true]').count() === 1 && await p.locator('#painel .cr-escopo').count() === 0, await p.evaluate(() => [modoDe(UI.atual.dados), document.querySelectorAll('#pop [data-acao=escolher-metodo]').length, !!document.querySelector('#painel .cr-escopo')].join()));
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await passo('receita');
-    check('termos do México: segmento, estado de resultados, sem faturamento bruto' + suf, (await txt(p, 'label[for=f-setor]')) === 'Segmento' && await p.locator('input[name=fatTipo]').count() === 0 && await p.evaluate(() => rotOrigem('oficial', true) === 'Estado de resultados'));
+    check('termos do México: segmento, estado de resultados, sem faturamento bruto' + suf, (await txt(p, 'label[for=f-setor]')) === 'Segmento' && await p.locator('input[name=fatTipo]').count() === 0 && await p.evaluate(() => PAIS.termos.dre === 'Estado de resultados' && rotOrigem('oficial') === 'Oficial'));
     const ajudaMX = await p.evaluate(() => { const d = UI.atual.dados; return { setor: textoAjuda('setor', d), contratos: textoAjuda('contratos', d), tiMatriz: textoAjuda('tiMatriz', d), global: blocoGlobal(d) + dicaTaxa(Object.assign({}, d, { globalTaxa: 20, globalTaxaFonte: 'manual' })) }; });
     check('ajuda e câmbio do México sem termos do Brasil' + suf, !/CNPJ|Brasil|PTAX|liquidada|empenho/.test(Object.values(ajudaMX).join(' ')) && /devengada/.test(ajudaMX.contratos) && /FIX/.test(ajudaMX.global), JSON.stringify(ajudaMX).match(/CNPJ|Brasil|PTAX|liquidada|empenho/g));
     await p.click('button[data-acao=ajuda][data-chave=faturamento]'); await p.waitForTimeout(300);
@@ -151,9 +150,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     await p.click('[data-acao=buscar-id]'); await p.waitForTimeout(800);
     const r = await p.evaluate(() => { const d = UI.atual.dados; return [d.nome, d.setor, d.uf, d.faturamento.v, d.fatAno, d.receitasAnos.length, Object.keys(d.viaCNPJ).sort().join(), d.viaCVM.f].join('|'); });
     check('Colômbia: nome, segmento, departamento e receita consolidada entram sozinhos', r === 'EMPRESA TESTE S.A.S.|leve|CO-NSA|3000000|2025|1|nome,setor,uf|supersoc', r);
-    const selosEmp = await p.$$eval('#sec-ident .selo.cnpj', xs => xs.map(x => x.textContent).join()); await p.abrir('.campo-rec .selo');
-    const selos = selosEmp + ',' + await p.$$eval('.campo-rec .selo.cnpj', xs => xs.map(x => x.textContent).join());
-    check('Colômbia: selos com a base de cada campo (RUES; departamento e receita da Supersociedades)', selos === 'via RUES,via RUES,via Supersociedades,via Supersociedades', selos);
+    const selosEmp = await p.$$eval('#sec-ident .sf-cab .source-seal', xs => xs.map(x => x.textContent + ':' + x.dataset.campos).join()); await p.abrir('#f-faturamento');
+    const selos = selosEmp + ',' + await p.$$eval('#sec-rec .sf-cab .source-seal', xs => xs.map(x => x.textContent).join());
+    check('Colômbia: um selo por fonte na etapa (RUES: nome e segmento; Supersociedades: departamento) e o da receita na etapa dela', selos === 'via RUES:nome setor,via Supersociedades:uf,via Supersociedades', selos);
     check('Colômbia: sem mensagem quando a busca dá certo (a base fica no selo de cada campo)', (await p.textContent('#v-cnpj')).trim() === '');
     await p.selectOption('#f-setor', 'administrativo/'); await p.waitForTimeout(200);
     check('Colômbia: mudar o segmento à mão tira o selo', !(await p.evaluate(() => UI.atual.dados.viaCNPJ.setor)));
@@ -168,7 +167,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     await p.route('**/vezen/dados/cl/**', r => { const f = path.join(__dirname, '..', 'dados', 'cl', r.request().url().split('/').pop());
       return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: fs.readFileSync(f) }) : r.fulfill({ status: 404, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }); });
     const buscar = async rut => {
-      await p.goto(URL + '#/empresas'); await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(400);
+      await p.goto(URL + '#/empresas'); await p.waitForTimeout(300); await p.evaluate(() => { UI.atual = null; UI.sujo = false; apagarRascunho(); }); await p.reload(); await p.waitForTimeout(400); await p.evaluate(() => { localStorage.removeItem('vezen.pais'); novaAnalise(); }); await p.waitForTimeout(400);
       await p.click('.pais-lista .pais-op[data-p=CL]'); await p.waitForTimeout(400);
       await p.fill('#f-cnpj', rut); await p.waitForTimeout(100);
       const verde = await p.$eval('[data-acao=buscar-id]', x => x.classList.contains('primary'));
@@ -179,7 +178,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
     check('Chile: RUT conferido acende a busca', verde);
     check('Chile: Banco de Chile preenchido pela nómina do SII', r === 'BANCO DE CHILE|privada||financas|CL-RM|11733|funcionarios,natureza,nome,setor,uf', r);
     check('Chile: busca com dados, sem mensagem', msg === '', msg);
-    check('Chile: selos via SII', (await p.$$eval('.selo.cnpj', xs => xs.filter(x => x.textContent === 'via SII').length)) >= 4);
+    check('Chile: um selo via SII na etapa Empresa e o ponto em cada campo preenchido', (await p.$$eval('#sec-ident .sf-cab .source-seal', xs => xs.map(x => x.textContent).join())) === 'via SII' && (await p.$$eval('#sec-ident .selo-dot', xs => xs.filter(x => x.getAttribute('aria-label') === 'via SII').length)) >= 4);
     [verde, r] = await buscar('61.704.000-K');
     check('Chile: Codelco é estatal de mineração', r.startsWith('CORP NACIONAL DEL COBRE DE CHILE|publico|estatal|oleo|CL-RM|16898'), r);
     [verde, r, msg] = await buscar('11.111.111-1');

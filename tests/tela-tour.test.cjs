@@ -8,8 +8,10 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
   const erros = [];
-  for (const [nomeTela, viewport] of [['computador', { width: 1360, height: 900 }], ['celular', { width: 390, height: 844 }]]) {
+  // o exercício também com o relógio em 2027: nenhum passo depende do ano do calendário (o ano de referência vem de anoDe)
+  for (const [nomeTela, viewport, relogio] of [['computador', { width: 1360, height: 900 }], ['celular', { width: 390, height: 844 }], ['computador em 2027', { width: 1360, height: 900 }, '2027-03-15T12:00:00']]) {
     const ctx = await b.newContext({ viewport });
+    if (relogio) await ctx.addInitScript(t => { const D = Date, base = new D(t).getTime(), t0 = D.now(); globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [base + (D.now() - t0)])); } static now() { return base + (D.now() - t0); } }; }, relogio);
     // o tour automático não abre para navegadores automatizados; aqui ele precisa abrir como numa primeira visita de verdade
     await ctx.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false }));
     const p = await ctx.newPage();
@@ -19,6 +21,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     // os arquivos de receita e funcionários (CVM, IF.data, ANS, SUSEP) vêm da cópia local: o exercício não depende da internet
     await p.route('**/vezen/dados/*.json', r => { const f = path.join(__dirname, '..', 'dados', r.request().url().split('?')[0].split('/').pop()); return require('fs').existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: require('fs').readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
     await p.goto(URL); await p.waitForTimeout(1000);
+    if (relogio) check(`${nomeTela}: o relógio da página está em 2027 e o ano de referência padrão é 2026`, await p.evaluate(() => ANO === 2027 && anoDe(dadosVazios()) === 2026));
     const tit = () => p.textContent('#tour-title').catch(() => '');
     const esperaTit = async t => { for (let i = 0; i < 60; i++) { if ((await tit()) === t) return true; await p.waitForTimeout(100); } return false; };
     const titulos = await p.evaluate(() => TOUR.map(x => x.titulo)), clique = await p.evaluate(() => TOUR.map(x => !!x.clique));
@@ -35,13 +38,21 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
         for (let k = 0; k < 50 && !(await p.evaluate(() => buscaCnpjTerminou())); k++) await p.waitForTimeout(100);
         check(`${nomeTela}: o CNPJ preenche o nome`, (await p.inputValue('#f-nome')) === 'BANCO DO BRASIL SA'); },
       'Natureza e setor': async () => check(`${nomeTela}: o CNPJ preenche natureza e setor, sem botão de sugestão`, await p.evaluate(() => { const d = UI.atual.dados; return d.natureza === 'publico' && d.tipoPublico === 'estatal' && d.setor === 'financas' && !!d.viaCNPJ.natureza && !!d.viaCNPJ.setor; }) && await p.locator('[data-acao="usar-sug"]').count() === 0),
-      'Receita': async () => { if (await p.evaluate(() => +((UI.atual.dados.faturamento || {}).v) > 0)) return;
-        await p.fill('#f-faturamento', '73,9 bi'); await p.press('#f-faturamento', 'Tab');
-        check(`${nomeTela}: valor abreviado vira o número inteiro`, (await p.inputValue('#f-faturamento')) === '73.900.000.000'); },
-      'Funcionários': async () => { await p.fill('#f-funcionarios', '85206'); await p.press('#f-funcionarios', 'Tab'); },
-      'Origem do dado': async () => { await p.click('#app .origem[data-alvo="campo:funcionarios"]'); await p.click('#pop [data-o="oficial"]'); },
-      'Dado não encontrado': async () => { await p.click('#app .sem-dado[data-campo="profTI"]'); await p.click('#pop [data-s="nao-encontrado"]'); },
-      'Gasto de TI real': async () => { await p.fill('#app [data-real="0"][data-parte="v"]', '6.800.000.000'); await p.press('#app [data-real="0"][data-parte="v"]', 'Tab'); }
+      // as etapas da Receita: com a busca completa, Ver receita já está no pé; senão, Continuar até ele, digitando o que falta
+      'Etapas': async () => {
+        for (let k = 0; k < 6; k++) {
+          const fim = p.locator('#app .sf-aberta .rodape-form .btn.primary');
+          if (await fim.count()) { await fim.click(); break; }
+          if (await p.locator('#app .sf-aberta #f-faturamento').count() && !(await p.inputValue('#f-faturamento'))) { await p.fill('#f-faturamento', '73,9 bi'); await p.press('#f-faturamento', 'Tab');
+            check(`${nomeTela}: valor abreviado vira o número inteiro`, (await p.inputValue('#f-faturamento')) === '73.900.000.000'); }
+          if (await p.locator('#app .sf-aberta #f-funcionarios').count() && !(await p.inputValue('#f-funcionarios'))) { await p.fill('#f-funcionarios', '85206'); await p.press('#f-funcionarios', 'Tab'); }
+          await p.click('#app .sf-aberta .btn-continuar'); await p.waitForTimeout(500);
+        }
+        await p.waitForFunction(() => etapaDe(UI.rota) === 'rec-resultado', null, { timeout: 3000 }).catch(() => {});
+        check(`${nomeTela}: as etapas terminam no resultado da receita`, await p.evaluate(() => etapaDe(UI.rota) === 'rec-resultado'));
+      },
+      'Gasto de TI real': async () => { await p.fill('#app [data-real="0"][data-parte="v"]', '6.800.000.000'); await p.press('#app [data-real="0"][data-parte="v"]', 'Tab');
+        check(`${nomeTela}: o gasto de TI fica no ano de referência`, await p.evaluate(() => UI.atual.dados.gastosReais.some(x => +x.ano === anoDe(UI.atual.dados)))); }
     };
     const tarefa = await p.evaluate(() => TOUR.map(x => !!x.tarefa));
     for (let i = 1; i < titulos.length; i++) {
@@ -72,7 +83,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     check(`${nomeTela}: depois de visto, não abre sozinho`, await p.locator('.tour').count() === 0);
     if (nomeTela === 'celular') { await p.click('.sidebar-menu-button'); await p.waitForTimeout(500); }
     await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300);
-    check(`${nomeTela}: Ajuda mostra tour, Métodos, Glossário, Limpar cache e a versão`, await p.locator('#painel-ajuda.open [data-acao="tour"]').isVisible() && await p.locator('#painel-ajuda .menu-item').count() === 4 && /Vezen \d+\.\d+\.\d+/.test(await p.locator('#painel-ajuda .help-about').innerText()));
+    check(`${nomeTela}: Ajuda na ordem das outras ferramentas: tour, Métodos, Glossário, Código e documentação, Limpar cache (sem segunda linha) e a versão`, await p.locator('#painel-ajuda.open [data-acao="tour"]').isVisible() && (await p.$$eval('#painel-ajuda .menu-item', xs => xs.map(x => x.textContent.trim()).join('|'))) === 'Tour guiado|Métodos|Glossário|Código e documentação|Limpar cache' && await p.locator('#painel-ajuda [data-clear-cache] small').count() === 0 && /Vezen \d+\.\d+\.\d+/.test(await p.locator('#painel-ajuda .help-about').innerText()));
     await p.click('#painel-ajuda [data-acao="tour"]'); await p.waitForTimeout(400);
     check(`${nomeTela}: Ajuda reabre o tour e fecha o painel`, await p.locator('.tour.show').count() === 1 && await esperaTit(titulos[0]) && !(await p.locator('#painel-ajuda.open').count()));
     await p.click('[data-tour="next"]'); await esperaTit(titulos[1]); await p.waitForTimeout(400);
@@ -86,7 +97,7 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
   const ctx = await b.newContext({ viewport: { width: 1360, height: 900 } }), p = await ctx.newPage();
   await p.goto(URL); await p.waitForTimeout(500);
   check('sem tour automático para navegador automatizado', await p.locator('.tour').count() === 0);
-  check('a primeira tela é o Início, com os cards Receita e Investimento em TI', await p.evaluate(() => location.hash) === '#/inicio' && await p.locator('#app .option-screen .option-card').count() === 2);
+  check('a primeira tela é o Início, com os cards Receita e Investimento em TI', await p.evaluate(() => location.hash) === '#/inicio' && await p.locator('#app .start-actions .action-card').count() === 2);
   await p.evaluate(() => { location.hash = '#/empresas'; }); await p.waitForTimeout(400);
   check('a tela vazia de Empresas não repete o tour ao lado da empresa modelo', await p.locator('#app .empty-state [data-acao="tour"]').count() === 0 && await p.locator('#app .empty-state [data-acao="modelo"]').count() === 1);
   check('sem assinatura no fim da tela', await p.locator('.app-footer').count() === 0);

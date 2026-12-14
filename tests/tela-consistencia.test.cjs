@@ -43,7 +43,7 @@ async function simular(p) {
     const av = (await p.textContent('#v-profTI') || '').trim();
     check(`${w} px: aviso no campo dos profissionais de TI, o valor fica 2.000`, av === 'Mais profissionais de TI (2.000) que funcionários (1.000).' && /2\.000/.test(await p.inputValue('#f-profTI')), av);
     const painel = (await p.evaluate(() => { UI.cartaoAberto = true; atualizarPainel(); return document.querySelector('#painel').textContent; })).replace(/\s+/g, ' ');
-    check(`${w} px: o cartão diz o dado incoerente`, /Dados incoerentes\. Mais profissionais de TI \(2\.000\) que funcionários \(1\.000\)\./.test(painel), painel.slice(0, 200));
+    check(`${w} px: o cartão diz o dado incoerente`, /Mais profissionais de TI \(2\.000\) que funcionários \(1\.000\)\./.test(painel), painel.slice(0, 200));
     const continuar = await p.$('.sf-aberta .btn-continuar');
     check(`${w} px: Continuar não fica bloqueado`, !continuar || !(await continuar.isDisabled()));
     // dois avisos no mesmo campo aparecem juntos

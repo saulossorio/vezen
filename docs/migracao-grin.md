@@ -1,6 +1,6 @@
 # Migração para o Grin
 
-O Vezen usa o Grin 3.24, copiado da release https://github.com/saulossorio/grin/releases/tag/v3.24. Este documento registra o que havia antes, a classe do Grin que substitui cada parte, o que continua próprio do Vezen e as decisões tomadas na migração.
+O Vezen usa o Grin 3.26, copiado da release https://github.com/saulossorio/grin/releases/tag/v3.26. Este documento registra o que havia antes, a classe do Grin que substitui cada parte, o que continua próprio do Vezen e as decisões tomadas na migração.
 
 ## Como o Grin entra no arquivo
 
@@ -8,8 +8,8 @@ O Vezen é um único `index.html` que funciona sem internet. Por isso o Grin ent
 
 | Bloco | Origem |
 |---|---|
-| `<style id="grin">` | `dist/grin.inline.css` da v3.24, com Geist e Geist Mono embutidas |
-| `<script id="grin-js" defer>` | `dist/grin.js` da v3.24 |
+| `<style id="grin">` | `dist/grin.inline.css` da v3.26, com Geist e Geist Mono embutidas |
+| `<script id="grin-js" defer>` | `dist/grin.js` da v3.26 |
 | Comentário antes dos dois blocos | Versão, link da release e o texto da licença SIL Open Font License 1.1 das fontes |
 
 Para atualizar, leia o CHANGELOG do Grin entre as versões, substitua os dois blocos e o número da versão no comentário e confira as telas.
@@ -79,7 +79,7 @@ Cores escritas direto que saíram: `#fff` do botão de perigo, os verdes de hove
 | Link de ação | `.link-btn`, `.link-btn.perigo` | `.link`, `.link.danger` |
 | Campos | `input`, `select`, `textarea` sem classe | `.input`, `.select`, `.textarea` |
 | Campo com rótulo | `.campo` | `.field` |
-| Valor com prefixo, sufixo ou lupa | `.entrada`, `.pre`, `.suf`, `.acao-dentro` | `.input-group`, `.input-addon`, `.btn.ghost.icon.xs` |
+| Valor com prefixo, sufixo ou lupa | `.entrada`, `.pre`, `.suf`, `.acao-dentro` | `.input-group`, `.input-addon`, `.btn.ghost.icon` (a ação dentro do campo do Grin 3.25, sem `.xs`, com `aria-busy`) |
 | Ajuda do campo | `.ajuda` | `.help-button` |
 | Texto de ajuda | `.dica` | aparência do `.field-hint` |
 | Checkbox | `.chk-linha` | `.checkbox` |
@@ -90,7 +90,7 @@ Cores escritas direto que saíram: `#fff` do botão de perigo, os verdes de hove
 | Dica flutuante | `.tip` e `data-tip` | `.tooltip` e `data-tooltip` do Grin desde a 4.3.0 |
 | Diálogo | `#dlg`, `.largo`, `#dlg-corpo`, `#dlg-acoes` | `.dialog`, `.dialog.wide`, `.dialog-body`, `.dialog-footer` |
 | Aviso rápido | `.toast` próprio | aparência do `.toast` |
-| Selos | `.selo`, `.selo.cnpj`, `.oficial`, `.agregador`, `.aprox`, `.pend` | `.badge`, `.badge.info`, `.ok`, `.brand`, `.warn` |
+| Selos | `.selo`, `.selo.cnpj`, `.oficial`, `.agregador`, `.aprox`, `.pend` | `.badge`, `.badge.info`, `.ok`, `.brand`, `.warn`; a fonte de um dado é o selo de fonte do Grin 3.25 (`button.badge.source-seal` com `.popover.source-popover` e `dl.source-facts`), um por fonte em cada etapa, e o campo leva só o ponto `.dot.info` |
 | Confiança e método | `.conf`, `.chip-modo` | `.badge`, com o tom do nível ou do método |
 | Estado | `.estado` | aparência do `.status` e do `.dot` |
 | Avisos | `.alerta`, `.alerta.critico`, `.info-caixa`, `.nota` | `.alert.warn`, `.alert.crit`, `.alert`, `.alert.neutral` |
@@ -126,7 +126,7 @@ Estas partes não têm equivalente no Grin. Ficam no `<style id="estilo">`, rees
 | Legenda das letras (`.letras`) | Aparência do `.symbols`, com uma linha entre os itens |
 | Cartão do resultado (`.cartao-res`, `.cr-*`, `.resumo-lado`) | Aparência do `.aside-panel`; vira barra presa embaixo na área estreita, por consulta de contêiner |
 | Escolha do método no cartão (`.modo-op`) | Aparência do `.choice`, com o valor à direita |
-| Origem do dado e sem dado (`.origem`, `.sem-dado`, `.sdc-*`) | Botão em forma de selo que abre um menu; o campo que falta fica tracejado e âmbar no próprio campo, como o `[data-state="missing"]` do Grin |
+| Origem do dado e sem dado (`.origem`, `.sem-dado`, `.sdc-*`) | Botão em forma de selo que abre um menu; o campo que falta fica tracejado e âmbar no próprio campo, como o `[data-state="missing"]` do Grin, só depois de tocado (`data-tocado`) |
 | Nota da empresa modelo (`.nota-modelo`) | Forma do `.alert` no tom da marca, que o `.alert` não tem |
 | Índices laterais (`.indice-lado`, `.doc-ind`) | Aparência do `.toc`; os itens são botões que rolam até a seção |
 | Receita por ano e gasto real (`.rec-*`, `.reais`) | Linhas de ano, valor, período e origem em grade própria |
@@ -173,3 +173,12 @@ Todas as propostas abaixo entraram no Grin 2.20. Os dois ajustes que o Vezen faz
 ## Partes obrigatórias do Grin
 
 Desde a versão 4.1.0 o Vezen tem as partes que o Grin exige em toda ferramenta. O logo leva a versão na `.tag`. O botão de recolher e o drawer do celular são os do `sidebar.js` do Grin (desde a 4.3.0). O botão de tema é o `data-theme-toggle` do Grin e mostra sol e lua, e o painel Aparência (`data-appearance`) fica logo abaixo dele. Desde a 4.8.0 (Grin 3.24), a assinatura fica no bloco Sobre do painel Ajuda (`.help-about`), aberto pelo botão Ajuda do pé da barra lateral, junto com o Tour guiado; saiu o `.app-footer` do fim de Empresas, Métodos e Glossário. O tema escolhido no painel Aparência passa pelo Grin, e o Vezen acompanha pelo evento `grin:theme`, guardando a escolha em `vezen.tema`.
+
+## Grin 3.25 e 3.26 (Vezen 4.48.0)
+
+- Troca de tela e de etapa: `Grin.swapView` com `.view-swap` (no `#app` só durante a troca de tela; no cartão da etapa aberta). Saíram `trocarSuave`, a entrada `#app.entra` e o CSS próprio de View Transition (`sai-esq`, `entra-dir`, `data-vt-etapa`); o cabeçalho continua com nome próprio (`cabecalho`) para ficar parado.
+- Ação dentro do campo (`.input-group > .btn.icon`): a altura e a folga vêm do Grin nas duas densidades; saíram a regra local de 24 px e o giro próprio do `aria-busy`.
+- Valor que muda: `Grin.markChanged` no valor do cartão e `Grin.appear` nos selos que chegam com a busca.
+- Saíram `.segmented { flex-wrap }` e o título com reticências (`.ws-tit h1`): o título quebra a linha como o `.page-title h1` do Grin 3.26.
+- Trilha de navegação (`.breadcrumb`) nas telas de Listas, com o título na mesma altura das outras telas.
+- Ajuda na ordem das outras ferramentas, com Limpar cache sem segunda linha.

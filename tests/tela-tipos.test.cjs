@@ -83,7 +83,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   await passo('ti');
   check('CR1 muda o valor e usa só o caminho do percentual', v0 !== v1 && await p.evaluate(() => modoDe(UI.atual.dados) === 'padrao' && calc(UI.atual.dados).ests.map(e => e.cod).join() === 'EP') && (await txt(p, '#painel [data-acao=menu-metodo]')) === 'CR1', `${v0} → ${v1}`);
   check('CR1: receita informada × percentual do segmento no estado, rótulo CAPEX', await p.evaluate(() => { const r = calc(UI.atual.dados); return Math.abs(r.F / (r.receita.usada.v * 0.03) - 1) < 1e-9 && r.receita.modo === 'informada'; }) && /Investimento em TI \(CAPEX\)/.test(await txt(p, '#painel .cr-rot')));
-  check('confiança do CR1: percentual do estudo', /Percentual do estudo/.test(await txt(p, '#painel .cr-conf')), await txt(p, '#painel .cr-conf'));
+  check('confiança do CR1: percentual do estudo, na dica do selo de confiança', /Percentual do estudo/.test(await p.getAttribute('#painel .cr-conf [data-tooltip]', 'data-tooltip')));
   check('CR1: o que estimar é fixo (CAPEX), sem escolha nem texto', await p.locator('#painel .cr-escopo, #form .escopo').count() === 0);
   await passo('receita');
   await p.selectOption('#f-setor', 'tecnologia/'); await p.waitForTimeout(500);
