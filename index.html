@@ -4555,6 +4555,38 @@ details.tecnico > summary { font-weight: var(--weight-semibold); }
 @media (max-width: 640px) { .mapa-grade { grid-template-columns: minmax(0, 1fr); gap: 4px; } .mapa-grade label { padding-top: 10px; } }
 .opcoes-lote { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .lote-tab td.falta { color: var(--muted-foreground); font-size: var(--text-sm); }
+/* a tabela de uma lista (como no Laika): uma linha por empresa, cabeçalho e Empresa fixos, o quadro cresce até a altura da tela e rola por dentro */
+.lote-quadro { border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-sm); overflow: hidden; }
+.lote-rola { max-height: calc(100dvh - 120px); overflow: auto; }
+.lote-grade { table-layout: fixed; }
+.lote-grade th { position: sticky; padding: 0 10px; }
+.lote-grade td { position: relative; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; user-select: none; -webkit-user-select: none; }
+.lote-grade th.sel-col, .lote-grade td.sel-col { width: 44px; padding: 0 0 0 14px; }
+.lote-grade td.sticky-col { position: sticky; }
+.lote-grade .thw { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.lote-grade th.n .thw { justify-content: flex-end; }
+.lote-grade .thw .tl { overflow: hidden; text-overflow: ellipsis; cursor: default; }
+.lote-grade .ord-btn { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-sm); }
+.lote-grade .ord-btn svg { opacity: 0.45; }
+.lote-grade th[aria-sort] { color: var(--foreground); }
+.lote-grade th[aria-sort] .ord-btn svg, .lote-grade .ord-btn:hover svg { opacity: 1; }
+.lote-grade button.emp-nome { padding: 0; border: 0; background: none; font: inherit; font-weight: var(--weight-semibold); cursor: pointer; text-align: left; }
+.lote-grade .emp-cel { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lote-grade .emp-cel .emp-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lote-grade .emp-cel .badge { flex: none; }
+.lote-grade .func-lote { width: 100%; height: 30px; }
+.lote-grade td.falta { color: var(--muted-foreground); font-size: var(--text-sm); }
+/* células marcadas: fundo na cor de destaque e uma borda em volta do retângulo; depois de copiar, a borda fica tracejada */
+.table.lote-grade tbody td.cs, .table.lote-grade tbody tr:hover td.cs, .table.lote-grade th.cs { background: color-mix(in oklch, var(--primary) 16%, var(--surface)); }
+.lote-grade th.cs { color: var(--foreground); }
+.lote-grade td.cs .func-lote { background: transparent; }
+.lote-grade .cs::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 0 solid var(--primary); }
+.lote-grade .cs-t::after { border-top-width: 2px; } .lote-grade .cs-b::after { border-bottom-width: 2px; }
+.lote-grade .cs-l::after { border-left-width: 2px; } .lote-grade .cs-r::after { border-right-width: 2px; }
+.lote-grade .cs-cop::after { border-style: dashed; }
+.lote-pe { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); }
+.lote-st { margin-left: auto; text-align: right; }
+.lote-st b { color: var(--foreground); font-weight: var(--weight-semibold); }
 /* Digitar: uma caixa por coluna, com as linhas numeradas e listradas na mesma altura; as caixas e os números rolam juntos */
 .colar-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .colar-mais { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -4813,7 +4845,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.51.1';
+const VERSAO_APP = '4.52.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -7473,7 +7505,7 @@ const UI = {
   atual: null, sujo: false, cnpjMsg: '',
   sel: new Set(), filtro: { q: '', setor: '', conf: '', ordem: 'alterada' },
   horizonte: PAIS.parametros.crescimento.horizonte || 5,
-  lote: null, loteVer: { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }, etapasForm: {}
+  lote: null, loteVer: { q: '', setor: '', conf: '', ord: null, pag: 0 }, etapasForm: {}
 };
 // parâmetros fixos dos métodos Vezen e CR: ninguém edita pela tela. S.parametros fica no estado só para backups antigos continuarem abrindo.
 const P = () => PAIS.parametros;
@@ -10418,7 +10450,6 @@ acoes({
 /* ===================== LISTAS: uma planilha inteira estimada de uma vez ===================== */
 // cada lista guarda só os dados das empresas, numa forma compacta; as estimativas são refeitas na hora (2 mil empresas levam milésimos)
 const MAX_LINHAS_LISTAS = 20000, POR_PAGINA = 100;
-const ORDENS_LOTE = [['lista', 'Ordem da lista'], ['F', 'Maior investimento'], ['Fm', 'Menor investimento'], ['nome', 'Nome'], ['ic', 'Menor confiança']];
 function linhaCompacta(x, temNatureza) {
   // valor sem ano conta como do último ano fechado
   const anos = o => { const out = {}; for (const [a, v] of Object.entries(o || {})) out[+a > 1900 ? +a : ANO - 1] = v; return out; };
@@ -10564,7 +10595,7 @@ async function buscarCnpjsColados() {
   const total = S.listas.reduce((a, l) => a + l.linhas.length, 0) + B.linhas.length;
   if (total > MAX_LINHAS_LISTAS) { renderAqui(); return avisar('Listas grandes demais', `Limite das listas: ${nf(MAX_LINHAS_LISTAS, 0)} empresas. Com esta, ${nf(total, 0)}.`); }
   const agora = new Date().toISOString(), Lista = { id: uid(), tipo: 'cnpj', nome: 'CNPJs de ' + dataBR(agora), arquivo: 'CNPJs colados', criadoEm: agora, modo: 'base', origem: 'terceiros', linhas: B.linhas };
-  S.listas.unshift(Lista); UI.colagem = ''; UI.colunasColar = {}; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
+  S.listas.unshift(Lista); UI.colagem = ''; UI.colunasColar = {}; UI.loteVer = { q: '', setor: '', conf: '', ord: null, pag: 0 }; UI.loteSel = new Set();
   salvar(); if (!persistente) toast('Lista salva só nesta sessão.', 'warn');
   if (UI.rota.tela === 'listas' && UI.rota.id === 'nova') navegar('#/listas/' + Lista.id); else toast(`Lista ${Lista.nome} pronta em Listas`);
 }
@@ -10609,7 +10640,7 @@ function criarLista() {
   const total = S.listas.reduce((a, l) => a + l.linhas.length, 0) + B.linhas.length;
   if (total > MAX_LINHAS_LISTAS) return avisar('Listas grandes demais', `Limite das listas: ${nf(MAX_LINHAS_LISTAS, 0)} empresas. Com esta, ${nf(total, 0)}.`);
   const L = { id: uid(), nome: (B.nomeLista || B.nome).trim() || B.nome, arquivo: B.nome, criadoEm: new Date().toISOString(), modo: B.modo, origem: B.origem, linhas: B.linhas };
-  S.listas.unshift(L); UI.lote = null; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
+  S.listas.unshift(L); UI.lote = null; UI.loteVer = { q: '', setor: '', conf: '', ord: null, pag: 0 }; UI.loteSel = new Set();
   salvar(); if (!persistente) toast('Lista salva só nesta sessão.', 'warn');
   navegar('#/listas/' + L.id);
 }
@@ -10636,34 +10667,63 @@ function filtrarLote(rs) {
     if (f.conf && (r.vazio ? 'vazia' : clsNivel(r.icNivel)) !== f.conf) return false;
     return true;
   });
-  const v = o => o.r.vazio ? -1 : o.r.F;
-  const ord = { lista: (a, b) => a.i - b.i, F: (a, b) => v(b) - v(a), Fm: (a, b) => (a.r.vazio ? Infinity : a.r.F) - (b.r.vazio ? Infinity : b.r.F), nome: (a, b) => String(a.x.n).localeCompare(String(b.x.n), 'pt-BR'), ic: (a, b) => (a.r.vazio ? 101 : a.r.ic) - (b.r.vazio ? 101 : b.r.ic) }[f.ordem] || (() => 0);
-  return out.sort(ord);
+  const o = f.ord, c = o && COLS_LOTE.find(k => k.k === o.k);
+  if (!c) return out.sort((a, b) => a.i - b.i);
+  // a coluna escolhida no cabeçalho; vazio sempre no fim, empate na ordem da lista
+  return out.sort((a, b) => { const va = c.v(a), vb = c.v(b), ea = va === '' || va == null, eb = vb === '' || vb == null;
+    if (ea || eb) return ea && eb ? a.i - b.i : ea ? 1 : -1;
+    const d = typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR');
+    return d * o.d || a.i - b.i; });
+}
+// as colunas da tabela de uma lista: k é a chave, w a largura inicial (px), n número, v o valor cru (ordenar e copiar), h o conteúdo da célula
+const COLS_LOTE = [
+  { k: 'emp', t: 'Empresa', w: 172, v: o => o.x.n || '' },
+  { k: 'setor', t: 'Setor', w: 130, v: o => o.x.s ? nomeFiltro(o.x.s) : '' },
+  { k: 'cidade', t: 'Cidade', w: 100, v: o => lugarTxt({ municipio: o.x.m, uf: o.x.u }) || '' },
+  { k: 'rec', t: 'Receita', w: 108, n: 1, v: o => { const u = o.r.receita && o.r.receita.usada; return u ? Math.round(u.v) : ''; } },
+  { k: 'func', t: 'Funcionários', w: 118, n: 1, v: o => o.x.f || '' },
+  { k: 'inv', t: 'Investimento em TI', w: 156, n: 1, v: o => o.r.vazio ? '' : Math.round(o.r.F) },
+  { k: 'conf', t: 'Confiança', w: 111, v: o => o.r.vazio ? '' : o.r.ic, txt: o => o.r.vazio ? '' : `${o.r.icNivel[0].toUpperCase() + o.r.icNivel.slice(1)} ${o.r.ic}` },
+  { k: 'cnpj', t: 'CNPJ', w: 160, v: o => o.x.c ? cnpjMascara(o.x.c) : '' },
+  { k: 'cons', t: 'Conservadora', w: 120, n: 1, v: o => o.r.vazio ? '' : Math.round(o.r.resumo.conservadora) }];
+const largLote = c => (UI.loteLarg && UI.loteLarg[c.k]) || c.w;
+function celLote(c, o, L) {
+  const { i, x, r } = o, cn = L.tipo === 'cnpj';
+  switch (c.k) {
+    case 'emp': {
+      const nome = x.n || (x.ne === 1 ? 'CNPJ não encontrado' : x.ne ? 'Receita Federal sem resposta' : '(sem nome)');
+      const sit = x.st && x.st.t !== 'ok' ? ` <span class="badge ${x.st.t}">${esc(x.st.r)}</span>` : '';
+      const abre = !(r.vazio && !(cn && x.ne !== 1));
+      return `<td class="sticky-col last" title="${esc(nome)}"><span class="emp-cel">${abre ? `<button type="button" class="emp-nome" data-acao="abrir-linha" data-i="${i}">${esc(nome)}</button>` : `<span class="emp-nome">${esc(nome)}</span>`}${sit}</span></td>`;
+    }
+    case 'setor': { const t = x.s === '@publico' ? 'Setor público' : nomeFiltro(x.s || 'naosei'); return `<td title="${esc(t)}">${esc(t)}</td>`; }
+    case 'cidade': { const t = lugarTxt({ municipio: x.m, uf: x.u }) || ''; return `<td title="${esc(t)}">${esc(t)}</td>`; }
+    case 'rec': { const u = r.receita && r.receita.usada; if (!u) return '<td class="n numeric"><span class="text-secondary">—</span></td>';
+      const de = r.receita.modo !== 'informada' ? 'Receita estimada' : x.fr ? `Receita oficial, ${x.fr}` : 'Receita informada';
+      return `<td class="n numeric" title="${de}">${fmtRS(u.v)}</td>`; }
+    case 'func': return `<td class="n numeric">${cn && x.of !== 'oficial' && x.ne !== 1 ? `<input class="input sm func-lote" type="text" inputmode="numeric" data-func-lote="${i}" value="${x.f ? nf(x.f, 0) : ''}" placeholder="—" aria-label="Funcionários de ${esc(x.n || x.c || '')}">` : x.f ? nf(x.f, 0) : '<span class="text-secondary">—</span>'}</td>`;
+    case 'inv': {
+      if (!r.vazio) return `<td class="n numeric"><b>${fmtRS(r.F)}</b></td>`;
+      // sem porte, o que falta é o porte; com porte, o motivo do método (órgão público no Vezen BR pede a despesa de TI)
+      const falta = x.ne === 1 ? 'Sem base para estimar' : r.msgVazio && !/porte/.test(r.msgVazio) ? r.msgVazio.replace(/\.$/, '') : cn ? 'Faltam os funcionários' : 'Faltam dados de porte';
+      return `<td class="falta" title="${esc(falta)}">${esc(falta)}</td>`;
+    }
+    case 'conf': return `<td>${r.vazio ? '' : chipConf(r)}</td>`;
+    case 'cnpj': return `<td class="text-secondary">${x.c ? esc(cnpjMascara(x.c)) : ''}</td>`;
+    case 'cons': return `<td class="n numeric">${r.vazio ? '' : fmtRS(r.resumo.conservadora)}</td>`;
+  }
 }
 function tabelaLoteHtml(L, rs) {
-  const F = filtrarLote(rs), f = UI.loteVer, pags = Math.max(1, Math.ceil(F.length / POR_PAGINA)), pag = Math.min(f.pag, pags - 1), vis = F.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
+  const F = filtrarLote(rs), f = UI.loteVer, pags = Math.max(1, Math.ceil(F.length / POR_PAGINA)), pag = Math.min(f.pag, pags - 1), r0 = pag * POR_PAGINA, vis = F.slice(r0, r0 + POR_PAGINA);
   const sel = UI.loteSel || new Set(), nSel = [...sel].filter(i => rs[i] && !rs[i].r.vazio).length;
   const barra = sel.size ? `<div class="bulk-bar" role="toolbar" aria-label="Ações para as empresas marcadas"><span class="bulk-bar-count">${plural(sel.size, 'selecionada', 'selecionadas')}</span><span class="divider-v"></span><button type="button" class="btn xs primary" data-acao="salvar-linhas" ${nSel ? '' : 'disabled'}>${ico('salvar')}Salvar ${nSel ? plural(nSel, 'empresa', 'empresas') : ''} em Empresas</button><button type="button" class="link-btn link" data-acao="limpar-sel-lote">Limpar seleção</button></div>` : '';
   if (!F.length) return `<div class="nota alert neutral">${ico('busca')}<p>Nenhuma empresa com esses filtros.</p></div>` + barra;
-  const linhas = vis.map(({ i, x, r }) => {
-    const rec = r.receita && r.receita.usada, est = rec && r.receita.modo !== 'informada', cn = L.tipo === 'cnpj';
-    const nome = x.n || (x.ne === 1 ? 'CNPJ não encontrado' : x.ne ? 'Receita Federal sem resposta' : '(sem nome)');
-    const sit = x.st && x.st.t !== 'ok' ? ` <span class="badge ${x.st.t}">${esc(x.st.r)}</span>` : '';
-    const recSub = !rec ? '' : est ? '<div class="emp-sub">estimada</div>' : x.fr ? `<div class="emp-sub">oficial, ${esc(x.fr)}</div>` : '';
-    const func = cn && x.of !== 'oficial' && x.ne !== 1 ? `<input class="input sm func-lote" type="text" inputmode="numeric" data-func-lote="${i}" value="${x.f ? nf(x.f, 0) : ''}" placeholder="—" aria-label="Funcionários de ${esc(nome)}">` : x.f ? nf(x.f, 0) : '<span class="text-secondary">—</span>';
-    // sem porte, o que falta é o porte; com porte, o motivo do método (órgão público no Vezen BR pede a despesa de TI)
-    const falta = x.ne === 1 ? 'Sem base para estimar' : r.msgVazio && !/porte/.test(r.msgVazio) ? r.msgVazio.replace(/\.$/, '') : cn ? 'Faltam os funcionários' : 'Faltam dados de porte';
-    return `<tr><td><input type="checkbox" data-sel-lote="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Selecionar ${esc(nome)}"></td>
-      <td><span class="emp-nome">${esc(nome)}</span>${sit}<div class="emp-sub">${x.c ? 'CNPJ ' + esc(cnpjMascara(x.c)) : 'Sem CNPJ'}</div></td>
-      <td>${esc(x.s === '@publico' ? 'Setor público' : nomeFiltro(x.s || 'naosei'))}<div class="emp-sub">${esc(lugarTxt({ municipio: x.m, uf: x.u })) || '&nbsp;'}</div></td>
-      <td class="n numeric">${rec ? fmtRS(rec.v) + recSub : '<span class="text-secondary">—</span>'}</td>
-      <td class="n numeric">${func}</td>
-      ${r.vazio ? `<td class="n numeric falta" colspan="3">${falta}</td>` : `<td class="n numeric"><div class="emp-val"><b>${fmtRS(r.F)}</b>${miniRegua(r)}</div></td><td class="n numeric">${fmtRS(r.resumo.conservadora)}</td><td>${chipConf(r)}</td>`}
-      <td class="acoes-cel">${r.vazio && !(cn && x.ne !== 1) ? '' : `<button type="button" class="btn xs" data-acao="abrir-linha" data-i="${i}">Abrir</button>`}</td></tr>`;
-  }).join('');
-  const todas = vis.length && vis.every(o => sel.has(o.i));
-  return `<div class="table-wrap"><table class="table lote-tab lista-emp"><thead><tr><th><input type="checkbox" data-sel-lote-todas ${todas ? 'checked' : ''} aria-label="Selecionar as empresas desta página"></th><th>Empresa</th><th>Setor e lugar</th><th class="n numeric">Receita líquida</th><th class="n numeric">Funcionários</th><th class="n numeric">Investimento em TI</th><th class="n numeric">Conservadora</th><th>Confiança</th><th><span class="sr sr-only">Ações</span></th></tr></thead><tbody>${linhas}</tbody></table></div>
-  <div class="paginas"><span>${F.length === rs.length ? plural(F.length, 'empresa', 'empresas') : `${nf(F.length, 0)} de ${plural(rs.length, 'empresa', 'empresas')}`}${pags > 1 ? `, página ${pag + 1} de ${pags}` : ''}</span>${pags > 1 ? `<span class="acoes"><button type="button" class="btn xs" data-acao="pag-lote" data-p="${pag - 1}" ${pag ? '' : 'disabled'}>${ico('voltar')}Anterior</button><button type="button" class="btn xs" data-acao="pag-lote" data-p="${pag + 1}" ${pag < pags - 1 ? '' : 'disabled'}>Próxima${ico('seta')}</button></span>` : ''}</div>` + barra;
+  const linhas = vis.map((o, j) => `<tr data-r="${r0 + j}"><td class="sticky-col sel-col"><input type="checkbox" data-sel-lote="${o.i}" ${sel.has(o.i) ? 'checked' : ''} aria-label="Selecionar ${esc(o.x.n || o.x.c || '')}"></td>${COLS_LOTE.map((c, ci) => celLote(c, o, L).replace('<td', `<td data-c="${ci}"`)).join('')}</tr>`).join('');
+  const todas = vis.length && vis.every(o => sel.has(o.i)), larg = 44 + COLS_LOTE.reduce((a, c) => a + largLote(c), 0);
+  const cab = COLS_LOTE.map((c, ci) => { const o = f.ord && f.ord.k === c.k ? f.ord : null;
+    return `<th scope="col" data-key="${c.k}" data-c="${ci}" class="${c.n ? 'n numeric' : ''}${c.k === 'emp' ? ' sticky-col last' : ''}" style="width:${largLote(c)}px"${o ? ` aria-sort="${o.d > 0 ? 'ascending' : 'descending'}"` : ''}><div class="thw"><span class="tl" title="Marcar a coluna ${c.t}">${c.t}</span><button type="button" class="ord-btn" data-acao="lote-ordenar" data-k="${c.k}" aria-label="Ordenar por ${c.t}">${ico(o ? (o.d > 0 ? 'sobe' : 'desce') : 'ordenar')}</button></div><span class="col-resize" aria-label="Largura da coluna ${c.t}"></span></th>`; }).join('');
+  return `<div class="lote-quadro"><div class="lote-rola"><table class="table lote-tab lote-grade" data-resizable style="width:max(100%, ${larg}px)"><thead><tr><th class="sticky-col sel-col" style="width:44px"><input type="checkbox" data-sel-lote-todas ${todas ? 'checked' : ''} aria-label="Selecionar as empresas desta página"></th>${cab}</tr></thead><tbody>${linhas}</tbody></table></div>
+  <div class="lote-pe paginas"><span>${F.length === rs.length ? plural(F.length, 'empresa', 'empresas') : `${nf(F.length, 0)} de ${plural(rs.length, 'empresa', 'empresas')}`}${pags > 1 ? `, página ${pag + 1} de ${pags}` : ''}</span><span id="lote-st" class="lote-st" aria-live="polite"></span>${pags > 1 ? `<span class="acoes"><button type="button" class="btn xs" data-acao="pag-lote" data-p="${pag - 1}" ${pag ? '' : 'disabled'}>${ico('voltar')}Anterior</button><button type="button" class="btn xs" data-acao="pag-lote" data-p="${pag + 1}" ${pag < pags - 1 ? '' : 'disabled'}>Próxima${ico('seta')}</button></span>` : ''}</div></div>` + barra;
 }
 function telaLista(L) {
   const rs = calcularLista(L), f = UI.loteVer, setores = [...new Set(L.linhas.map(x => x.s).filter(Boolean))], cn = L.tipo === 'cnpj';
@@ -10677,11 +10737,102 @@ function telaLista(L) {
   <div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-lote-f="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>
     <select class="select" data-lote-f="setor" aria-label="Setor"><option value="">Todos os setores</option>${setores.map(s => `<option value="${esc(s)}" ${f.setor === s ? 'selected' : ''}>${esc(s === '@publico' ? 'Setor público' : nomeFiltro(s))}</option>`).join('')}</select>
-    <select class="select" data-lote-f="conf" aria-label="Confiança"><option value="">Qualquer confiança</option>${[['alta', 'Confiança alta'], ['media', 'Confiança média'], ['baixa', 'Confiança baixa'], ['vazia', 'Sem estimativa']].map(([v, t]) => `<option value="${v}" ${f.conf === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <select class="select" data-lote-f="ordem" aria-label="Ordenar">${ORDENS_LOTE.map(([v, t]) => `<option value="${v}" ${f.ordem === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <select class="select" data-lote-f="conf" aria-label="Confiança"><option value="">Qualquer confiança</option>${[['alta', 'Confiança alta'], ['media', 'Confiança média'], ['baixa', 'Confiança baixa'], ['vazia', 'Sem estimativa']].map(([v, t]) => `<option value="${v}" ${f.conf === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
   <div id="lote-tab">${tabelaLoteHtml(L, rs)}</div>`;
 }
-function atualizarTabelaLote() { const L = listaPorId(UI.rota.id), el = $('#lote-tab'); if (L && el) el.innerHTML = tabelaLoteHtml(L, calcularLista(L)); }
+function atualizarTabelaLote() { const L = listaPorId(UI.rota.id), el = $('#lote-tab'); if (L && el) { el.innerHTML = tabelaLoteHtml(L, calcularLista(L)); prepararGrade(); } }
+/* Células marcadas como no Excel: clique marca uma célula; arrastar ou Shift+clique, um retângulo; o nome no cabeçalho, a coluna
+   inteira (todas as linhas filtradas, não só a página). Teclado: setas, Shift+setas, Shift+Espaço (linha), Ctrl+Espaço (coluna),
+   Ctrl+A (tudo), Esc. Ctrl+C copia o retângulo separado por tabulações, com os números crus, pronto para colar no Excel.
+   UI.celSel = { a: [linha, coluna], b: [linha, coluna], cab } com a linha na lista filtrada e ordenada, e a coluna em COLS_LOTE. */
+function gradeLote() { const L = listaPorId(UI.rota.id); return L ? { L, F: filtrarLote(calcularLista(L)) } : null; }
+function retSel(S = UI.celSel) { return S && { r0: Math.min(S.a[0], S.b[0]), r1: Math.max(S.a[0], S.b[0]), c0: Math.min(S.a[1], S.b[1]), c1: Math.max(S.a[1], S.b[1]) }; }
+function pintarSel() {
+  const tb = $('#lote-tab .lote-grade'); if (!tb) return;
+  for (const el of tb.querySelectorAll('.cs')) el.classList.remove('cs', 'cs-t', 'cs-b', 'cs-l', 'cs-r', 'cs-cop');
+  const st = $('#lote-st'), R = retSel();
+  if (!R) { if (st) st.textContent = ''; return; }
+  const cop = UI.celSel.cop;
+  for (const tr of tb.tBodies[0].rows) { const r = +tr.dataset.r; if (r < R.r0 || r > R.r1) continue;
+    for (const td of tr.querySelectorAll('td[data-c]')) { const c = +td.dataset.c; if (c < R.c0 || c > R.c1) continue;
+      td.classList.add('cs'); if (r === R.r0 && !UI.celSel.cab) td.classList.add('cs-t'); if (r === R.r1) td.classList.add('cs-b'); if (c === R.c0) td.classList.add('cs-l'); if (c === R.c1) td.classList.add('cs-r'); if (cop) td.classList.add('cs-cop'); } }
+  if (UI.celSel.cab) for (const th of tb.tHead.rows[0].querySelectorAll('th[data-c]')) { const c = +th.dataset.c; if (c >= R.c0 && c <= R.c1) th.classList.add('cs', 'cs-t', ...(c === R.c0 ? ['cs-l'] : []), ...(c === R.c1 ? ['cs-r'] : []), ...(cop ? ['cs-cop'] : [])); }
+  if (st) st.innerHTML = statusSel(R);
+}
+function statusSel(R) {
+  const nl = R.r1 - R.r0 + 1, nc = R.c1 - R.c0 + 1, tecla = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘C' : 'Ctrl+C', c = COLS_LOTE[R.c0];
+  if (nc === 1 && c.n && nl > 1) {
+    const g = gradeLote(); if (g) { const vs = g.F.slice(R.r0, R.r1 + 1).map(c.v).filter(v => v !== '' && v != null), soma = vs.reduce((a, v) => a + v, 0), fm = c.k === 'func' ? v => nf(v, 0) : fmtRS;
+      if (vs.length) return `<b>${c.t}</b> · ${plural(vs.length, 'valor', 'valores')} · Soma <b>${fm(soma)}</b> · Média <b>${fm(soma / vs.length)}</b>`; }
+  }
+  return `<b>${plural(nl * nc, 'célula', 'células')}</b>${nl * nc > 1 ? ` · ${plural(nl, 'linha', 'linhas')} × ${plural(nc, 'coluna', 'colunas')}` : ''} · ${tecla} copia`;
+}
+function tsvSel() {
+  const g = gradeLote(), R = retSel(); if (!g || !R) return '';
+  const cols = COLS_LOTE.slice(R.c0, R.c1 + 1), limpo = v => String(v ?? '').replace(/[\t\r\n]+/g, ' ');
+  const linhas = g.F.slice(R.r0, R.r1 + 1).map(o => cols.map(c => limpo(c.txt ? c.txt(o) : c.v(o))).join('\t'));
+  if (UI.celSel.cab) linhas.unshift(cols.map(c => c.t).join('\t'));
+  return linhas.join('\r\n');
+}
+function marcarSel(a, b, cab = false) { UI.celSel = { a, b, cab }; irParaLinhaSel(b[0]); pintarSel(); }
+// a célula ativa fora da página: muda de página
+function irParaLinhaSel(r) { const p = Math.floor(r / POR_PAGINA); if (p !== UI.loteVer.pag) { UI.loteVer.pag = p; const L = listaPorId(UI.rota.id), el = $('#lote-tab'); if (L && el) { el.innerHTML = tabelaLoteHtml(L, calcularLista(L)); prepararGrade(); } } }
+function prepararGrade() {
+  const tb = $('#lote-tab .lote-grade'); if (!tb) return;
+  Grin.setupTables($('#lote-tab'));
+  pintarSel();
+}
+let arrasteSel = null;
+document.addEventListener('pointerdown', e => {
+  const tb = e.target.closest && e.target.closest('#lote-tab .lote-grade');
+  if (!tb) { if (UI.celSel && !e.target.closest('#lote-tab .lote-pe, .toast, [role=status]')) { UI.celSel = null; pintarSel(); } return; }
+  if (e.button !== 0 || e.target.closest('input, select, textarea, .col-resize, .ord-btn')) return;
+  const th = e.target.closest('th[data-c]'), td = e.target.closest('td[data-c]'), g = gradeLote(); if (!g || !g.F.length) return;
+  if (th) { const c = +th.dataset.c, a = e.shiftKey && UI.celSel && UI.celSel.cab ? UI.celSel.a : [0, c]; e.preventDefault(); marcarSel(a, [g.F.length - 1, c], true); arrasteSel = { cab: true }; return; }
+  if (!td) return;
+  const r = +td.parentElement.dataset.r, c = +td.dataset.c;
+  if (!e.target.closest('button')) e.preventDefault(); // sem seleção de texto no arraste; o nome continua abrindo a análise
+  marcarSel(e.shiftKey && UI.celSel && !UI.celSel.cab ? UI.celSel.a : [r, c], [r, c]); arrasteSel = { r, c, moveu: false };
+});
+document.addEventListener('pointermove', e => {
+  if (!arrasteSel || !(e.buttons & 1)) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), g = UI.celSel; if (!el || !g) return;
+  if (arrasteSel.cab) { const th = el.closest('#lote-tab th[data-c]'); if (th && +th.dataset.c !== g.b[1]) { g.b = [g.b[0], +th.dataset.c]; pintarSel(); } return; }
+  const td = el.closest('#lote-tab td[data-c]'); if (!td) return;
+  const r = +td.parentElement.dataset.r, c = +td.dataset.c;
+  if (r !== g.b[0] || c !== g.b[1]) { g.b = [r, c]; arrasteSel.moveu = true; pintarSel(); }
+});
+document.addEventListener('pointerup', () => { if (arrasteSel && arrasteSel.moveu) { const parar = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', parar, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', parar, true), 0); } arrasteSel = null; });
+document.addEventListener('keydown', e => {
+  const S = UI.celSel; if (!S || UI.rota.tela !== 'listas' || !$('#lote-tab .lote-grade')) return;
+  const ae = document.activeElement; if (ae && ae.matches('input, select, textarea, [contenteditable="true"]')) return;
+  if ($('dialog[open]')) return;
+  const g = gradeLote(); if (!g) return;
+  const nR = g.F.length - 1, nC = COLS_LOTE.length - 1, mod = e.ctrlKey || e.metaKey;
+  const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  if (mv) { e.preventDefault(); const p = e.shiftKey ? S.b : S.b, n = [Math.max(0, Math.min(nR, p[0] + mv[0])), Math.max(0, Math.min(nC, p[1] + mv[1]))];
+    marcarSel(e.shiftKey ? S.a : n, n, e.shiftKey && S.cab && !mv[0]); return; }
+  if (e.key === 'Escape') { UI.celSel = null; pintarSel(); return; }
+  if (mod && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); marcarSel([0, 0], [nR, nC], true); return; }
+  if (e.key === ' ' && e.shiftKey) { e.preventDefault(); marcarSel([S.a[0], 0], [S.b[0], nC]); return; }
+  if (e.key === ' ' && mod) { e.preventDefault(); marcarSel([0, S.a[1]], [nR, S.b[1]], true); return; }
+});
+document.addEventListener('copy', e => {
+  if (!UI.celSel || UI.rota.tela !== 'listas' || !$('#lote-tab .lote-grade')) return;
+  const ae = document.activeElement; if (ae && ae.matches('input, textarea')) return;
+  const sx = getSelection(); if (sx && String(sx).trim()) return; // texto selecionado com o mouse: copia o texto
+  const t = tsvSel(); if (!t) return;
+  e.preventDefault(); e.clipboardData.setData('text/plain', t);
+  const R = retSel(); UI.celSel.cop = true; pintarSel();
+  toast(`${plural((R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1), 'célula copiada', 'células copiadas')}`);
+});
+// largura das colunas: arrastar a borda do cabeçalho (Grin › Tabela); a tabela cresce junto e a largura vale até sair da lista
+document.addEventListener('grin:resize', e => {
+  const tb = e.target.closest && e.target.closest('.lote-grade'); if (!tb) return;
+  const th = tb.querySelector(`th[data-key="${e.detail.key}"]`); if (!th) return;
+  (UI.loteLarg = UI.loteLarg || {})[e.detail.key] = parseInt(th.style.width) || e.detail.width;
+  tb.style.width = `max(100%, ${44 + COLS_LOTE.reduce((a, c) => a + largLote(c), 0)}px)`;
+});
 // as colunas e as linhas dos resultados de uma lista, com os números como números: o CSV e o Excel saem daqui
 function tabelaLista(L) {
   const colunas = [{ t: 'Empresa', l: 34 }, { t: 'CNPJ', l: 20 }, { t: 'Setor', l: 32 }, { t: 'UF', l: 6 }, { t: 'Município', l: 22 }, { t: 'Receita líquida usada (R$)', tipo: 'rs', l: 22 }, { t: 'Origem da receita', l: 26 }, { t: 'Funcionários', tipo: 'int', l: 14 }, { t: 'Situação', l: 18 },
@@ -10740,7 +10891,7 @@ TELAS.listas = {
     if (r.id !== 'nova' || !UI.loteDeAba) UI.loteDe = '';
     UI.loteDeAba = false;
     if (r.id && r.id !== 'nova' && !listaPorId(r.id)) { history.replaceState(null, '', '#/listas'); toast('Lista não encontrada.', 'warn'); }
-    else if (r.id && r.id !== 'nova' && UI.rota.id !== r.id) { UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set(); }
+    else if (r.id && r.id !== 'nova' && UI.rota.id !== r.id) { UI.loteVer = { q: '', setor: '', conf: '', ord: null, pag: 0 }; UI.loteSel = new Set(); }
     return true;
   },
   render(r) {
@@ -10749,6 +10900,7 @@ TELAS.listas = {
     return telaListas();
   },
   depois(r) {
+    if (r.id && r.id !== 'nova') return prepararGrade();
     if (r.id !== 'nova' || UI.lote) return;
     prepararSoltar();
     const cx = [...document.querySelectorAll('[data-lote-colar]')], num = $('.colar-num');
@@ -10756,7 +10908,7 @@ TELAS.listas = {
   },
   input(e) {
     const t = e.target;
-    if (t.dataset.loteF === 'q') { UI.loteVer.q = t.value; UI.loteVer.pag = 0; atualizarTabelaLote(); }
+    if (t.dataset.loteF === 'q') { UI.loteVer.q = t.value; UI.loteVer.pag = 0; UI.celSel = null; atualizarTabelaLote(); }
     if (t.dataset.lote === 'nomeLista' && UI.lote) UI.lote.nomeLista = t.value;
     if (t.hasAttribute('data-lote-colar')) {
       const k = t.dataset.loteColar || 'c';
@@ -10778,7 +10930,7 @@ TELAS.listas = {
       return;
     }
     if (!L) return;
-    if (t.dataset.loteF && t.dataset.loteF !== 'q') { UI.loteVer[t.dataset.loteF] = t.value; UI.loteVer.pag = 0; return atualizarTabelaLote(); }
+    if (t.dataset.loteF && t.dataset.loteF !== 'q') { UI.loteVer[t.dataset.loteF] = t.value; UI.loteVer.pag = 0; UI.celSel = null; return atualizarTabelaLote(); }
     if (t.hasAttribute('data-lote-modo')) { L.modo = t.value; salvar(); return manterFoco(t); }
     if (t.dataset.lista === 'origem') { L.origem = t.value; salvar(); return manterFoco(t); }
     if (t.dataset.funcLote != null) {
@@ -10820,6 +10972,9 @@ acoes({
   'abrir-linha': b => { const L = listaPorId(UI.rota.id); if (L) novaAnalise(dadosDaLinha(L.linhas[+b.dataset.i], L)); },
   'salvar-linhas': () => { const L = listaPorId(UI.rota.id); if (L) salvarLinhas(L, [...(UI.loteSel || [])]); },
   'limpar-sel-lote': () => { UI.loteSel = new Set(); atualizarTabelaLote(); },
+  'lote-ordenar': b => { const k = b.dataset.k, c = COLS_LOTE.find(x => x.k === k), o = UI.loteVer.ord, ini = c.n ? -1 : 1;
+    // primeiro clique: números do maior para o menor, textos de A a Z; o segundo inverte; o terceiro volta à ordem da lista
+    UI.loteVer.ord = !o || o.k !== k ? { k, d: ini } : o.d === ini ? { k, d: -ini } : null; UI.loteVer.pag = 0; UI.celSel = null; atualizarTabelaLote(); },
   'pag-lote': b => { UI.loteVer.pag = Math.max(0, +b.dataset.p); atualizarTabelaLote(); const t = $('#lote-tab'); if (t) t.scrollIntoView({ block: 'start' }); }
 });
 </script>
@@ -12690,7 +12845,7 @@ function telaAjuda() {
     ${h2('receita')}<p>Etapas Empresa, Receita líquida, Estimativa da receita (quando os funcionários entram na receita) e, nas subsidiárias, Receita global do grupo. No Brasil, a busca pelo CNPJ, com a lupa dentro do campo, traz nome, estado, município, natureza e segmento pela Receita Federal, a receita oficial (CVM, Banco Central, ANS ou SUSEP) e, nas companhias abertas, os funcionários. A busca preenche só os campos vazios.</p>
     ${h2('ti')}<p>Primeiro o método, entre os do país da empresa, e o que estimar: CAPEX e OPEX, só CAPEX ou só OPEX. As etapas: Empresa, Porte (só sem receita), gasto de TI conhecido, equipe de TI e usuários de computador.</p>
     ${h2('resultado')}<p>Os caminhos do cálculo, a faixa, a receita, os ajustes e a projeção. O resumo para copiar fica no menu da análise e no resultado.</p>
-    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI: depois do país (Brasil), a aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Em Digitar, cada coluna do Excel vai numa caixa, com as linhas numeradas na mesma ordem: CNPJ (obrigatório) e Funcionários, mais Receita, Profissionais de TI e Gasto de TI do último ano fechado pelos botões ao lado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado tem filtro, exportação em Excel ou CSV e abre qualquer empresa como análise.</p>
+    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI: depois do país (Brasil), a aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Em Digitar, cada coluna do Excel vai numa caixa, com as linhas numeradas na mesma ordem: CNPJ (obrigatório) e Funcionários, mais Receita, Profissionais de TI e Gasto de TI do último ano fechado pelos botões ao lado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado é uma tabela de uma linha por empresa, com a coluna Empresa fixa à esquerda: o ícone ao lado do título da coluna ordena (do maior para o menor nos números, de A a Z nos textos; o terceiro clique volta à ordem da lista), a borda do título muda a largura e o nome abre a empresa como análise. As células se marcam como no Excel: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o clique no título, a coluna inteira (todas as linhas filtradas, não só a página); Shift+Espaço, as linhas; Ctrl+A, tudo. Ctrl+C (⌘C no Mac) copia as células marcadas separadas por tabulação, com os números sem formato, para colar no Excel; com uma coluna de números marcada, o pé da tabela mostra a soma e a média. O resultado também tem filtro e exportação em Excel ou CSV.</p>
     ${h2('empresas')}<p>As análises salvas, com exportação em Excel e o backup em .json no menu da tela. A análise só de receita aparece com "Não estimado" no investimento em TI.</p>
     ${h2('personalizado')}<p>Método calculado sobre uma lista de empresas enviada, com segmento, receita, gasto de TI e funcionários obrigatórios: receita líquida × o percentual de TI medido na lista, por segmento e estado. Uma lista só, de um país.</p>
     ${h2('paises')}<p>Cada país tem os seus métodos e as suas fontes de busca pela identificação fiscal. A análise nova começa pela escolha do país, e o passo Investimento em TI mostra só os métodos desse país.</p>
@@ -12734,7 +12889,7 @@ acoes({ 'glossario-termo': b => abrirTermo(b), 'gl-letra': b => { UI.gl.letra = 
 /* ---------- siglas e termos do texto viram link para a definição ---------- */
 // Só o primeiro de cada termo em cada bloco (seção, painel, janelinha), para o texto não ficar todo sublinhado; "TI" aparece uma vez por tela.
 // Fora ficam campos, botões, links, rótulos, títulos, fórmulas e o que a pessoa digitou (nome da empresa).
-const GL_EXCLUI = 'a, button, label, summary, input, textarea, select, option, code, pre, svg, script, style, var, sub, sup, kbd, h1, h2, h3, h4, .fx, .fx-in, .letras dt, .tab-doc thead, .sr, .gl-link, .selo, .conf, .o-chip, .chip-modo, .emp-nome, .emp-sub, .lista-emp tbody, .comp-tab thead, #tit-emp, .ws-meta, [data-sem-termos], [contenteditable="true"]';
+const GL_EXCLUI = 'a, button, label, summary, input, textarea, select, option, code, pre, svg, script, style, var, sub, sup, kbd, h1, h2, h3, h4, .fx, .fx-in, .letras dt, .tab-doc thead, .sr, .gl-link, .selo, .conf, .o-chip, .chip-modo, .emp-nome, .emp-sub, .lista-emp tbody, .lote-grade, .lote-st, .comp-tab thead, #tit-emp, .ws-meta, [data-sem-termos], [contenteditable="true"]';
 const GL_UNIDADE = 'section, article, details, .painel, .secao-form, .cartao-res, .menu-pop';
 const glReSafe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'); // com a flag u, só estes caracteres podem levar barra
 let glRe = null, glExato = null, glLivre = null;

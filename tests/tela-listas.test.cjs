@@ -52,14 +52,46 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('sem painel de resumo: só a lista', await p.locator('#lote-resumo, .kpis, .resumo-cnpj').count() === 0);
   check('15 linhas, a sem dados marcada', await linhas() === 15 && /Faltam dados de porte/.test(await txt(p, '#lote-tab')));
   check('Vezen BR é o método da lista nova', (await p.evaluate(() => S.listas[0].modo)) === 'base' || (await p.inputValue('#lr-modo')) === 'base');
-  check('abre na ordem da lista, sem reordenar', await p.inputValue('[data-lote-f=ordem]') === 'lista' && await p.evaluate(() => { const nomes = [...document.querySelectorAll('#lote-tab tbody tr .emp-nome')].map(a => a.textContent.trim()), L = S.listas[0]; return nomes.length === 15 && nomes.every((n, i) => n === (L.linhas[i].n || '').trim()); }));
+  check('abre na ordem da lista, sem reordenar e sem seletor de ordem', await p.locator('[data-lote-f=ordem]').count() === 0 && (await p.evaluate(() => UI.loteVer.ord)) === null && await p.evaluate(() => { const nomes = [...document.querySelectorAll('#lote-tab tbody tr .emp-nome')].map(a => a.textContent.trim()), L = S.listas[0]; return nomes.length === 15 && nomes.every((n, i) => n === (L.linhas[i].n || '').trim()); }));
   // filtros
   await p.fill('[data-lote-f=q]', 'Cliente 01'); await p.waitForTimeout(200);
   check('busca pelo nome', await linhas() === 1);
   await p.fill('[data-lote-f=q]', ''); await p.selectOption('[data-lote-f=conf]', 'vazia'); await p.waitForTimeout(200);
   check('filtro sem estimativa', await linhas() === 1 && /Sem Dados/.test(await txt(p, '#lote-tab tbody')));
-  await p.selectOption('[data-lote-f=conf]', ''); await p.selectOption('[data-lote-f=ordem]', 'nome'); await p.waitForTimeout(200);
-  check('ordem por nome', /^Cliente 01/.test(await txt(p, '#lote-tab tbody tr:first-child .emp-nome')));
+  await p.selectOption('[data-lote-f=conf]', ''); await p.waitForTimeout(200);
+  // tabela como a do Laika: uma linha por empresa, Empresa fixa, ordem e largura pelo cabeçalho
+  check('tabela de uma linha: Empresa fixa à esquerda, CNPJ em coluna, sem botão Abrir', await p.locator('#lote-tab .lote-grade th[data-key=emp].sticky-col').count() === 1 && await p.locator('#lote-tab th[data-key=cnpj]').count() === 1 && !/Abrir/.test(await txt(p, '#lote-tab')) && await p.locator('#lote-tab .lote-rola').evaluate(e => getComputedStyle(e).overflowY) === 'auto');
+  await p.click('#lote-tab th[data-key=emp] .ord-btn'); await p.waitForTimeout(200);
+  check('ordem por nome pelo cabeçalho', /^Cliente 01/.test(await txt(p, '#lote-tab tbody tr:first-child .emp-nome')) && await p.getAttribute('#lote-tab th[data-key=emp]', 'aria-sort') === 'ascending');
+  await p.click('#lote-tab th[data-key=inv] .ord-btn'); await p.waitForTimeout(200);
+  check('ordem por investimento: maior primeiro, sem estimativa no fim', await p.evaluate(() => { const v = filtrarLote(calcularLista(S.listas[0])).map(o => o.r.vazio ? null : o.r.F); const n = v.filter(x => x != null); return v[v.length - 1] === null && n.every((x, i) => !i || n[i - 1] >= x); }));
+  await p.click('#lote-tab th[data-key=inv] .ord-btn'); await p.click('#lote-tab th[data-key=inv] .ord-btn'); await p.waitForTimeout(200);
+  check('terceiro clique volta à ordem da lista', (await p.evaluate(() => UI.loteVer.ord)) === null);
+  // células marcadas como no Excel
+  const meio = async sel => { const b = await p.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  let [mx, my] = await meio('#lote-tab tr[data-r="0"] td[data-c="0"]'); await p.mouse.move(mx + 60, my); await p.mouse.down();
+  [mx, my] = await meio('#lote-tab tr[data-r="2"] td[data-c="3"]'); await p.mouse.move(mx, my, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(150);
+  check('arrastar marca um retângulo de células, com a contagem no pé', await p.locator('#lote-tab td.cs').count() === 12 && /12 células · 3 linhas × 4 colunas/.test(await txt(p, '#lote-st')) && /^#\/listas\//.test(await p.evaluate(() => location.hash)), await txt(p, '#lote-st'));
+  const copiar = () => p.evaluate(() => { const dt = new DataTransfer(), ev = new ClipboardEvent('copy', { clipboardData: dt, bubbles: true, cancelable: true }); document.dispatchEvent(ev); return dt.getData('text/plain'); });
+  const tsv = await copiar();
+  check('copiar: tabulações, uma linha por empresa, números crus', tsv.split('\r\n').length === 3 && tsv.split('\r\n').every(l => l.split('\t').length === 4) && /^Cliente 01[^\t]*\t[^\t]+\t[^\t]*\t\d+$/.test(tsv.split('\r\n')[0]), JSON.stringify(tsv));
+  check('depois de copiar: borda tracejada e aviso', await p.locator('#lote-tab td.cs-cop').count() === 12 && /12 células copiadas/.test(await txt(p, '.toasts')));
+  await p.click('#lote-tab th[data-key=inv] .tl'); await p.waitForTimeout(150);
+  const tcol = await copiar();
+  check('nome no cabeçalho marca a coluna inteira, com soma e média, e copia com o título', /Soma R\$ .* Média R\$/.test(await txt(p, '#lote-st')) && tcol.split('\r\n')[0] === 'Investimento em TI' && tcol.split('\r\n').length === 16, await txt(p, '#lote-st'));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+  check('Esc limpa a seleção', await p.locator('#lote-tab .cs').count() === 0 && (await txt(p, '#lote-st')) === '');
+  await p.mouse.click(...(await meio('#lote-tab tr[data-r="1"] td[data-c="2"]'))); await p.keyboard.press('Shift+ArrowRight'); await p.keyboard.press('Shift+ArrowDown'); await p.waitForTimeout(100);
+  check('teclado: Shift+setas aumentam o retângulo', await p.locator('#lote-tab td.cs').count() === 4);
+  await p.keyboard.press('Shift+Space'); await p.waitForTimeout(100);
+  check('Shift+Espaço marca as linhas inteiras', await p.locator('#lote-tab tr[data-r="1"] td.cs').count() === 9);
+  // largura pelo cabeçalho
+  const rz = await p.locator('#lote-tab th[data-key=emp] .col-resize').boundingBox(), w0 = await p.locator('#lote-tab th[data-key=emp]').evaluate(e => e.offsetWidth);
+  await p.mouse.move(rz.x + 2, rz.y + 4); await p.mouse.down(); await p.mouse.move(rz.x + 82, rz.y + 4, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(150);
+  check('borda do cabeçalho muda a largura da coluna', (await p.locator('#lote-tab th[data-key=emp]').evaluate(e => e.offsetWidth)) >= w0 + 60);
+  await p.click('#lote-tab th[data-key=emp] .ord-btn'); await p.waitForTimeout(150);
+  check('a largura fica ao redesenhar', (await p.locator('#lote-tab th[data-key=emp]').evaluate(e => e.offsetWidth)) >= w0 + 60);
+  await p.click('#lote-tab th[data-key=emp] .ord-btn'); await p.click('#lote-tab th[data-key=emp] .ord-btn'); await p.waitForTimeout(150);
   // trocar o tipo de estimativa recalcula tudo e fica salvo
   const antes = await txt(p, '#lote-tab');
   await p.selectOption('#lr-modo', 'padrao'); await p.waitForTimeout(300);
@@ -119,7 +151,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('CNPJ inexistente marcado', lin('11444777000161').ne === 1);
   check('lista de CNPJs nova começa no Vezen BR, sem resumo', Lc.modo === 'base' && await p.locator('.resumo-cnpj, .kpis').count() === 0, Lc.modo);
   check('linha sem base diz o que falta', /Faltam os funcionários/.test(await txt(p, '#lote-tab')) && /CNPJ não encontrado/.test(await txt(p, '#lote-tab')));
-  check('receita oficial com a base na linha', /oficial, (CVM|IF\.data)/.test(await txt(p, '#lote-tab')));
+  check('receita oficial com a base na linha (na dica da célula)', await p.evaluate(() => [...document.querySelectorAll('#lote-tab td[title]')].some(td => /^Receita oficial, (CVM|IF\.data)$/.test(td.title))));
   // funcionários informados na própria lista
   const iPriv = Lc.linhas.findIndex(x => x.c === '11222333000181');
   await p.fill(`[data-func-lote="${iPriv}"]`, '300'); await p.press(`[data-func-lote="${iPriv}"]`, 'Tab'); await p.waitForTimeout(300);

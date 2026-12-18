@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.52.0] - 2026-12-18
+
+### Mudado
+- A tabela de uma lista segue a do Laika: uma linha por empresa, com a coluna Empresa fixa à esquerda e o cabeçalho fixo. O quadro cresce até a altura da tela e depois rola por dentro, com o pé (contagem, páginas, seleção) sempre visível. Nomes longos terminam em "…", com o nome inteiro na dica. Colunas: Empresa, Setor, Cidade, Receita, Funcionários, Investimento em TI, Confiança, CNPJ e Conservadora; o nome abre a análise (sai o botão Abrir). A origem da receita fica na dica da célula.
+- A ordem é escolhida no cabeçalho (o ícone ao lado do título; números do maior para o menor, textos de A a Z, o terceiro clique volta à ordem da lista; sem estimativa no fim). Sai o seletor Ordem da lista.
+- A largura de cada coluna muda pela borda do título (Grin › Tabela, `data-resizable`) e fica enquanto a lista está aberta.
+
+### Adicionado
+- Células marcadas como no Excel (pedido do dono do produto, primeiro no Vezen, depois no Grin): clique, arraste ou Shift+clique para um retângulo; o título marca a coluna inteira (todas as linhas filtradas); Shift+Espaço, as linhas; Ctrl+A, tudo; setas e Shift+setas; Esc limpa. Ctrl+C copia em tabulações, com os números crus e o título da coluna quando a coluna inteira está marcada; a borda fica tracejada e um aviso diz quantas células foram copiadas. Com uma coluna de números marcada, o pé mostra a soma e a média.
+
 ## [4.51.1] - 2026-12-18
 
 ### Corrigido
