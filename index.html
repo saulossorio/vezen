@@ -4572,7 +4572,6 @@ details.tecnico > summary { font-weight: var(--weight-semibold); }
 .colar-rot .btn { height: 24px; width: 24px; }
 @media (max-width: 640px) { .colar-caixas { flex-wrap: wrap; } .colar-num { display: none; } .colar-col.cnpj { flex-basis: 100%; } .colar-col { flex-basis: calc(50% - 6px); } }
 .abas-entrada { margin-bottom: 24px; }
-.resumo-cnpj { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 16px; }
 .func-lote { width: 96px; text-align: right; }
 /* com a trilha, o título fica na mesma altura das outras telas (Grin 3.25, trilha no cabeçalho) */
 @media (min-width: 761px) { #app > .cab:has(.breadcrumb) { margin-top: -40px; } }
@@ -4814,7 +4813,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.51.0';
+const VERSAO_APP = '4.51.1';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -10564,7 +10563,7 @@ async function buscarCnpjsColados() {
   UI.loteBusca = null;
   const total = S.listas.reduce((a, l) => a + l.linhas.length, 0) + B.linhas.length;
   if (total > MAX_LINHAS_LISTAS) { renderAqui(); return avisar('Listas grandes demais', `Limite das listas: ${nf(MAX_LINHAS_LISTAS, 0)} empresas. Com esta, ${nf(total, 0)}.`); }
-  const agora = new Date().toISOString(), Lista = { id: uid(), tipo: 'cnpj', nome: 'CNPJs de ' + dataBR(agora), arquivo: 'CNPJs colados', criadoEm: agora, modo: modoDisponivel('padrao') ? 'padrao' : 'base', origem: 'terceiros', linhas: B.linhas };
+  const agora = new Date().toISOString(), Lista = { id: uid(), tipo: 'cnpj', nome: 'CNPJs de ' + dataBR(agora), arquivo: 'CNPJs colados', criadoEm: agora, modo: 'base', origem: 'terceiros', linhas: B.linhas };
   S.listas.unshift(Lista); UI.colagem = ''; UI.colunasColar = {}; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
   salvar(); if (!persistente) toast('Lista salva só nesta sessão.', 'warn');
   if (UI.rota.tela === 'listas' && UI.rota.id === 'nova') navegar('#/listas/' + Lista.id); else toast(`Lista ${Lista.nome} pronta em Listas`);
@@ -10574,7 +10573,7 @@ async function lerArquivoLista(f) {
   try {
     const tab = await lerTabela(new Uint8Array(await f.arrayBuffer()), f.name);
     if (!tab.linhas.length) throw new Error('A tabela não tem linhas de dados.');
-    UI.lote = Object.assign({ nome: f.name, nomeLista: f.name.replace(/\.[^.]+$/, ''), tab, mapa: mapaAutomatico(tab), segAberto: false, modo: modoDisponivel('padrao') ? 'padrao' : 'base', origem: 'terceiros' }, estatisticasColunas(tab));
+    UI.lote = Object.assign({ nome: f.name, nomeLista: f.name.replace(/\.[^.]+$/, ''), tab, mapa: mapaAutomatico(tab), segAberto: false, modo: 'base', origem: 'terceiros' }, estatisticasColunas(tab));
     recalcularLote();
     renderAqui();
   } catch (e) {
@@ -10617,15 +10616,6 @@ function criarLista() {
 
 /* ---------- listas salvas ---------- */
 // a lista de CNPJs separa as empresas pela base da receita
-function contagemCnpj(rs) {
-  const c = { oficial: 0, inf: 0, func: 0, sem: 0, ne: 0 };
-  for (const { x, r } of rs) { if (x.ne === 1) c.ne++; else if (r.vazio) c.sem++; else if (x.o === 'oficial') c.oficial++; else if (x.ri) c.inf++; else c.func++; }
-  return c;
-}
-function resumoCnpj(rs) {
-  const c = contagemCnpj(rs), b = (n, cls, t) => n ? `<span class="badge ${cls}">${nf(n, 0)} ${t}</span>` : '';
-  return `<div class="resumo-cnpj">${b(c.oficial, 'ok', 'com receita oficial')}${b(c.inf, 'info', 'com receita informada')}${b(c.func, 'info', c.func === 1 ? 'estimada pelos funcionários' : 'estimadas pelos funcionários')}${b(c.sem, 'warn', 'sem base para estimar')}${b(c.ne, 'crit', c.ne === 1 ? 'CNPJ não encontrado' : 'CNPJs não encontrados')}</div>`;
-}
 function telaListas() {
   const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Listas</h1><p class="sub page-description">Empresas estimadas em lote.</p></div>${S.listas.length ? `<div class="acoes"><button type="button" class="btn" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}Exportar</button><a class="btn primary" href="#/listas/nova">${ico('subir')}Analisar uma lista</a></div>` : ''}</div>`;
   if (!S.listas.length) return cab + `<div class="vazio empty-state"><span class="empty-state-icon">${ico('tabela')}</span><h2>Sem listas importadas</h2>
@@ -10661,7 +10651,8 @@ function tabelaLoteHtml(L, rs) {
     const sit = x.st && x.st.t !== 'ok' ? ` <span class="badge ${x.st.t}">${esc(x.st.r)}</span>` : '';
     const recSub = !rec ? '' : est ? '<div class="emp-sub">estimada</div>' : x.fr ? `<div class="emp-sub">oficial, ${esc(x.fr)}</div>` : '';
     const func = cn && x.of !== 'oficial' && x.ne !== 1 ? `<input class="input sm func-lote" type="text" inputmode="numeric" data-func-lote="${i}" value="${x.f ? nf(x.f, 0) : ''}" placeholder="—" aria-label="Funcionários de ${esc(nome)}">` : x.f ? nf(x.f, 0) : '<span class="text-secondary">—</span>';
-    const falta = cn ? (x.ne === 1 ? 'Sem base para estimar' : 'Faltam os funcionários') : 'Faltam dados de porte';
+    // sem porte, o que falta é o porte; com porte, o motivo do método (órgão público no Vezen BR pede a despesa de TI)
+    const falta = x.ne === 1 ? 'Sem base para estimar' : r.msgVazio && !/porte/.test(r.msgVazio) ? r.msgVazio.replace(/\.$/, '') : cn ? 'Faltam os funcionários' : 'Faltam dados de porte';
     return `<tr><td><input type="checkbox" data-sel-lote="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Selecionar ${esc(nome)}"></td>
       <td><span class="emp-nome">${esc(nome)}</span>${sit}<div class="emp-sub">${x.c ? 'CNPJ ' + esc(cnpjMascara(x.c)) : 'Sem CNPJ'}</div></td>
       <td>${esc(x.s === '@publico' ? 'Setor público' : nomeFiltro(x.s || 'naosei'))}<div class="emp-sub">${esc(lugarTxt({ municipio: x.m, uf: x.u })) || '&nbsp;'}</div></td>
@@ -10674,22 +10665,11 @@ function tabelaLoteHtml(L, rs) {
   return `<div class="table-wrap"><table class="table lote-tab lista-emp"><thead><tr><th><input type="checkbox" data-sel-lote-todas ${todas ? 'checked' : ''} aria-label="Selecionar as empresas desta página"></th><th>Empresa</th><th>Setor e lugar</th><th class="n numeric">Receita líquida</th><th class="n numeric">Funcionários</th><th class="n numeric">Investimento em TI</th><th class="n numeric">Conservadora</th><th>Confiança</th><th><span class="sr sr-only">Ações</span></th></tr></thead><tbody>${linhas}</tbody></table></div>
   <div class="paginas"><span>${F.length === rs.length ? plural(F.length, 'empresa', 'empresas') : `${nf(F.length, 0)} de ${plural(rs.length, 'empresa', 'empresas')}`}${pags > 1 ? `, página ${pag + 1} de ${pags}` : ''}</span>${pags > 1 ? `<span class="acoes"><button type="button" class="btn xs" data-acao="pag-lote" data-p="${pag - 1}" ${pag ? '' : 'disabled'}>${ico('voltar')}Anterior</button><button type="button" class="btn xs" data-acao="pag-lote" data-p="${pag + 1}" ${pag < pags - 1 ? '' : 'disabled'}>Próxima${ico('seta')}</button></span>` : ''}</div>` + barra;
 }
-function kpisLista(L, rs) {
-  const ok = rs.filter(x => !x.r.vazio), soma = ok.reduce((a, x) => a + x.r.F, 0), conf = { alta: 0, media: 0, baixa: 0 };
-  ok.forEach(x => conf[clsNivel(x.r.icNivel)]++);
-  return `<div class="kpis stat-grid">
-    <div class="kpi stat"><span class="stat-label">Com estimativa</span><span class="stat-value">${nf(ok.length, 0)}</span><span class="stat-delta">de ${plural(L.linhas.length, 'empresa', 'empresas')}</span></div>
-    <div class="kpi stat"><span class="stat-label">Investimento em TI somado</span><span class="stat-value">${ok.length ? fmtRS(soma) : '—'}</span><span class="stat-delta">valor central de cada uma</span></div>
-    <div class="kpi stat"><span class="stat-label">Mediana por empresa</span><span class="stat-value">${ok.length ? fmtRS(mediana(ok.map(x => x.r.F))) : '—'}</span><span class="stat-delta">metade fica acima, metade abaixo</span></div>
-    <div class="kpi stat"><span class="stat-label">Confiança</span><span class="stat-value">${nf(conf.alta, 0)} / ${nf(conf.media, 0)} / ${nf(conf.baixa, 0)}</span><span class="stat-delta">alta, média e baixa</span></div>
-  </div>${L.tipo === 'cnpj' ? resumoCnpj(rs) : ''}`;
-}
 function telaLista(L) {
   const rs = calcularLista(L), f = UI.loteVer, setores = [...new Set(L.linhas.map(x => x.s).filter(Boolean))], cn = L.tipo === 'cnpj';
   const opsOrigem = origens().map(([v, t]) => `<option value="${v}" ${L.origem === v ? 'selected' : ''}>${t}</option>`).join('');
   return `<div class="cab page-title-row"><div class="cab-txt"><h1>${esc(L.nome)}</h1><p class="sub page-description">${cn ? `CNPJs colados, buscados em ${dataBR(L.criadoEm)}` : `${esc(L.arquivo)}, importada em ${dataBR(L.criadoEm)}`}. ${plural(L.linhas.length, 'empresa', 'empresas')}.</p></div>
     <div class="acoes"><button type="button" class="btn" data-acao="xlsx-lista">${ico('baixar')}Baixar Excel</button>${btnIco('mais-v', 'Mais opções', 'data-acao="menu-lista" aria-haspopup="menu" aria-expanded="false"')}</div></div>
-  <div id="lote-resumo">${kpisLista(L, rs)}</div>
   <section class="painel card" style="margin-bottom:16px"><div class="opcoes-lote">
     <div class="campo field"><div class="campo-rot"><label for="lr-modo">Método</label></div>${seletorModoLista(L.modo, 'lr-modo')}</div>
     <div class="campo field"><div class="campo-rot"><label for="lr-origem">${cn ? 'Origem dos dados informados' : 'Origem dos números do arquivo'}</label>${botaoAjuda('origens', 'Origem do dado')}</div><select class="select" id="lr-origem" data-lista="origem">${opsOrigem}</select></div>
@@ -10805,7 +10785,7 @@ TELAS.listas = {
       const x = L.linhas[+t.dataset.funcLote], v = Math.round(parseBR(t.value));
       if (!x) return;
       if (v > 0) x.f = v; else delete x.f;
-      salvar(); const rs = calcularLista(L), res = $('#lote-resumo'); if (res) res.innerHTML = kpisLista(L, rs);
+      salvar();
       // depois do Tab: a tabela é redesenhada e o foco volta ao campo que o recebeu
       setTimeout(() => { const a = document.activeElement, k = a && a.dataset ? a.dataset.funcLote : null; atualizarTabelaLote(); const n = k != null && $(`[data-func-lote="${k}"]`); if (n) n.focus({ preventScroll: true }); }, 0);
       return;

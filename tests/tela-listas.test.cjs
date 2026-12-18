@@ -49,10 +49,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   await p.fill('#lt-nome', 'Clientes do evento');
   await p.click('[data-acao=criar-lista]'); await p.waitForTimeout(500);
   check('lista criada com endereço próprio', /^#\/listas\/[a-z0-9]+$/.test(await p.evaluate(() => location.hash)) && (await txt(p, '#app h1')) === 'Clientes do evento');
-  check('indicadores', /Com estimativa ?14 ?de 15 empresas/.test(await txt(p, '.kpis')), await txt(p, '.kpi >> nth=0'));
+  check('sem painel de resumo: só a lista', await p.locator('#lote-resumo, .kpis, .resumo-cnpj').count() === 0);
   check('15 linhas, a sem dados marcada', await linhas() === 15 && /Faltam dados de porte/.test(await txt(p, '#lote-tab')));
-  const soma = await p.evaluate(() => { const L = S.listas[0]; return calcularLista(L).filter(x => !x.r.vazio).reduce((a, x) => a + x.r.F, 0); });
-  check('soma = soma das estimativas', (await txt(p, '.kpi >> nth=1')).includes(await p.evaluate(v => fmtRS(v), soma)));
+  check('Vezen BR é o método da lista nova', (await p.evaluate(() => S.listas[0].modo)) === 'base' || (await p.inputValue('#lr-modo')) === 'base');
   check('abre na ordem da lista, sem reordenar', await p.inputValue('[data-lote-f=ordem]') === 'lista' && await p.evaluate(() => { const nomes = [...document.querySelectorAll('#lote-tab tbody tr .emp-nome')].map(a => a.textContent.trim()), L = S.listas[0]; return nomes.length === 15 && nomes.every((n, i) => n === (L.linhas[i].n || '').trim()); }));
   // filtros
   await p.fill('[data-lote-f=q]', 'Cliente 01'); await p.waitForTimeout(200);
@@ -62,9 +61,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   await p.selectOption('[data-lote-f=conf]', ''); await p.selectOption('[data-lote-f=ordem]', 'nome'); await p.waitForTimeout(200);
   check('ordem por nome', /^Cliente 01/.test(await txt(p, '#lote-tab tbody tr:first-child .emp-nome')));
   // trocar o tipo de estimativa recalcula tudo e fica salvo
-  const antes = await txt(p, '.kpi >> nth=1');
+  const antes = await txt(p, '#lote-tab');
   await p.selectOption('#lr-modo', 'padrao'); await p.waitForTimeout(300);
-  check('tipo de estimativa recalcula a lista', (await txt(p, '.kpi >> nth=1')) !== antes && (await p.evaluate(() => S.listas[0].modo)) === 'padrao');
+  check('tipo de estimativa recalcula a lista', (await txt(p, '#lote-tab')) !== antes && (await p.evaluate(() => S.listas[0].modo)) === 'padrao');
   // baixar resultados: Excel no botão do cabeçalho, CSV no menu de opções
   check('cabeçalho da lista: baixar Excel como botão principal e CSV só no menu', await p.locator('.acoes [data-acao=xlsx-lista]').count() === 1 && await p.locator('.acoes [data-acao=csv-lista]').count() === 0);
   const [dlx] = await Promise.all([p.waitForEvent('download'), p.click('[data-acao=xlsx-lista]')]);
@@ -118,13 +117,13 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('privada: nome, estado e segmento da Receita, sem receita', lin('11222333000181').n === 'EXEMPLO PRIVADO LTDA' && lin('11222333000181').u === 'SP' && !!lin('11222333000181').s && !lin('11222333000181').r);
   check('funcionários colados entram e a situação vem do nome', lin('19131243000197').f === 1200 && lin('19131243000197').st && /Recupera/.test(lin('19131243000197').st.r));
   check('CNPJ inexistente marcado', lin('11444777000161').ne === 1);
-  check('resumo por base da receita', /1 com receita oficial/.test(await txt(p, '.resumo-cnpj')) && /1 estimada pelos funcionários/.test(await txt(p, '.resumo-cnpj')) && /1 sem base para estimar/.test(await txt(p, '.resumo-cnpj')) && /1 CNPJ não encontrado/.test(await txt(p, '.resumo-cnpj')), await txt(p, '.resumo-cnpj'));
+  check('lista de CNPJs nova começa no Vezen BR, sem resumo', Lc.modo === 'base' && await p.locator('.resumo-cnpj, .kpis').count() === 0, Lc.modo);
   check('linha sem base diz o que falta', /Faltam os funcionários/.test(await txt(p, '#lote-tab')) && /CNPJ não encontrado/.test(await txt(p, '#lote-tab')));
   check('receita oficial com a base na linha', /oficial, (CVM|IF\.data)/.test(await txt(p, '#lote-tab')));
   // funcionários informados na própria lista
   const iPriv = Lc.linhas.findIndex(x => x.c === '11222333000181');
   await p.fill(`[data-func-lote="${iPriv}"]`, '300'); await p.press(`[data-func-lote="${iPriv}"]`, 'Tab'); await p.waitForTimeout(300);
-  check('funcionários digitados na lista estimam a empresa', (await p.evaluate(i => S.listas[0].linhas[i].f, iPriv)) === 300 && /2 estimadas pelos funcionários/.test(await txt(p, '.resumo-cnpj')) && !/1 sem base/.test(await txt(p, '.resumo-cnpj')), await txt(p, '.resumo-cnpj'));
+  check('funcionários digitados na lista estimam a empresa', (await p.evaluate(i => S.listas[0].linhas[i].f, iPriv)) === 300 && !/Faltam os funcionários/.test(await txt(p, '#lote-tab')) && /Faltam gasto real, equipe de TI ou contratos/.test(await txt(p, '#lote-tab')), await txt(p, '#lote-tab'));
   const [dlc] = await Promise.all([p.waitForEvent('download'), p.click('[data-acao=xlsx-lista]')]);
   const xc = abaXlsx(lerZip(fs.readFileSync(await dlc.path())), 1);
   check('Excel da lista de CNPJs: situação e base da receita', xc[0].includes('Situação') && xc.some(l => l.some(c => /Oficial.*\((CVM|IF\.data)\)/.test(String(c)))), xc[0].join('|'));
@@ -158,7 +157,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('o colado vale no lugar do oficial: funcionários do banco', lk('00000000000191').f === 90000 && !lk('00000000000191').of, JSON.stringify(lk('00000000000191')).slice(0, 160));
   check('receita, profissionais e gasto de TI colados na linha certa', lk('11222333000181').f === 350 && lk('11222333000181').r[ano] === 12500000.5 && lk('11222333000181').ri === 1 && lk('11222333000181').ft === 12 && lk('11222333000181').g[ano] === 800000, JSON.stringify(lk('11222333000181')));
   check('terceira linha: receita sem funcionários', lk('19131243000197').r[ano] === 1000000 && !lk('19131243000197').f && !lk('19131243000197').g);
-  check('resumo com receita informada', /2 com receita informada/.test(await txt(p, '.resumo-cnpj')), await txt(p, '.resumo-cnpj'));
+  check('lista pelas abas também no Vezen BR', Lk.modo === 'base');
   check('a barra volta a marcar Listas', (await txt(p, '#nav [aria-current=page]')).startsWith('Listas'));
   await p.evaluate(() => { S.listas.shift(); salvar(); });
 

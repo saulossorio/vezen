@@ -2,6 +2,13 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.51.1] - 2026-12-18
+
+### Corrigido
+- **Listas novas no Vezen BR:** a lista colada ou importada começava no CR1, um padrão herdado da 1.2.0 (quando o CR era o método padrão), nunca decidido pelo dono do produto. Agora começa no Vezen BR, o primeiro; o método continua trocável na lista. Listas já salvas mantêm o método delas.
+- **Lista sem painel de resumo:** saíram os quatro indicadores (com estimativa, investimento somado, mediana, confiança) e as contagens por base da receita; a tela mostra só a lista.
+- Linha sem estimativa diz o motivo do método (por exemplo, órgão público no Vezen BR: faltam gasto real, equipe de TI ou contratos), não sempre "Faltam os funcionários".
+
 ## [4.51.0] - 2026-12-18
 
 ### Alterado
