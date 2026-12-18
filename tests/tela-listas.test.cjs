@@ -36,9 +36,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 2. importar uma planilha: arquivo, colunas, estimativas
   await p.click('a[href="#/listas/nova"] >> nth=0'); await p.waitForTimeout(200);
-  check('entrada em abas, Colar colunas primeiro', /^Colar colunas ?Arquivo$/.test(await txt(p, '.abas-lote')) && await p.locator('#painel-colar').isVisible() && !(await p.locator('#painel-arquivo').isVisible()));
+  check('entrada: Digitar e Arquivo num seletor, Digitar primeiro, com CNPJ e Funcionários', /^Digitar ?Arquivo$/.test(await txt(p, '.colar-topo .segmented')) && await p.locator('[data-lote-entrada][value=colar]').isChecked() && await p.locator('#lt-cnpjs').isVisible() && await p.locator('[data-lote-colar]').count() === 2 && await p.locator('.colar-num span').count() === 10);
   check('sem Parquet nos formatos aceitos', !/parquet/i.test(await p.evaluate(() => document.documentElement.outerHTML)));
-  await p.click('#tab-arquivo'); await p.waitForTimeout(150);
+  await p.locator('[data-lote-entrada][value=arquivo]').check(); await p.waitForTimeout(250);
   check('Analisar uma lista: trilha Listas › Analisar uma lista, sem barra de etapas, sem aviso prévio e sem Voltar às listas', await p.locator('#soltar-lista').isVisible() && await p.locator('#app .cab nav.breadcrumb a[href="#/listas"]').count() === 1 && await p.locator('#app .steps, #app .etapas-lote').count() === 0 && !/Receita oficial só/.test(await txt(p, '#app')) && !/Voltar às listas/.test(await txt(p, '#app')));
   // a planilha de exemplo mais uma empresa sem receita e sem funcionários (colunas: Empresa;CNPJ;Setor;Estado;Ano;Receita;Funcionários;Funcionários de TI;Gasto de TI)
   fs.writeFileSync(path.join(TMP, 'vezen-lista-teste.csv'), fs.readFileSync(path.join(D, 'minhas.csv'), 'utf8').replace(/^﻿/, '').trim().replace(/;2025;/g, ';2024;') + '\r\nSem Dados Ltda;;Indústria;SP;2024;;;;\r\n'); // dados de 2024: o gasto real vira E0 e o método muda o resultado
@@ -101,13 +101,13 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 2b. colar CNPJs: a busca de cada um e a origem da receita por linha
   await ir('#/listas/nova');
-  check('a aba escolhida continua ao voltar', await p.locator('#painel-arquivo').isVisible());
-  await p.click('#tab-colar'); await p.waitForTimeout(100);
-  check('sem CNPJ, Buscar desligado, no cabeçalho, sem "Nenhum CNPJ colado."', await p.locator('#app .cab [data-acao=buscar-cnpjs]').isDisabled() && (await txt(p, '#lt-cont')) === '');
+  check('a entrada escolhida continua ao voltar', await p.locator('#soltar-lista').isVisible());
+  await p.locator('[data-lote-entrada][value=colar]').check(); await p.waitForTimeout(250);
+  check('sem CNPJ, Buscar desligado, no rodapé do cartão, sem resumo na entrada', await p.locator('.colar-rodape [data-acao=buscar-cnpjs]').isDisabled() && await p.locator('#app .cab [data-acao=buscar-cnpjs], #lt-cont').count() === 0);
   // banco pela CVM; privada sem funcionários; outra em recuperação com funcionários (coluna do Excel); repetido; inválido; CNPJ que não existe; zeros do começo cortados pelo Excel
   await p.fill('#lt-cnpjs', 'CNPJ\tFuncionários\n191\n11.222.333/0001-81\n19131243000197\t1.200\n11222333000181\n12.345.678/0001-00\n11.444.777/0001-61');
   await p.waitForTimeout(150);
-  check('contagem do que foi colado', /^4 CNPJs, 1 com funcionários, 1 repetido fica de fora, 2 linhas sem CNPJ válido ficam de fora\.$/.test(await txt(p, '#lt-cont')) && /Buscar 4 empresas/.test(await txt(p, '[data-acao=buscar-cnpjs]')), await txt(p, '#lt-cont'));
+  check('Buscar conta só os CNPJs válidos e sem repetição; a entrada não marca erros', /Buscar 4 empresas/.test(await txt(p, '[data-acao=buscar-cnpjs]')) && (await txt(p, '[data-colar-n=c]')) === '7 linhas' && await p.locator('.colar-cnpjs .badge, .colar-cnpjs .cell-crit').count() === 0, await txt(p, '[data-acao=buscar-cnpjs]'));
   await p.click('[data-acao=buscar-cnpjs]');
   await p.waitForFunction(() => /^#\/listas\/[a-z0-9]+$/.test(location.hash), null, { timeout: 30000 });
   await p.waitForTimeout(300);
@@ -133,21 +133,25 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   // 2c. Uma empresa ou Uma lista no alto de Receita; colunas do Excel coladas uma por caixa
   await ir('#/receita?nova');
   if (await p.locator('#dlg[open]').count()) { await p.click('#dlg button:has-text("Descartar")'); await p.waitForTimeout(400); }
+  check('a tela do país não tem as abas', !(await p.locator('[data-acao=escolher-pais]').count()) || await p.locator('.abas-entrada').count() === 0);
+  if (await p.locator('[data-acao=escolher-pais][data-p=BR]').count()) { await p.click('[data-acao=escolher-pais][data-p=BR]'); await p.waitForTimeout(700); }
   check('Receita mostra as abas Uma empresa e Uma lista', (await txt(p, '.abas-entrada [aria-current=page]')) === 'Uma empresa' && await p.locator('.abas-entrada a[data-v=lista]').count() === 1);
   await p.click('.abas-entrada a[data-v=lista]'); await p.waitForTimeout(500);
   check('Uma lista abre a lista nova, com Receita marcada na barra e sem Listas marcada', await p.evaluate(() => location.hash) === '#/listas/nova' && (await txt(p, '.abas-entrada [aria-current=page]')) === 'Uma lista' && (await txt(p, '#nav [aria-current=page]')) === 'Receita');
-  await p.click('#tab-colar'); await p.waitForTimeout(100);
-  check('cinco caixas: CNPJ, funcionários, receita, profissionais e gasto de TI', await p.locator('[data-lote-colar]').count() === 5);
+  check('o país ao lado do título', /Brasil/.test(await txt(p, '#app .ws-cab')));
+  for (const k of ['r', 'ft', 'g']) { await p.click(`[data-acao=col-colar][data-k=${k}]`); await p.waitForTimeout(150); }
+  check('+ Receita, Profissionais de TI e Gasto de TI abrem as caixas; sem botões sobrando', await p.locator('[data-lote-colar]').count() === 5 && await p.locator('[data-acao=col-colar]').count() === 0);
   // a primeira linha é o cabeçalho copiado do Excel; a terceira empresa sem funcionários
   await p.fill('#lt-cnpjs', 'CNPJ\n00.000.000/0001-91\n11.222.333/0001-81\n19.131.243/0001-97');
   await p.fill('#lt-col-f', 'Funcionários\n90.000\n350\n');
   await p.fill('#lt-col-r', 'Receita\n\nR$ 12.500.000,50\n1.000.000');
   await p.fill('#lt-col-ft', 'TI\n\n12\n');
   await p.fill('#lt-col-g', 'Gasto\n\n800.000,00\n'); await p.waitForTimeout(150);
-  check('contagem por coluna', /^3 CNPJs, 2 com funcionários, 2 com receita, 1 com profissionais de TI, 1 com gasto de TI, 1 linha sem CNPJ válido fica de fora\.$/.test(await txt(p, '#lt-cont')), await txt(p, '#lt-cont'));
-  await p.fill('#lt-col-ft', 'TI\n\n12\n\n\n7'); await p.waitForTimeout(150);
-  check('coluna com mais linhas que a do CNPJ avisada', /Profissionais de TI com mais linhas que a coluna CNPJ \(4\)/.test(await txt(p, '#lt-cont')), await txt(p, '#lt-cont'));
-  await p.fill('#lt-col-ft', 'TI\n\n12\n');
+  check('contagem de cada caixa', (await txt(p, '[data-colar-n=c]')) === '4 linhas' && (await txt(p, '[data-colar-n=f]')) === '3 de 4' && /Buscar 3 empresas/.test(await txt(p, '[data-acao=buscar-cnpjs]')), await txt(p, '.colar-caixas'));
+  await p.click('[data-acao=col-tirar][data-k=g]'); await p.waitForTimeout(150);
+  check('tirar a coluna apaga o que tinha', await p.locator('#lt-col-g').count() === 0 && !(await p.evaluate(() => (UI.colunasColar || {}).g)));
+  await p.click('[data-acao=col-colar][data-k=g]'); await p.waitForTimeout(150);
+  await p.fill('#lt-col-g', 'Gasto\n\n800.000,00\n'); await p.waitForTimeout(150);
   await p.click('[data-acao=buscar-cnpjs]');
   await p.waitForFunction(() => /^#\/listas\/[a-z0-9]+$/.test(location.hash), null, { timeout: 30000 }); await p.waitForTimeout(300);
   const Lk = await p.evaluate(() => S.listas[0]), ano = await p.evaluate(() => ANO - 1), lk = c => Lk.linhas.find(x => x.c === c) || {};

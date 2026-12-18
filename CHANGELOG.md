@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.51.0] - 2026-12-18
+
+### Alterado
+- **Uma lista refeita (versão escolhida pelo dono do produto entre três):** o país vem antes (a tela do país não tem mais as abas Uma empresa e Uma lista; Uma lista só no Brasil). A entrada é um cartão com o seletor Digitar | Arquivo (antes, uma segunda barra de abas "Colar colunas"). Em Digitar: a caixa do CNPJ e a de Funcionários, com as linhas numeradas e listradas, que rolam juntas; Receita, Profissionais de TI e Gasto de TI entram pelos botões + e saem pelo ×. Cada caixa mostra quantas linhas tem. A entrada não marca erros nem mostra resumo: o resultado vem depois da busca. Buscar N empresas fica no rodapé do cartão. Pelas abas, o cabeçalho é o da análise nova, com o país ao lado do título.
+
 ## [4.50.0] - 2026-12-18
 
 ### Adicionado

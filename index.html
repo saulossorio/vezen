@@ -4555,25 +4555,29 @@ details.tecnico > summary { font-weight: var(--weight-semibold); }
 @media (max-width: 640px) { .mapa-grade { grid-template-columns: minmax(0, 1fr); gap: 4px; } .mapa-grade label { padding-top: 10px; } }
 .opcoes-lote { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .lote-tab td.falta { color: var(--muted-foreground); font-size: var(--text-sm); }
-.abas-lote + .tab-panel, .abas-lote ~ .tab-panel { padding-top: 24px; }
-.colar-cnpjs .textarea { width: 100%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; resize: vertical; }
-/* uma caixa por coluna colada do Excel, lado a lado, para a linha de uma ficar na altura da linha das outras */
-.colar-colunas { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
-/* o rótulo pode quebrar em duas linhas: a caixa fica embaixo dele, na mesma altura das outras */
-.colar-colunas > .campo { display: flex; flex-direction: column; min-width: 0; }
-.colar-colunas .campo-rot { flex: 1 1 auto; align-items: flex-end; }
-/* celular: o CNPJ na largura toda e as outras caixas duas a duas, mais baixas */
-@media (max-width: 640px) { .colar-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .colar-colunas > :first-child { grid-column: 1 / -1; } .colar-colunas > :not(:first-child) .textarea { height: 9em; } }
+/* Digitar: uma caixa por coluna, com as linhas numeradas e listradas na mesma altura; as caixas e os números rolam juntos */
+.colar-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.colar-mais { display: flex; flex-wrap: wrap; gap: 4px; }
+.colar-caixas { display: flex; gap: 12px; align-items: flex-end; }
+.colar-col { flex: 1 1 0; min-width: 0; }
+.colar-col.cnpj { flex: 2.2 1 0; }
+.colar-rot { display: flex; align-items: center; gap: 6px; min-height: 28px; margin-bottom: 6px; font-size: var(--text-sm); }
+.colar-rot label { font-weight: var(--weight-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.colar-n { margin-left: auto; color: var(--muted-foreground); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.colar-cnpjs .colar-col .textarea { display: block; width: 100%; height: calc(var(--linha-colar) * 10 + 18px); min-height: 0; padding: 8px 12px; resize: none; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--linha-colar); font-variant-numeric: tabular-nums;
+  background-image: repeating-linear-gradient(transparent 0 var(--linha-colar), var(--muted) var(--linha-colar) calc(var(--linha-colar) * 2)); background-attachment: local; background-position: 0 8px; }
+.colar-num { flex: 0 0 auto; height: calc(var(--linha-colar) * 10 + 18px); overflow: hidden; padding: 9px 0; text-align: right; color: var(--muted-foreground); font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--linha-colar); font-variant-numeric: tabular-nums; }
+.colar-num span { display: block; }
+.colar-rodape { display: flex; justify-content: flex-end; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.colar-rot .btn { height: 24px; width: 24px; }
+@media (max-width: 640px) { .colar-caixas { flex-wrap: wrap; } .colar-num { display: none; } .colar-col.cnpj { flex-basis: 100%; } .colar-col { flex-basis: calc(50% - 6px); } }
 .abas-entrada { margin-bottom: 24px; }
-.colar-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .resumo-cnpj { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 16px; }
 .func-lote { width: 96px; text-align: right; }
 /* com a trilha, o título fica na mesma altura das outras telas (Grin 3.25, trilha no cabeçalho) */
 @media (min-width: 761px) { #app > .cab:has(.breadcrumb) { margin-top: -40px; } }
 .cab .breadcrumb { margin-bottom: 16px; }
 @media (min-width: 761px) { #app > .cab:has(.breadcrumb) > .acoes { margin-top: 40px; } } /* as ações na linha do título, não na da trilha */
-/* Buscar (a ação principal de Colar colunas) fica no cabeçalho e some na aba Arquivo */
-#app:has(#tab-arquivo[aria-selected="true"]) .cab [data-acao="buscar-cnpjs"] { display: none; }
 
 /* ===================== CALIBRAÇÃO ===================== */
 .tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
@@ -4810,7 +4814,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.50.0';
+const VERSAO_APP = '4.51.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -9627,9 +9631,9 @@ TELAS.analise = {
   render(r) {
     if (!UI.atual || UI.atual.id !== r.id) return ''; // a rota inválida já foi trocada pelo Início
     const emp = UI.atual, d = emp.dados, et = etapaDe(r);
-    if (UI.paisPendente) return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div></header>${abasEntrada('empresa', UI.etapaNova === 'ti' ? 'ti' : 'receita')}
+    if (UI.paisPendente) return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div></header>
     <div class="escolha-metodo">${escolhaPais()}</div>`;
-    const abas = (et === 'receita' || et === 'ti') && !empresaSalva() && !d.modelo ? abasEntrada('empresa', et) : '';
+    const abas = (et === 'receita' || et === 'ti') && !empresaSalva() && !d.modelo && CONFIG.paises[paisDe(d)].apiCnpj ? abasEntrada('empresa', et) : '';
     const escolherMetodo = (et === 'ti' || et === 'resultado') && semTI(d);
     // o formulário vem antes do cabeçalho: ele decide as etapas, e o Salvar do cabeçalho depende da etapa aberta
     const form = escolherMetodo || et === 'resultado' || et === 'rec-resultado' ? '' : et === 'ti' ? formTI() : formReceita();
@@ -10480,37 +10484,42 @@ function lerCnpjsColados(txt, cols = {}) {
   }
   return { itens, invalidos, repetidos, desalinhadas, nCnpj: nLinhasColadas(L) };
 }
-function resumoColagem(L) {
-  if (!L.itens.length && !L.invalidos) return '';
-  const p = [plural(L.itens.length, 'CNPJ', 'CNPJs')], com = k => L.itens.filter(x => x[k]).length;
-  for (const [k, t] of [['f', 'funcionários'], ['r', 'receita'], ['ft', 'profissionais de TI'], ['g', 'gasto de TI']]) if (com(k)) p.push(`${nf(com(k), 0)} com ${t}`);
-  if (L.repetidos) p.push(plural(L.repetidos, 'repetido fica de fora', 'repetidos ficam de fora'));
-  if (L.invalidos) p.push(plural(L.invalidos, 'linha sem CNPJ válido fica de fora', 'linhas sem CNPJ válido ficam de fora'));
-  if (L.itens.length > MAX_CNPJS) p.push(`a busca aceita até ${nf(MAX_CNPJS, 0)} por vez`);
-  const des = (L.desalinhadas || []).length ? ` ${listaE(L.desalinhadas)} com mais linhas que a coluna CNPJ (${nf(L.nCnpj, 0)}).` : '';
-  return p.join(', ') + '.' + des;
-}
 function botaoBuscarCnpjs(L) {
   const n = L.itens.length, pode = n && n <= MAX_CNPJS;
   return `<button type="button" class="btn primary" data-acao="buscar-cnpjs" ${pode ? '' : 'disabled'}>${ico('busca')}${n ? 'Buscar ' + plural(n, 'empresa', 'empresas') : 'Buscar'}</button>`;
 }
+// colunas opcionais que aparecem na entrada (o CNPJ sempre aparece); as outras entram pelos botões + do cartão
+const colsVisiveis = () => UI.colsColar || (UI.colsColar = ['f']);
+const LINHA_COLAR = 28, MIN_LINHAS_COLAR = 10;
+function nLinhasEntrada() { const C = UI.colunasColar || {}; return Math.max(MIN_LINHAS_COLAR, nLinhasColadas(linhasColadas(UI.colagem)), ...colsVisiveis().map(k => nLinhasColadas(linhasColadas(C[k])))); }
+const numerosColar = n => Array.from({ length: n }, (_, i) => `<span>${i + 1}</span>`).join('');
+function contagemColuna(k) {
+  const n = nLinhasColadas(linhasColadas(UI.colagem));
+  if (k === 'c') return n ? plural(n, 'linha', 'linhas') : '';
+  const m = linhasColadas((UI.colunasColar || {})[k]).filter(v => v.trim()).length;
+  return m ? `${nf(m, 0)} de ${nf(n, 0)}` : '';
+}
 function telaLoteArquivo() {
   const colar = !!PAIS.apiCnpj, aba = colar && UI.loteAba !== 'arquivo' ? 'colar' : 'arquivo', L = lerCnpjsColados(UI.colagem, UI.colunasColar);
-  const abaBtn = (k, t) => `<button type="button" class="tab" role="tab" id="tab-${k}" aria-controls="painel-${k}" aria-selected="${aba === k}" ${aba === k ? '' : 'tabindex="-1"'} data-acao="aba-lote" data-aba="${k}">${t}</button>`;
   const arquivo = `
   <div class="soltar dropzone" id="soltar-lista">${ico('subir')}<b>Planilha do CRM (.xls), Excel (.xlsx) ou CSV</b><small>Uma linha por empresa.</small><div class="dropzone-actions"><button type="button" class="btn primary" data-acao="escolher-lista">Escolher arquivo</button></div></div>
   <div class="info-caixa alert">${ico('info')}<p>Colunas obrigatórias: nome e receita ou funcionários. <button type="button" class="link-btn link" data-acao="modelo-lista">Baixar planilha modelo</button></p></div>`;
-  const cab = UI.loteDe ? `<div class="cab page-title-row"><div class="cab-txt"><h1>Nova análise</h1></div><div class="acoes">${colar ? botaoBuscarCnpjs(L) : ''}</div></div>${abasEntrada('lista', UI.loteDe)}`
-    : `<div class="cab page-title-row"><div class="cab-txt">${trilhaListas('Analisar uma lista')}<h1>Analisar uma lista</h1><p class="sub page-description">CNPJs ou planilha.</p></div><div class="acoes">${colar ? botaoBuscarCnpjs(L) : ''}</div></div>`;
+  // pelas abas: o mesmo cabeçalho da análise nova (título e país ao lado), as abas na mesma altura
+  const cab = UI.loteDe ? `<header class="ws-cab"><div class="ws-tit"><h1>Nova análise</h1><span class="ws-pais ws-meta"><span class="badge">${ico('globo')}${esc(PAIS.nome)}</span></span></div></header>${abasEntrada('lista', UI.loteDe)}`
+    : `<div class="cab page-title-row"><div class="cab-txt">${trilhaListas('Analisar uma lista')}<h1>Analisar uma lista</h1></div></div>`;
   if (!colar) return cab + arquivo;
-  const cx = ([k, t]) => `<div class="campo field"><div class="campo-rot"><label title="${t}" for="${k === 'c' ? 'lt-cnpjs' : 'lt-col-' + k}">${t}</label></div>
-      <textarea class="textarea" id="${k === 'c' ? 'lt-cnpjs' : 'lt-col-' + k}" rows="12" spellcheck="false" wrap="off" data-lote-colar="${k}"${k === 'c' ? ' placeholder="00.000.000/0001-91&#10;33.000.167/0001-01"' : ''}>${esc(k === 'c' ? UI.colagem || '' : (UI.colunasColar || {})[k] || '')}</textarea></div>`;
-  return cab + `<div class="tabs abas-lote" role="tablist" aria-label="Forma de entrada">${abaBtn('colar', 'Colar colunas')}${abaBtn('arquivo', 'Arquivo')}</div>
-  <div class="tab-panel" role="tabpanel" id="painel-colar" aria-labelledby="tab-colar" ${aba === 'colar' ? '' : 'hidden'}>
-    <section class="painel card colar-cnpjs"><div class="colar-colunas">${COLUNAS_COLAR().map(cx).join('')}</div>
-      <p class="field-hint">Uma coluna do Excel por caixa, com as linhas na mesma ordem. Só o CNPJ é obrigatório.</p>
-      <div class="colar-rodape"><span class="text-secondary" id="lt-cont" aria-live="polite">${resumoColagem(L)}</span></div></section></div>
-  <div class="tab-panel" role="tabpanel" id="painel-arquivo" aria-labelledby="tab-arquivo" ${aba === 'arquivo' ? '' : 'hidden'}>${arquivo}</div>`;
+  const op = (k, t) => `<label><input type="radio" name="lote-entrada" value="${k}" data-lote-entrada ${aba === k ? 'checked' : ''}><span>${t}</span></label>`;
+  const seg = `<div class="segmented sm" role="radiogroup" aria-label="Forma de entrada">${op('colar', 'Digitar')}${op('arquivo', 'Arquivo')}</div>`;
+  const cols = COLUNAS_COLAR(), vis = colsVisiveis(), nomeCurto = { f: 'Funcionários', r: 'Receita', ft: 'Profissionais de TI', g: 'Gasto de TI' };
+  const mais = cols.slice(1).filter(([k]) => !vis.includes(k)).map(([k]) => `<button type="button" class="btn sm ghost" data-acao="col-colar" data-k="${k}">${ico('mais')}${nomeCurto[k]}</button>`).join('');
+  const cx = ([k, t]) => { const id = k === 'c' ? 'lt-cnpjs' : 'lt-col-' + k;
+    return `<div class="colar-col${k === 'c' ? ' cnpj' : ''}"><div class="colar-rot"><label for="${id}">${t}</label><span class="colar-n" data-colar-n="${k}">${contagemColuna(k)}</span>${k === 'c' ? '' : btnIco('x', 'Tirar a coluna ' + nomeCurto[k], `data-acao="col-tirar" data-k="${k}"`, 'peq fant')}</div>
+      <textarea class="textarea" id="${id}" spellcheck="false" wrap="off" data-lote-colar="${k}">${esc(k === 'c' ? UI.colagem || '' : (UI.colunasColar || {})[k] || '')}</textarea></div>`; };
+  const n = L.itens.length, pode = n && n <= MAX_CNPJS;
+  const digitar = `<div class="colar-caixas" style="--linha-colar:${LINHA_COLAR}px"><div class="colar-num" aria-hidden="true"><div>${numerosColar(nLinhasEntrada())}</div></div>${cols.filter(([k]) => k === 'c' || vis.includes(k)).map(cx).join('')}</div>
+    <div class="colar-rodape"><button type="button" class="btn primary" data-acao="buscar-cnpjs" ${pode ? '' : 'disabled'}>${ico('busca')}${n ? 'Buscar ' + plural(n, 'empresa', 'empresas') : 'Buscar'}</button></div>`;
+  return cab + `<section class="painel card colar-cnpjs"><div class="colar-topo">${seg}${aba === 'colar' && mais ? `<div class="colar-mais">${mais}</div>` : ''}</div>
+    ${aba === 'colar' ? digitar : arquivo}</section>`;
 }
 // a busca de um CNPJ: os mesmos dados da análise de uma empresa, numa linha compacta
 // inf: o que veio colado (f funcionários, r receita, ft profissionais de TI, g gasto de TI); o colado vale no lugar do oficial
@@ -10762,8 +10771,8 @@ TELAS.listas = {
   depois(r) {
     if (r.id !== 'nova' || UI.lote) return;
     prepararSoltar();
-    const cx = [...document.querySelectorAll('[data-lote-colar]')];
-    for (const a of cx) a.addEventListener('scroll', () => { for (const b of cx) if (b !== a && b.scrollTop !== a.scrollTop) b.scrollTop = a.scrollTop; });
+    const cx = [...document.querySelectorAll('[data-lote-colar]')], num = $('.colar-num');
+    for (const a of cx) a.addEventListener('scroll', () => { for (const b of cx) if (b !== a && b.scrollTop !== a.scrollTop) b.scrollTop = a.scrollTop; if (num) num.scrollTop = a.scrollTop; });
   },
   input(e) {
     const t = e.target;
@@ -10772,13 +10781,15 @@ TELAS.listas = {
     if (t.hasAttribute('data-lote-colar')) {
       const k = t.dataset.loteColar || 'c';
       if (k === 'c') UI.colagem = t.value; else (UI.colunasColar = UI.colunasColar || {})[k] = t.value;
-      const L = lerCnpjsColados(UI.colagem, UI.colunasColar), c = $('#lt-cont'), b = $('[data-acao=buscar-cnpjs]');
-      if (c) c.textContent = resumoColagem(L);
+      const L = lerCnpjsColados(UI.colagem, UI.colunasColar), b = $('[data-acao=buscar-cnpjs]');
       if (b) b.outerHTML = botaoBuscarCnpjs(L);
+      for (const el of document.querySelectorAll('[data-colar-n]')) el.textContent = contagemColuna(el.dataset.colarN);
+      const num = $('.colar-num > div'), nl = nLinhasEntrada(); if (num && num.children.length !== nl) num.innerHTML = numerosColar(nl);
     }
   },
   change(e) {
     const t = e.target, L = listaPorId(UI.rota.id);
+    if (t.hasAttribute('data-lote-entrada')) { UI.loteAba = t.value; renderAqui(); const f = $(t.value === 'arquivo' ? '[data-acao=escolher-lista]' : '#lt-cnpjs'); if (f) f.focus({ preventScroll: true }); return; }
     if (UI.rota.id === 'nova' && UI.lote) {
       const B = UI.lote;
       if (t.dataset.mapa || t.dataset.mapaAno || t.dataset.mapaUnid || t.dataset.mapaSetor != null) { mudarMapaDe(B, t); recalcularLote(); return manterFoco(t); }
@@ -10812,7 +10823,8 @@ acoes({
   'escolher-lista': () => $('#arq-lista').click(),
   'modelo-lista': () => modeloLista(),
   'cancelar-lote': () => { UI.lote = null; navegar('#/listas'); },
-  'aba-lote': b => { UI.loteAba = b.dataset.aba; },
+  'col-colar': b => { colsVisiveis().push(b.dataset.k); renderAqui(); const t = $('#lt-col-' + b.dataset.k); if (t) t.focus(); },
+  'col-tirar': b => { const k = b.dataset.k; UI.colsColar = colsVisiveis().filter(x => x !== k); if (UI.colunasColar) delete UI.colunasColar[k]; renderAqui(); },
   'buscar-cnpjs': () => buscarCnpjsColados(),
   'cancelar-busca': () => { UI.loteBusca = null; renderAqui(); },
   'criar-lista': () => criarLista(),
@@ -12698,7 +12710,7 @@ function telaAjuda() {
     ${h2('receita')}<p>Etapas Empresa, Receita líquida, Estimativa da receita (quando os funcionários entram na receita) e, nas subsidiárias, Receita global do grupo. No Brasil, a busca pelo CNPJ, com a lupa dentro do campo, traz nome, estado, município, natureza e segmento pela Receita Federal, a receita oficial (CVM, Banco Central, ANS ou SUSEP) e, nas companhias abertas, os funcionários. A busca preenche só os campos vazios.</p>
     ${h2('ti')}<p>Primeiro o método, entre os do país da empresa, e o que estimar: CAPEX e OPEX, só CAPEX ou só OPEX. As etapas: Empresa, Porte (só sem receita), gasto de TI conhecido, equipe de TI e usuários de computador.</p>
     ${h2('resultado')}<p>Os caminhos do cálculo, a faixa, a receita, os ajustes e a projeção. O resumo para copiar fica no menu da análise e no resultado.</p>
-    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI, na aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Na aba Colar colunas, cada coluna do Excel vai numa caixa, com as linhas na mesma ordem: CNPJ (obrigatório), funcionários, receita líquida, profissionais de TI e gasto de TI do último ano fechado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado tem filtro, exportação em Excel ou CSV e abre qualquer empresa como análise.</p>
+    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI: depois do país (Brasil), a aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Em Digitar, cada coluna do Excel vai numa caixa, com as linhas numeradas na mesma ordem: CNPJ (obrigatório) e Funcionários, mais Receita, Profissionais de TI e Gasto de TI do último ano fechado pelos botões ao lado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado tem filtro, exportação em Excel ou CSV e abre qualquer empresa como análise.</p>
     ${h2('empresas')}<p>As análises salvas, com exportação em Excel e o backup em .json no menu da tela. A análise só de receita aparece com "Não estimado" no investimento em TI.</p>
     ${h2('personalizado')}<p>Método calculado sobre uma lista de empresas enviada, com segmento, receita, gasto de TI e funcionários obrigatórios: receita líquida × o percentual de TI medido na lista, por segmento e estado. Uma lista só, de um país.</p>
     ${h2('paises')}<p>Cada país tem os seus métodos e as suas fontes de busca pela identificação fiscal. A análise nova começa pela escolha do país, e o passo Investimento em TI mostra só os métodos desse país.</p>
