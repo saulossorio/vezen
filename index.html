@@ -4802,7 +4802,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.49.1';
+const VERSAO_APP = '4.49.2';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -7462,7 +7462,7 @@ const UI = {
   atual: null, sujo: false, cnpjMsg: '',
   sel: new Set(), filtro: { q: '', setor: '', conf: '', ordem: 'alterada' },
   horizonte: PAIS.parametros.crescimento.horizonte || 5,
-  lote: null, loteVer: { q: '', setor: '', conf: '', ordem: 'F', pag: 0 }, etapasForm: {}
+  lote: null, loteVer: { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }, etapasForm: {}
 };
 // parâmetros fixos dos métodos Vezen e CR: ninguém edita pela tela. S.parametros fica no estado só para backups antigos continuarem abrindo.
 const P = () => PAIS.parametros;
@@ -10395,7 +10395,7 @@ acoes({
 /* ===================== LISTAS: uma planilha inteira estimada de uma vez ===================== */
 // cada lista guarda só os dados das empresas, numa forma compacta; as estimativas são refeitas na hora (2 mil empresas levam milésimos)
 const MAX_LINHAS_LISTAS = 20000, POR_PAGINA = 100;
-const ORDENS_LOTE = [['F', 'Maior investimento'], ['Fm', 'Menor investimento'], ['nome', 'Nome'], ['ic', 'Menor confiança']];
+const ORDENS_LOTE = [['lista', 'Ordem da lista'], ['F', 'Maior investimento'], ['Fm', 'Menor investimento'], ['nome', 'Nome'], ['ic', 'Menor confiança']];
 function linhaCompacta(x, temNatureza) {
   // valor sem ano conta como do último ano fechado
   const anos = o => { const out = {}; for (const [a, v] of Object.entries(o || {})) out[+a > 1900 ? +a : ANO - 1] = v; return out; };
@@ -10508,7 +10508,7 @@ async function buscarCnpjsColados() {
   const total = S.listas.reduce((a, l) => a + l.linhas.length, 0) + B.linhas.length;
   if (total > MAX_LINHAS_LISTAS) { renderAqui(); return avisar('Listas grandes demais', `Limite das listas: ${nf(MAX_LINHAS_LISTAS, 0)} empresas. Com esta, ${nf(total, 0)}.`); }
   const agora = new Date().toISOString(), Lista = { id: uid(), tipo: 'cnpj', nome: 'CNPJs de ' + dataBR(agora), arquivo: 'CNPJs colados', criadoEm: agora, modo: modoDisponivel('padrao') ? 'padrao' : 'base', origem: 'terceiros', linhas: B.linhas };
-  S.listas.unshift(Lista); UI.colagem = ''; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'F', pag: 0 }; UI.loteSel = new Set();
+  S.listas.unshift(Lista); UI.colagem = ''; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
   salvar(); if (!persistente) toast('Lista salva só nesta sessão.', 'warn');
   if (UI.rota.tela === 'listas' && UI.rota.id === 'nova') navegar('#/listas/' + Lista.id); else toast(`Lista ${Lista.nome} pronta em Listas`);
 }
@@ -10553,7 +10553,7 @@ function criarLista() {
   const total = S.listas.reduce((a, l) => a + l.linhas.length, 0) + B.linhas.length;
   if (total > MAX_LINHAS_LISTAS) return avisar('Listas grandes demais', `Limite das listas: ${nf(MAX_LINHAS_LISTAS, 0)} empresas. Com esta, ${nf(total, 0)}.`);
   const L = { id: uid(), nome: (B.nomeLista || B.nome).trim() || B.nome, arquivo: B.nome, criadoEm: new Date().toISOString(), modo: B.modo, origem: B.origem, linhas: B.linhas };
-  S.listas.unshift(L); UI.lote = null; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'F', pag: 0 }; UI.loteSel = new Set();
+  S.listas.unshift(L); UI.lote = null; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
   salvar(); if (!persistente) toast('Lista salva só nesta sessão.', 'warn');
   navegar('#/listas/' + L.id);
 }
@@ -10590,7 +10590,7 @@ function filtrarLote(rs) {
     return true;
   });
   const v = o => o.r.vazio ? -1 : o.r.F;
-  const ord = { F: (a, b) => v(b) - v(a), Fm: (a, b) => (a.r.vazio ? Infinity : a.r.F) - (b.r.vazio ? Infinity : b.r.F), nome: (a, b) => String(a.x.n).localeCompare(String(b.x.n), 'pt-BR'), ic: (a, b) => (a.r.vazio ? 101 : a.r.ic) - (b.r.vazio ? 101 : b.r.ic) }[f.ordem] || (() => 0);
+  const ord = { lista: (a, b) => a.i - b.i, F: (a, b) => v(b) - v(a), Fm: (a, b) => (a.r.vazio ? Infinity : a.r.F) - (b.r.vazio ? Infinity : b.r.F), nome: (a, b) => String(a.x.n).localeCompare(String(b.x.n), 'pt-BR'), ic: (a, b) => (a.r.vazio ? 101 : a.r.ic) - (b.r.vazio ? 101 : b.r.ic) }[f.ordem] || (() => 0);
   return out.sort(ord);
 }
 function tabelaLoteHtml(L, rs) {
@@ -10701,7 +10701,7 @@ TELAS.listas = {
   titulo: r => r.id === 'nova' ? 'Analisar uma lista' : r.id ? ((listaPorId(r.id) || {}).nome || 'Lista') : 'Listas',
   entrar(r) {
     if (r.id && r.id !== 'nova' && !listaPorId(r.id)) { history.replaceState(null, '', '#/listas'); toast('Lista não encontrada.', 'warn'); }
-    else if (r.id && r.id !== 'nova' && UI.rota.id !== r.id) { UI.loteVer = { q: '', setor: '', conf: '', ordem: 'F', pag: 0 }; UI.loteSel = new Set(); }
+    else if (r.id && r.id !== 'nova' && UI.rota.id !== r.id) { UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set(); }
     return true;
   },
   render(r) {

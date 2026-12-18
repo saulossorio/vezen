@@ -53,7 +53,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('15 linhas, a sem dados marcada', await linhas() === 15 && /Faltam dados de porte/.test(await txt(p, '#lote-tab')));
   const soma = await p.evaluate(() => { const L = S.listas[0]; return calcularLista(L).filter(x => !x.r.vazio).reduce((a, x) => a + x.r.F, 0); });
   check('soma = soma das estimativas', (await txt(p, '.kpi >> nth=1')).includes(await p.evaluate(v => fmtRS(v), soma)));
-  check('ordenada pelo maior investimento', await p.evaluate(() => { const v = [...document.querySelectorAll('#lote-tab tbody tr .emp-val b')].map(b => b.textContent); return v.length === 14; }));
+  check('abre na ordem da lista, sem reordenar', await p.inputValue('[data-lote-f=ordem]') === 'lista' && await p.evaluate(() => { const nomes = [...document.querySelectorAll('#lote-tab tbody tr .emp-nome')].map(a => a.textContent.trim()), L = S.listas[0]; return nomes.length === 15 && nomes.every((n, i) => n === (L.linhas[i].n || '').trim()); }));
   // filtros
   await p.fill('[data-lote-f=q]', 'Cliente 01'); await p.waitForTimeout(200);
   check('busca pelo nome', await linhas() === 1);

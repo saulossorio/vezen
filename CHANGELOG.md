@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.49.2] - 2026-12-18
+
+### Corrigido
+- **Listas:** o resultado abre na ordem em que as empresas foram coladas ou estão no arquivo (nova opção "Ordem da lista", a primeira do seletor). Antes abria sempre por "Maior investimento", sem pedido. As outras ordens seguem no seletor.
+
 ## [4.49.1] - 2026-12-18
 
 ### Alterado
