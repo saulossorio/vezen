@@ -5,7 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). 
 ## [4.49.1] - 2026-12-18
 
 ### Alterado
-- **Logo:** o do Canis (três triângulos), pedido do dono do produto, na barra lateral, no ícone da aba do navegador e na boas-vindas do tour.
+- **Logo:** troca com o Canis, pedido do dono do produto: o Vezen usa os três triângulos que eram do Canis, e o Canis (0.8.48) os quatro que eram do Vezen; na barra lateral, no ícone da aba do navegador e na boas-vindas do tour.
 
 ## [4.49.0] - 2026-12-18
 
