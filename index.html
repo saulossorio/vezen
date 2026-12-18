@@ -4556,7 +4556,15 @@ details.tecnico > summary { font-weight: var(--weight-semibold); }
 .opcoes-lote { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .lote-tab td.falta { color: var(--muted-foreground); font-size: var(--text-sm); }
 .abas-lote + .tab-panel, .abas-lote ~ .tab-panel { padding-top: 24px; }
-.colar-cnpjs .textarea { width: 100%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.colar-cnpjs .textarea { width: 100%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; resize: vertical; }
+/* uma caixa por coluna colada do Excel, lado a lado, para a linha de uma ficar na altura da linha das outras */
+.colar-colunas { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+/* o rótulo pode quebrar em duas linhas: a caixa fica embaixo dele, na mesma altura das outras */
+.colar-colunas > .campo { display: flex; flex-direction: column; min-width: 0; }
+.colar-colunas .campo-rot { flex: 1 1 auto; align-items: flex-end; }
+/* celular: o CNPJ na largura toda e as outras caixas duas a duas, mais baixas */
+@media (max-width: 640px) { .colar-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); } .colar-colunas > :first-child { grid-column: 1 / -1; } .colar-colunas > :not(:first-child) .textarea { height: 9em; } }
+.abas-entrada { margin-bottom: 24px; }
 .colar-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
 .resumo-cnpj { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 16px; }
 .func-lote { width: 96px; text-align: right; }
@@ -4564,7 +4572,7 @@ details.tecnico > summary { font-weight: var(--weight-semibold); }
 @media (min-width: 761px) { #app > .cab:has(.breadcrumb) { margin-top: -40px; } }
 .cab .breadcrumb { margin-bottom: 16px; }
 @media (min-width: 761px) { #app > .cab:has(.breadcrumb) > .acoes { margin-top: 40px; } } /* as ações na linha do título, não na da trilha */
-/* Buscar (a ação principal de Colar CNPJs) fica no cabeçalho e some na aba Arquivo */
+/* Buscar (a ação principal de Colar colunas) fica no cabeçalho e some na aba Arquivo */
 #app:has(#tab-arquivo[aria-selected="true"]) .cab [data-acao="buscar-cnpjs"] { display: none; }
 
 /* ===================== CALIBRAÇÃO ===================== */
@@ -4802,7 +4810,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.49.2';
+const VERSAO_APP = '4.50.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -7703,14 +7711,15 @@ function renderNav() {
   const poe = (el, h) => { if (el._ult !== h) { el.innerHTML = h; el._ult = h; } };
   // a escada da análise, na ordem em que se faz: Receita e depois Investimento em TI (com o Resultado). Cada item abre o passo da análise
   // aberta ou, sem análise aberta, uma análise nova; o passo em uso fica marcado
-  const et = t === 'analise' && UI.atual && !UI.paisPendente ? ferramentaDe(etapaDe(UI.rota)) : '';
+  const loteAba = t === 'listas' && UI.rota.id === 'nova' && UI.loteDe;
+  const et = loteAba ? UI.loteDe : t === 'analise' && UI.atual && !UI.paisPendente ? ferramentaDe(etapaDe(UI.rota)) : '';
   poe(nav, `
     <a class="lat-item nav-item escada-item" href="#/receita"${cur(et === 'receita')}>${ico('moeda')}<span class="rot label">Receita</span></a>
     <a class="lat-item nav-item escada-item" href="#/ti"${cur(et === 'ti')}>${ico('chip')}<span class="rot label">Investimento em TI</span></a>
     <span class="nav-heading">Salvo</span>
     <a class="lat-item nav-item" href="#/empresas"${cur(t === 'empresas')}>${ico('empresas')}<span class="rot label">Empresas</span><span class="lat-n nav-count">${S.empresas.length || ''}</span></a>
     ${a ? `<div class="nav-sub"><a class="lat-sub nav-item" href="${hashEtapa(a, t === 'analise' ? etapaDe(UI.rota) : 'receita')}" title="${esc(nomeA)}">${ico('analise')}<span class="rot label">${esc(nomeA)}</span>${pend ? `<i class="ponto dot warn" aria-label="${empresaSalva() ? 'alterações não salvas' : 'não salva'}"></i>` : ''}</a></div>` : ''}
-    <a class="lat-item nav-item" href="#/listas"${cur(t === 'listas' || t === 'lista')}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a>
+    <a class="lat-item nav-item" href="#/listas"${cur((t === 'listas' || t === 'lista') && !loteAba)}>${ico('tabela')}<span class="rot label">Listas</span><span class="lat-n nav-count">${S.listas.length || ''}</span></a>
     <a class="lat-item nav-item" href="#/personalizado"${cur(t === 'personalizado')}>${ico('calib')}<span class="rot label">Personalizado</span><span class="lat-n nav-count">${listaPers() ? nf(listaPers().emps.length, 0) : ''}</span></a>
 `);
   const escuro = document.documentElement.dataset.tema === 'escuro';
@@ -8216,6 +8225,11 @@ function brevePers(p) {
 }
 // análise nova: primeiro o país (lista e mapa, como no Webb), porque ele define a moeda, as regiões e a busca pelo documento.
 // O método é do passo Investimento em TI; os nomes dos métodos de cada país ficam no tooltip e no leitor de tela
+// Uma empresa ou Uma lista, no alto de Receita e de Investimento em TI enquanto a análise não está salva (como no Webb)
+function abasEntrada(sel, f) {
+  const a = (k, t, h) => `<a class="tab" href="${h}" data-acao="entrada" data-v="${k}" data-f="${f}"${sel === k ? ' aria-current="page"' : ''}>${t}</a>`;
+  return `<nav class="tabs abas-entrada" aria-label="Análise">${a('empresa', 'Uma empresa', '#/' + f)}${a('lista', 'Uma lista', '#/listas/nova')}</nav>`;
+}
 function escolhaPais(sel = '') {
   const metodos = p => listaE(metodosDoPais(p).map(v => METODOS[v].curto || nomeModo(v)));
   const lista = PAISES_METODO.map(([p, n]) => `<li><button type="button" class="action-card pais-op${p === sel ? ' sel' : ''}" data-acao="escolher-pais" data-p="${p}" ${p === sel ? 'aria-current="true" ' : ''}title="${metodos(p)}" aria-label="${n}: ${metodos(p)}"><span class="pais-sigla" aria-hidden="true">${p}</span><b>${n}</b><span class="pais-n">${plural(metodosDoPais(p).length, 'método', 'métodos')}</span></button></li>`).join('');
@@ -9613,16 +9627,17 @@ TELAS.analise = {
   render(r) {
     if (!UI.atual || UI.atual.id !== r.id) return ''; // a rota inválida já foi trocada pelo Início
     const emp = UI.atual, d = emp.dados, et = etapaDe(r);
-    if (UI.paisPendente) return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div></header>
+    if (UI.paisPendente) return `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">Nova análise</h1></div></header>${abasEntrada('empresa', UI.etapaNova === 'ti' ? 'ti' : 'receita')}
     <div class="escolha-metodo">${escolhaPais()}</div>`;
+    const abas = (et === 'receita' || et === 'ti') && !empresaSalva() && !d.modelo ? abasEntrada('empresa', et) : '';
     const escolherMetodo = (et === 'ti' || et === 'resultado') && semTI(d);
     // o formulário vem antes do cabeçalho: ele decide as etapas, e o Salvar do cabeçalho depende da etapa aberta
     const form = escolherMetodo || et === 'resultado' || et === 'rec-resultado' ? '' : et === 'ti' ? formTI() : formReceita();
     const cab = `<header class="ws-cab"><div class="ws-tit"><h1 id="tit-emp">${esc(tituloAnalise())}</h1><span class="ws-pais ws-meta" id="ws-meta">${metaEmpresa(d)}</span></div><div class="acoes" id="ws-acoes">${acoesAnalise()}</div></header>`;
-    if (escolherMetodo) return cab + `<div class="escolha-metodo escolha-ti">${escolhaMetodoTI(d)}</div>`;
+    if (escolherMetodo) return cab + abas + `<div class="escolha-metodo escolha-ti">${escolhaMetodoTI(d)}</div>`;
     if (et === 'resultado') return cab + corpoResultado(emp);
     if (et === 'rec-resultado') return cab + corpoResultadoReceita(emp);
-    return cab + `<div class="ws-corpo"><div class="grade-ws"><form class="form-ws" id="form" autocomplete="off" onsubmit="return false" novalidate>${form}</form><aside class="resumo-lado" aria-label="${et === 'ti' ? 'Investimento em TI' : 'Receita'}"><div class="cartao-res" id="painel"></div><p class="sr sr-only" id="anuncio" aria-live="polite"></p></aside></div></div>`;
+    return cab + abas + `<div class="ws-corpo"><div class="grade-ws"><form class="form-ws" id="form" autocomplete="off" onsubmit="return false" novalidate>${form}</form><aside class="resumo-lado" aria-label="${et === 'ti' ? 'Investimento em TI' : 'Receita'}"><div class="cartao-res" id="painel"></div><p class="sr sr-only" id="anuncio" aria-live="polite"></p></aside></div></div>`;
   },
   depois(r) {
     if (!UI.atual || UI.paisPendente || ((etapaDe(r) === 'ti' || etapaDe(r) === 'resultado') && semTI(UI.atual.dados))) return;
@@ -9685,6 +9700,11 @@ acoes({
   'nova': () => novaAnalise(),
   'escolher-pais': b => { if (UI.atual && (UI.paisPendente || $('#dlg').open)) escolherPaisAnalise(b.dataset.p); },
   'outro-pais': () => janelaPais(),
+  'entrada': b => {
+    if (b.getAttribute('aria-current') === 'page') return;
+    if (b.dataset.v === 'lista') { UI.loteDe = b.dataset.f; UI.loteDeAba = true; return navegar('#/listas/nova'); }
+    navegar('#/' + b.dataset.f);
+  },
   'escolher-modo': b => { if (etapaDe(UI.rota) === 'resultado') history.replaceState(null, '', hashEtapa(UI.atual, 'ti')), UI.rota = lerRota(); trocarTela(() => abrirComMetodo(b.dataset.v)); },
   'menu-metodo': b => menuMetodo(b),
   'escolher-metodo': b => { fecharPop(); mudarModo(b.dataset.v); },
@@ -10426,9 +10446,25 @@ const listaPorId = id => S.listas.find(l => l.id === id);
 const trilhaListas = t => `<nav class="breadcrumb" aria-label="Trilha de navegação"><a href="#/listas">Listas</a>${Grin.icon('chevron-right')}<span aria-current="page">${esc(t)}</span></nav>`;
 const MAX_CNPJS = 500;
 // um CNPJ por linha, com ou sem máscara; o Excel corta os zeros do começo, que voltam aqui. Um número depois do CNPJ são os funcionários
-function lerCnpjsColados(txt) {
+// colunas coladas do Excel, uma por caixa: a linha i de cada caixa é da empresa da linha i da caixa do CNPJ
+const COLUNAS_COLAR = () => [['c', 'CNPJ'], ['f', 'Funcionários'], ['r', `Receita ${ANO - 1} (R$)`], ['ft', 'Profissionais de TI'], ['g', `Gasto de TI ${ANO - 1} (R$)`]];
+// número como sai do Excel: 1.234.567,89, R$ 1.234, 1234567.89 ou 1,234,567
+function numColado(v) {
+  let t = String(v == null ? '' : v).replace(/R\$|[\s\u00a0]/g, '');
+  if (!t) return 0;
+  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (t.includes(',')) t = /^\d{1,3}(,\d{3}){2,}$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const n = +t; return isFinite(n) && n > 0 ? n : 0;
+}
+const linhasColadas = v => String(v || '').replace(/\r/g, '').split('\n');
+const nLinhasColadas = a => { let n = a.length; while (n && !a[n - 1].trim()) n--; return n; };
+function lerCnpjsColados(txt, cols = {}) {
   const itens = [], vistos = new Set(); let invalidos = 0, repetidos = 0;
-  for (const lin of String(txt || '').split(/\r?\n/)) {
+  const L = linhasColadas(txt), C = {}, desalinhadas = [];
+  for (const [k, t] of COLUNAS_COLAR().slice(1)) { if (!String(cols[k] || '').trim()) continue; C[k] = linhasColadas(cols[k]); if (nLinhasColadas(C[k]) > nLinhasColadas(L)) desalinhadas.push(t); }
+  for (let i = 0; i < L.length; i++) {
+    const lin = L[i];
     if (!lin.trim()) continue;
     const m = lin.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}|\d{3,14}/);
     const c = m ? m[0].replace(/\D/g, '').padStart(14, '0') : '';
@@ -10436,41 +10472,50 @@ function lerCnpjsColados(txt) {
     if (vistos.has(c)) { repetidos++; continue; }
     vistos.add(c);
     const n = lin.slice(m.index + m[0].length).match(/^[\s;,|]*(\d{1,3}(?:\.\d{3})+|\d+)(?![\d,/-])/), f = n ? +n[1].replace(/\./g, '') : 0;
-    itens.push({ c, f: f > 0 ? f : '' });
+    const val = k => C[k] ? numColado(C[k][i]) : 0, it = { c, f: Math.round(val('f')) || (f > 0 ? f : '') };
+    if (val('r')) it.r = val('r');
+    if (Math.round(val('ft'))) it.ft = Math.round(val('ft'));
+    if (val('g')) it.g = val('g');
+    itens.push(it);
   }
-  return { itens, invalidos, repetidos };
+  return { itens, invalidos, repetidos, desalinhadas, nCnpj: nLinhasColadas(L) };
 }
 function resumoColagem(L) {
   if (!L.itens.length && !L.invalidos) return '';
-  const p = [plural(L.itens.length, 'CNPJ', 'CNPJs')], comF = L.itens.filter(x => x.f).length;
-  if (comF) p.push(`${nf(comF, 0)} com funcionários`);
+  const p = [plural(L.itens.length, 'CNPJ', 'CNPJs')], com = k => L.itens.filter(x => x[k]).length;
+  for (const [k, t] of [['f', 'funcionários'], ['r', 'receita'], ['ft', 'profissionais de TI'], ['g', 'gasto de TI']]) if (com(k)) p.push(`${nf(com(k), 0)} com ${t}`);
   if (L.repetidos) p.push(plural(L.repetidos, 'repetido fica de fora', 'repetidos ficam de fora'));
   if (L.invalidos) p.push(plural(L.invalidos, 'linha sem CNPJ válido fica de fora', 'linhas sem CNPJ válido ficam de fora'));
   if (L.itens.length > MAX_CNPJS) p.push(`a busca aceita até ${nf(MAX_CNPJS, 0)} por vez`);
-  return p.join(', ') + '.';
+  const des = (L.desalinhadas || []).length ? ` ${listaE(L.desalinhadas)} com mais linhas que a coluna CNPJ (${nf(L.nCnpj, 0)}).` : '';
+  return p.join(', ') + '.' + des;
 }
 function botaoBuscarCnpjs(L) {
   const n = L.itens.length, pode = n && n <= MAX_CNPJS;
   return `<button type="button" class="btn primary" data-acao="buscar-cnpjs" ${pode ? '' : 'disabled'}>${ico('busca')}${n ? 'Buscar ' + plural(n, 'empresa', 'empresas') : 'Buscar'}</button>`;
 }
 function telaLoteArquivo() {
-  const colar = !!PAIS.apiCnpj, aba = colar && UI.loteAba !== 'arquivo' ? 'colar' : 'arquivo', L = lerCnpjsColados(UI.colagem);
+  const colar = !!PAIS.apiCnpj, aba = colar && UI.loteAba !== 'arquivo' ? 'colar' : 'arquivo', L = lerCnpjsColados(UI.colagem, UI.colunasColar);
   const abaBtn = (k, t) => `<button type="button" class="tab" role="tab" id="tab-${k}" aria-controls="painel-${k}" aria-selected="${aba === k}" ${aba === k ? '' : 'tabindex="-1"'} data-acao="aba-lote" data-aba="${k}">${t}</button>`;
   const arquivo = `
   <div class="soltar dropzone" id="soltar-lista">${ico('subir')}<b>Planilha do CRM (.xls), Excel (.xlsx) ou CSV</b><small>Uma linha por empresa.</small><div class="dropzone-actions"><button type="button" class="btn primary" data-acao="escolher-lista">Escolher arquivo</button></div></div>
   <div class="info-caixa alert">${ico('info')}<p>Colunas obrigatórias: nome e receita ou funcionários. <button type="button" class="link-btn link" data-acao="modelo-lista">Baixar planilha modelo</button></p></div>`;
-  const cab = `<div class="cab page-title-row"><div class="cab-txt">${trilhaListas('Analisar uma lista')}<h1>Analisar uma lista</h1><p class="sub page-description">CNPJs ou planilha.</p></div><div class="acoes">${colar ? botaoBuscarCnpjs(L) : ''}</div></div>`;
+  const cab = UI.loteDe ? `<div class="cab page-title-row"><div class="cab-txt"><h1>Nova análise</h1></div><div class="acoes">${colar ? botaoBuscarCnpjs(L) : ''}</div></div>${abasEntrada('lista', UI.loteDe)}`
+    : `<div class="cab page-title-row"><div class="cab-txt">${trilhaListas('Analisar uma lista')}<h1>Analisar uma lista</h1><p class="sub page-description">CNPJs ou planilha.</p></div><div class="acoes">${colar ? botaoBuscarCnpjs(L) : ''}</div></div>`;
   if (!colar) return cab + arquivo;
-  return cab + `<div class="tabs abas-lote" role="tablist" aria-label="Forma de entrada">${abaBtn('colar', 'Colar CNPJs')}${abaBtn('arquivo', 'Arquivo')}</div>
+  const cx = ([k, t]) => `<div class="campo field"><div class="campo-rot"><label title="${t}" for="${k === 'c' ? 'lt-cnpjs' : 'lt-col-' + k}">${t}</label></div>
+      <textarea class="textarea" id="${k === 'c' ? 'lt-cnpjs' : 'lt-col-' + k}" rows="12" spellcheck="false" wrap="off" data-lote-colar="${k}"${k === 'c' ? ' placeholder="00.000.000/0001-91&#10;33.000.167/0001-01"' : ''}>${esc(k === 'c' ? UI.colagem || '' : (UI.colunasColar || {})[k] || '')}</textarea></div>`;
+  return cab + `<div class="tabs abas-lote" role="tablist" aria-label="Forma de entrada">${abaBtn('colar', 'Colar colunas')}${abaBtn('arquivo', 'Arquivo')}</div>
   <div class="tab-panel" role="tabpanel" id="painel-colar" aria-labelledby="tab-colar" ${aba === 'colar' ? '' : 'hidden'}>
-    <section class="painel card colar-cnpjs"><div class="campo field"><div class="campo-rot"><label for="lt-cnpjs">CNPJs, um por linha</label></div>
-      <textarea class="textarea" id="lt-cnpjs" rows="10" spellcheck="false" data-lote-colar placeholder="00.000.000/0001-91&#10;33.000.167/0001-01&#9;45000&#10;60.746.948/0001-12">${esc(UI.colagem || '')}</textarea>
-      <p class="field-hint">Funcionários, se houver, na mesma linha, depois do CNPJ.</p></div>
+    <section class="painel card colar-cnpjs"><div class="colar-colunas">${COLUNAS_COLAR().map(cx).join('')}</div>
+      <p class="field-hint">Uma coluna do Excel por caixa, com as linhas na mesma ordem. Só o CNPJ é obrigatório.</p>
       <div class="colar-rodape"><span class="text-secondary" id="lt-cont" aria-live="polite">${resumoColagem(L)}</span></div></section></div>
   <div class="tab-panel" role="tabpanel" id="painel-arquivo" aria-labelledby="tab-arquivo" ${aba === 'arquivo' ? '' : 'hidden'}>${arquivo}</div>`;
 }
 // a busca de um CNPJ: os mesmos dados da análise de uma empresa, numa linha compacta
-async function linhaPorCnpj(c, func) {
+// inf: o que veio colado (f funcionários, r receita, ft profissionais de TI, g gasto de TI); o colado vale no lugar do oficial
+async function linhaPorCnpj(c, inf = {}) {
+  if (typeof inf !== 'object') inf = { f: inf };
   const [R, e, f, a, g, sc] = await Promise.all([fichaReceita(c), receitaCVM(c), receitaIF(c), receitaBase('ans', c), receitaBase('susep', c), situacaoCVM(c)]);
   const d = dadosVazios(), x = { c };
   if (R.ficha) { aplicarCNPJ(R.ficha, d); const st = situacaoEmpresa(R.ficha, sc); if (st) x.st = { t: st.tom, r: st.rotulo, de: st.desde }; }
@@ -10478,7 +10523,10 @@ async function linhaPorCnpj(c, func) {
   const of = [[e, 'CVM'], [f, 'IF.data'], [a, 'ANS'], [g, 'SUSEP']].find(([b]) => b && b.r);
   Object.assign(x, { n: d.nome || (of && of[0].n) || '', s: d.setor, sb: d.subseg, u: d.uf, m: d.municipio, nt: d.natureza, eq: d.enquadramento });
   if (of) { x.r = Object.fromEntries(Object.entries(of[0].r).map(([ano, v]) => [ano, Array.isArray(v) ? v[0] : v])); x.o = 'oficial'; x.fr = of[1]; delete x.ne; }
-  if (e && e.f) { x.f = e.f[0]; x.of = 'oficial'; } else if (func) x.f = func;
+  if (inf.f) x.f = inf.f; else if (e && e.f) { x.f = e.f[0]; x.of = 'oficial'; }
+  if (inf.r) { x.r = { [ANO - 1]: inf.r }; x.ri = 1; delete x.o; delete x.fr; }
+  if (inf.ft) x.ft = inf.ft;
+  if (inf.g) x.g = { [ANO - 1]: inf.g };
   for (const k of Object.keys(x)) if (x[k] === '' || x[k] == null) delete x[k];
   return x;
 }
@@ -10489,14 +10537,14 @@ function telaLoteBusca() {
     <div class="progress" id="busca-prog" role="progressbar" aria-label="CNPJs consultados" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div></section>`;
 }
 async function buscarCnpjsColados() {
-  const L = lerCnpjsColados(UI.colagem); if (!L.itens.length || L.itens.length > MAX_CNPJS) return;
+  const L = lerCnpjsColados(UI.colagem, UI.colunasColar); if (!L.itens.length || L.itens.length > MAX_CNPJS) return;
   const B = UI.loteBusca = { itens: L.itens, feitos: 0, linhas: new Array(L.itens.length) };
   renderAqui();
   let prox = 0;
   const trabalhar = async () => {
     while (prox < B.itens.length && UI.loteBusca === B) {
       const k = prox++, it = B.itens[k];
-      B.linhas[k] = await linhaPorCnpj(it.c, it.f); B.feitos++;
+      B.linhas[k] = await linhaPorCnpj(it.c, it); B.feitos++;
       const pr = $('#busca-prog'), ct = $('#busca-cont'), pct = Math.round(100 * B.feitos / B.itens.length);
       if (pr) { pr.setAttribute('aria-valuenow', pct); pr.firstElementChild.style.width = pct + '%'; }
       if (ct) ct.textContent = `${nf(B.feitos, 0)} de ${nf(B.itens.length, 0)}`;
@@ -10508,7 +10556,7 @@ async function buscarCnpjsColados() {
   const total = S.listas.reduce((a, l) => a + l.linhas.length, 0) + B.linhas.length;
   if (total > MAX_LINHAS_LISTAS) { renderAqui(); return avisar('Listas grandes demais', `Limite das listas: ${nf(MAX_LINHAS_LISTAS, 0)} empresas. Com esta, ${nf(total, 0)}.`); }
   const agora = new Date().toISOString(), Lista = { id: uid(), tipo: 'cnpj', nome: 'CNPJs de ' + dataBR(agora), arquivo: 'CNPJs colados', criadoEm: agora, modo: modoDisponivel('padrao') ? 'padrao' : 'base', origem: 'terceiros', linhas: B.linhas };
-  S.listas.unshift(Lista); UI.colagem = ''; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
+  S.listas.unshift(Lista); UI.colagem = ''; UI.colunasColar = {}; UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set();
   salvar(); if (!persistente) toast('Lista salva só nesta sessão.', 'warn');
   if (UI.rota.tela === 'listas' && UI.rota.id === 'nova') navegar('#/listas/' + Lista.id); else toast(`Lista ${Lista.nome} pronta em Listas`);
 }
@@ -10561,13 +10609,13 @@ function criarLista() {
 /* ---------- listas salvas ---------- */
 // a lista de CNPJs separa as empresas pela base da receita
 function contagemCnpj(rs) {
-  const c = { oficial: 0, func: 0, sem: 0, ne: 0 };
-  for (const { x, r } of rs) { if (x.ne === 1) c.ne++; else if (r.vazio) c.sem++; else if (x.o === 'oficial') c.oficial++; else c.func++; }
+  const c = { oficial: 0, inf: 0, func: 0, sem: 0, ne: 0 };
+  for (const { x, r } of rs) { if (x.ne === 1) c.ne++; else if (r.vazio) c.sem++; else if (x.o === 'oficial') c.oficial++; else if (x.ri) c.inf++; else c.func++; }
   return c;
 }
 function resumoCnpj(rs) {
   const c = contagemCnpj(rs), b = (n, cls, t) => n ? `<span class="badge ${cls}">${nf(n, 0)} ${t}</span>` : '';
-  return `<div class="resumo-cnpj">${b(c.oficial, 'ok', 'com receita oficial')}${b(c.func, 'info', c.func === 1 ? 'estimada pelos funcionários' : 'estimadas pelos funcionários')}${b(c.sem, 'warn', 'sem base para estimar')}${b(c.ne, 'crit', c.ne === 1 ? 'CNPJ não encontrado' : 'CNPJs não encontrados')}</div>`;
+  return `<div class="resumo-cnpj">${b(c.oficial, 'ok', 'com receita oficial')}${b(c.inf, 'info', 'com receita informada')}${b(c.func, 'info', c.func === 1 ? 'estimada pelos funcionários' : 'estimadas pelos funcionários')}${b(c.sem, 'warn', 'sem base para estimar')}${b(c.ne, 'crit', c.ne === 1 ? 'CNPJ não encontrado' : 'CNPJs não encontrados')}</div>`;
 }
 function telaListas() {
   const cab = `<div class="cab page-title-row"><div class="cab-txt"><h1>Listas</h1><p class="sub page-description">Empresas estimadas em lote.</p></div>${S.listas.length ? `<div class="acoes"><button type="button" class="btn" data-acao="exp-menu" aria-haspopup="menu" aria-expanded="false">${ico('baixar')}Exportar</button><a class="btn primary" href="#/listas/nova">${ico('subir')}Analisar uma lista</a></div>` : ''}</div>`;
@@ -10635,7 +10683,7 @@ function telaLista(L) {
   <div id="lote-resumo">${kpisLista(L, rs)}</div>
   <section class="painel card" style="margin-bottom:16px"><div class="opcoes-lote">
     <div class="campo field"><div class="campo-rot"><label for="lr-modo">Método</label></div>${seletorModoLista(L.modo, 'lr-modo')}</div>
-    <div class="campo field"><div class="campo-rot"><label for="lr-origem">${cn ? 'Origem dos funcionários informados' : 'Origem dos números do arquivo'}</label>${botaoAjuda('origens', 'Origem do dado')}</div><select class="select" id="lr-origem" data-lista="origem">${opsOrigem}</select></div>
+    <div class="campo field"><div class="campo-rot"><label for="lr-origem">${cn ? 'Origem dos dados informados' : 'Origem dos números do arquivo'}</label>${botaoAjuda('origens', 'Origem do dado')}</div><select class="select" id="lr-origem" data-lista="origem">${opsOrigem}</select></div>
   </div></section>
   <div class="barra-ferr" role="search">
     <label class="busca search"><span class="sr sr-only">Buscar</span>${ico('busca')}<input class="input" type="search" data-lote-f="q" value="${esc(f.q)}" placeholder="Buscar por nome, CNPJ ou cidade"></label>
@@ -10700,6 +10748,8 @@ function prepararSoltar() {
 TELAS.listas = {
   titulo: r => r.id === 'nova' ? 'Analisar uma lista' : r.id ? ((listaPorId(r.id) || {}).nome || 'Lista') : 'Listas',
   entrar(r) {
+    if (r.id !== 'nova' || !UI.loteDeAba) UI.loteDe = '';
+    UI.loteDeAba = false;
     if (r.id && r.id !== 'nova' && !listaPorId(r.id)) { history.replaceState(null, '', '#/listas'); toast('Lista não encontrada.', 'warn'); }
     else if (r.id && r.id !== 'nova' && UI.rota.id !== r.id) { UI.loteVer = { q: '', setor: '', conf: '', ordem: 'lista', pag: 0 }; UI.loteSel = new Set(); }
     return true;
@@ -10709,13 +10759,20 @@ TELAS.listas = {
     if (r.id) return telaLista(listaPorId(r.id));
     return telaListas();
   },
-  depois(r) { if (r.id === 'nova' && !UI.lote) prepararSoltar(); },
+  depois(r) {
+    if (r.id !== 'nova' || UI.lote) return;
+    prepararSoltar();
+    const cx = [...document.querySelectorAll('[data-lote-colar]')];
+    for (const a of cx) a.addEventListener('scroll', () => { for (const b of cx) if (b !== a && b.scrollTop !== a.scrollTop) b.scrollTop = a.scrollTop; });
+  },
   input(e) {
     const t = e.target;
     if (t.dataset.loteF === 'q') { UI.loteVer.q = t.value; UI.loteVer.pag = 0; atualizarTabelaLote(); }
     if (t.dataset.lote === 'nomeLista' && UI.lote) UI.lote.nomeLista = t.value;
     if (t.hasAttribute('data-lote-colar')) {
-      UI.colagem = t.value; const L = lerCnpjsColados(t.value), c = $('#lt-cont'), b = $('[data-acao=buscar-cnpjs]');
+      const k = t.dataset.loteColar || 'c';
+      if (k === 'c') UI.colagem = t.value; else (UI.colunasColar = UI.colunasColar || {})[k] = t.value;
+      const L = lerCnpjsColados(UI.colagem, UI.colunasColar), c = $('#lt-cont'), b = $('[data-acao=buscar-cnpjs]');
       if (c) c.textContent = resumoColagem(L);
       if (b) b.outerHTML = botaoBuscarCnpjs(L);
     }
@@ -12641,7 +12698,7 @@ function telaAjuda() {
     ${h2('receita')}<p>Etapas Empresa, Receita líquida, Estimativa da receita (quando os funcionários entram na receita) e, nas subsidiárias, Receita global do grupo. No Brasil, a busca pelo CNPJ, com a lupa dentro do campo, traz nome, estado, município, natureza e segmento pela Receita Federal, a receita oficial (CVM, Banco Central, ANS ou SUSEP) e, nas companhias abertas, os funcionários. A busca preenche só os campos vazios.</p>
     ${h2('ti')}<p>Primeiro o método, entre os do país da empresa, e o que estimar: CAPEX e OPEX, só CAPEX ou só OPEX. As etapas: Empresa, Porte (só sem receita), gasto de TI conhecido, equipe de TI e usuários de computador.</p>
     ${h2('resultado')}<p>Os caminhos do cálculo, a faixa, a receita, os ajustes e a projeção. O resumo para copiar fica no menu da análise e no resultado.</p>
-    ${h2('listas')}<p>Estima uma lista de empresas de uma vez, a partir de CNPJs colados, um por linha, com os funcionários ao lado quando conhecidos, ou de uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado tem filtro, exportação em Excel ou CSV e abre qualquer empresa como análise.</p>
+    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI, na aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Na aba Colar colunas, cada coluna do Excel vai numa caixa, com as linhas na mesma ordem: CNPJ (obrigatório), funcionários, receita líquida, profissionais de TI e gasto de TI do último ano fechado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado tem filtro, exportação em Excel ou CSV e abre qualquer empresa como análise.</p>
     ${h2('empresas')}<p>As análises salvas, com exportação em Excel e o backup em .json no menu da tela. A análise só de receita aparece com "Não estimado" no investimento em TI.</p>
     ${h2('personalizado')}<p>Método calculado sobre uma lista de empresas enviada, com segmento, receita, gasto de TI e funcionários obrigatórios: receita líquida × o percentual de TI medido na lista, por segmento e estado. Uma lista só, de um país.</p>
     ${h2('paises')}<p>Cada país tem os seus métodos e as suas fontes de busca pela identificação fiscal. A análise nova começa pela escolha do país, e o passo Investimento em TI mostra só os métodos desse país.</p>

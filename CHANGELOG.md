@@ -2,6 +2,16 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.50.0] - 2026-12-18
+
+### Adicionado
+- **Uma empresa ou Uma lista:** Receita e Investimento em TI abrem com as abas Uma empresa e Uma lista no alto (como no Webb), enquanto a análise não está salva. Uma lista abre a entrada da lista com a ferramenta marcada na barra lateral. Listas, no grupo Salvo, continua com as listas já estimadas e o botão Analisar uma lista.
+- **Colar colunas:** a entrada da lista tem uma caixa por coluna do Excel, lado a lado: CNPJ (obrigatório), Funcionários, Receita, Profissionais de TI e Gasto de TI (do último ano fechado). A linha de cada caixa é da empresa da mesma linha da caixa do CNPJ; o cabeçalho copiado fica de fora, as caixas rolam juntas e a contagem avisa coluna com mais linhas que a do CNPJ. Números no formato do Excel (1.234.567,89, R$, 1234567.89). O CNPJ com os funcionários na mesma linha continua valendo.
+
+### Alterado
+- **Dados colados valem no lugar dos oficiais** (regra do dono do produto: vale o que a pessoa informa): funcionários colados no lugar dos da CVM, receita colada no lugar da oficial (o resumo conta "com receita informada"). O rótulo da lista passa a "Origem dos dados informados".
+- Ajuda, Listas: o texto descreve a entrada nova.
+
 ## [4.49.2] - 2026-12-18
 
 ### Corrigido

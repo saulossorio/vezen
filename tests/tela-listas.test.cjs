@@ -36,7 +36,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 2. importar uma planilha: arquivo, colunas, estimativas
   await p.click('a[href="#/listas/nova"] >> nth=0'); await p.waitForTimeout(200);
-  check('entrada em abas, Colar CNPJs primeiro', /^Colar CNPJs ?Arquivo$/.test(await txt(p, '.abas-lote')) && await p.locator('#painel-colar').isVisible() && !(await p.locator('#painel-arquivo').isVisible()));
+  check('entrada em abas, Colar colunas primeiro', /^Colar colunas ?Arquivo$/.test(await txt(p, '.abas-lote')) && await p.locator('#painel-colar').isVisible() && !(await p.locator('#painel-arquivo').isVisible()));
   check('sem Parquet nos formatos aceitos', !/parquet/i.test(await p.evaluate(() => document.documentElement.outerHTML)));
   await p.click('#tab-arquivo'); await p.waitForTimeout(150);
   check('Analisar uma lista: trilha Listas › Analisar uma lista, sem barra de etapas, sem aviso prévio e sem Voltar às listas', await p.locator('#soltar-lista').isVisible() && await p.locator('#app .cab nav.breadcrumb a[href="#/listas"]').count() === 1 && await p.locator('#app .steps, #app .etapas-lote').count() === 0 && !/Receita oficial só/.test(await txt(p, '#app')) && !/Voltar às listas/.test(await txt(p, '#app')));
@@ -128,6 +128,34 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   const [dlc] = await Promise.all([p.waitForEvent('download'), p.click('[data-acao=xlsx-lista]')]);
   const xc = abaXlsx(lerZip(fs.readFileSync(await dlc.path())), 1);
   check('Excel da lista de CNPJs: situação e base da receita', xc[0].includes('Situação') && xc.some(l => l.some(c => /Oficial.*\((CVM|IF\.data)\)/.test(String(c)))), xc[0].join('|'));
+  await p.evaluate(() => { S.listas.shift(); salvar(); });
+
+  // 2c. Uma empresa ou Uma lista no alto de Receita; colunas do Excel coladas uma por caixa
+  await ir('#/receita?nova');
+  if (await p.locator('#dlg[open]').count()) { await p.click('#dlg button:has-text("Descartar")'); await p.waitForTimeout(400); }
+  check('Receita mostra as abas Uma empresa e Uma lista', (await txt(p, '.abas-entrada [aria-current=page]')) === 'Uma empresa' && await p.locator('.abas-entrada a[data-v=lista]').count() === 1);
+  await p.click('.abas-entrada a[data-v=lista]'); await p.waitForTimeout(500);
+  check('Uma lista abre a lista nova, com Receita marcada na barra e sem Listas marcada', await p.evaluate(() => location.hash) === '#/listas/nova' && (await txt(p, '.abas-entrada [aria-current=page]')) === 'Uma lista' && (await txt(p, '#nav [aria-current=page]')) === 'Receita');
+  await p.click('#tab-colar'); await p.waitForTimeout(100);
+  check('cinco caixas: CNPJ, funcionários, receita, profissionais e gasto de TI', await p.locator('[data-lote-colar]').count() === 5);
+  // a primeira linha é o cabeçalho copiado do Excel; a terceira empresa sem funcionários
+  await p.fill('#lt-cnpjs', 'CNPJ\n00.000.000/0001-91\n11.222.333/0001-81\n19.131.243/0001-97');
+  await p.fill('#lt-col-f', 'Funcionários\n90.000\n350\n');
+  await p.fill('#lt-col-r', 'Receita\n\nR$ 12.500.000,50\n1.000.000');
+  await p.fill('#lt-col-ft', 'TI\n\n12\n');
+  await p.fill('#lt-col-g', 'Gasto\n\n800.000,00\n'); await p.waitForTimeout(150);
+  check('contagem por coluna', /^3 CNPJs, 2 com funcionários, 2 com receita, 1 com profissionais de TI, 1 com gasto de TI, 1 linha sem CNPJ válido fica de fora\.$/.test(await txt(p, '#lt-cont')), await txt(p, '#lt-cont'));
+  await p.fill('#lt-col-ft', 'TI\n\n12\n\n\n7'); await p.waitForTimeout(150);
+  check('coluna com mais linhas que a do CNPJ avisada', /Profissionais de TI com mais linhas que a coluna CNPJ \(4\)/.test(await txt(p, '#lt-cont')), await txt(p, '#lt-cont'));
+  await p.fill('#lt-col-ft', 'TI\n\n12\n');
+  await p.click('[data-acao=buscar-cnpjs]');
+  await p.waitForFunction(() => /^#\/listas\/[a-z0-9]+$/.test(location.hash), null, { timeout: 30000 }); await p.waitForTimeout(300);
+  const Lk = await p.evaluate(() => S.listas[0]), ano = await p.evaluate(() => ANO - 1), lk = c => Lk.linhas.find(x => x.c === c) || {};
+  check('o colado vale no lugar do oficial: funcionários do banco', lk('00000000000191').f === 90000 && !lk('00000000000191').of, JSON.stringify(lk('00000000000191')).slice(0, 160));
+  check('receita, profissionais e gasto de TI colados na linha certa', lk('11222333000181').f === 350 && lk('11222333000181').r[ano] === 12500000.5 && lk('11222333000181').ri === 1 && lk('11222333000181').ft === 12 && lk('11222333000181').g[ano] === 800000, JSON.stringify(lk('11222333000181')));
+  check('terceira linha: receita sem funcionários', lk('19131243000197').r[ano] === 1000000 && !lk('19131243000197').f && !lk('19131243000197').g);
+  check('resumo com receita informada', /2 com receita informada/.test(await txt(p, '.resumo-cnpj')), await txt(p, '.resumo-cnpj'));
+  check('a barra volta a marcar Listas', (await txt(p, '#nav [aria-current=page]')).startsWith('Listas'));
   await p.evaluate(() => { S.listas.shift(); salvar(); });
 
   // 3. empresas: busca, filtros, seleção, comparação, menu da linha
