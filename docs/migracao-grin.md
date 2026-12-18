@@ -1,6 +1,6 @@
 # Migração para o Grin
 
-O Vezen usa o Grin 3.26, copiado da release https://github.com/saulossorio/grin/releases/tag/v3.26. Este documento registra o que havia antes, a classe do Grin que substitui cada parte, o que continua próprio do Vezen e as decisões tomadas na migração.
+O Vezen usa o Grin 3.28, copiado da release https://github.com/saulossorio/grin/releases/tag/v3.28. Este documento registra o que havia antes, a classe do Grin que substitui cada parte, o que continua próprio do Vezen e as decisões tomadas na migração.
 
 ## Como o Grin entra no arquivo
 
@@ -8,8 +8,8 @@ O Vezen é um único `index.html` que funciona sem internet. Por isso o Grin ent
 
 | Bloco | Origem |
 |---|---|
-| `<style id="grin">` | `dist/grin.inline.css` da v3.26, com Geist e Geist Mono embutidas |
-| `<script id="grin-js" defer>` | `dist/grin.js` da v3.26 |
+| `<style id="grin">` | `dist/grin.inline.css` da v3.28, com Geist e Geist Mono embutidas |
+| `<script id="grin-js" defer>` | `dist/grin.js` da v3.28 |
 | Comentário antes dos dois blocos | Versão, link da release e o texto da licença SIL Open Font License 1.1 das fontes |
 
 Para atualizar, leia o CHANGELOG do Grin entre as versões, substitua os dois blocos e o número da versão no comentário e confira as telas.
@@ -179,6 +179,6 @@ Desde a versão 4.1.0 o Vezen tem as partes que o Grin exige em toda ferramenta.
 - Troca de tela e de etapa: `Grin.swapView` com `.view-swap` (no `#app` só durante a troca de tela; no cartão da etapa aberta). Saíram `trocarSuave`, a entrada `#app.entra` e o CSS próprio de View Transition (`sai-esq`, `entra-dir`, `data-vt-etapa`); o cabeçalho continua com nome próprio (`cabecalho`) para ficar parado.
 - Ação dentro do campo (`.input-group > .btn.icon`): a altura e a folga vêm do Grin nas duas densidades; saíram a regra local de 24 px e o giro próprio do `aria-busy`.
 - Valor que muda: `Grin.markChanged` no valor do cartão e `Grin.appear` nos selos que chegam com a busca.
-- Saíram `.segmented { flex-wrap }` e o título com reticências (`.ws-tit h1`): o título quebra a linha como o `.page-title h1` do Grin 3.26.
+- Saíram `.segmented { flex-wrap }` e o título com reticências (`.ws-tit h1`): o título quebra a linha como o `.page-title h1` do Grin 3.28.
 - Trilha de navegação (`.breadcrumb`) nas telas de Listas, com o título na mesma altura das outras telas.
 - Ajuda na ordem das outras ferramentas, com Limpar cache sem segunda linha.

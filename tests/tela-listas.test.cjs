@@ -171,7 +171,7 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
 
   // 4. menu: Métodos no lugar das três telas antigas, e as rotas antigas caem lá
   await ir('#/metodos');
-  check('Ajuda com Métodos e sem Calibração, Parâmetros ou Metodologia', await p.locator('#painel-ajuda a[href="#/metodos"]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
+  check('Ajuda com Métodos e sem Calibração, Parâmetros ou Metodologia', await p.locator('#lat-pe a[href="#/ajuda"]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
   await ir('#/parametros');
   check('rota antiga de parâmetros cai em Métodos', (await p.evaluate(() => UI.rota.tela + '/' + UI.rota.id)) === 'metodos/met-fontes');
 
@@ -198,12 +198,12 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   // 8. Limpar cache (Grin 3.24) apaga tudo o que o Vezen guarda, com confirmação quando há empresas ou listas salvas
   const nSalvo = await p.evaluate(() => [S.empresas.length, S.listas.length]);
   await p.evaluate(() => { localStorage.setItem('outra-ferramenta', 'x'); localStorage.setItem('vezen.pais', 'MX'); localStorage.setItem('vezen.rascunho', JSON.stringify({ emp: { id: 'x', dados: {} } })); });
-  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-clear-cache]'); await p.waitForTimeout(400);
+  await p.click('#lat-pe a[href="#/ajuda"]'); await p.waitForTimeout(500); await p.click('#app [data-clear-cache]'); await p.waitForTimeout(400);
   const dlgTxt = await txt(p, '#grin-clear-cache .dialog-body');
   check('Limpar cache com dados salvos pede confirmação, com o que sai', nSalvo[0] + nSalvo[1] > 0 && await p.locator('#grin-clear-cache[open]').count() === 1 && /empresa|lista/.test(dlgTxt), dlgTxt);
   await p.click('#grin-clear-cache .dialog-footer [data-close]'); await p.waitForTimeout(400);
   check('Cancelar não apaga nada', (await p.evaluate(() => JSON.parse(localStorage.getItem('estimador-ti.v1')).empresas.length)) === nSalvo[0]);
-  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-clear-cache]'); await p.waitForTimeout(400);
+  await p.click('#lat-pe a[href="#/ajuda"]'); await p.waitForTimeout(500); await p.click('#app [data-clear-cache]'); await p.waitForTimeout(400);
   await p.click('#grin-clear-cache [data-grin-erase]'); await p.waitForLoadState('load'); await p.waitForTimeout(1200);
   check('Apagar tudo: sem empresas, sem listas e sem as chaves do Vezen; a de outra ferramenta fica', await p.evaluate(() => S.empresas.length === 0 && S.listas.length === 0 && localStorage.getItem('vezen.pais') === null && localStorage.getItem('vezen.rascunho') === null && localStorage.getItem('outra-ferramenta') === 'x'));
 

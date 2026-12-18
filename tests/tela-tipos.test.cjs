@@ -23,7 +23,7 @@ const salvarAnalise = async (p, espera = 300) => { await explicar(p); await p.cl
   const cartao = (pg, m) => txt(pg, `.tipo:has(h3:text-is("${m}"))`);
 
   // 1. a tela Métodos: um item só no menu, documentação por método e a área de entrada do Personalizado
-  check('Ajuda: Métodos no lugar de Calibração, Parâmetros e Metodologia', await p.locator('#painel-ajuda a[href="#/metodos"]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
+  check('Ajuda: Métodos no lugar de Calibração, Parâmetros e Metodologia', await p.locator('#lat-pe a[href="#/ajuda"]').count() === 1 && !/Calibração|Parâmetros|Metodologia/.test(await txt(p, '#nav')));
   await ir(p, '#/metodos');
   check('66 seções em 11 grupos, com uma só de entrada de dados', await p.locator('section.met-sec').count() === 66 && (await p.$$eval('.doc-ind .ind-grupo', g => g.map(x => x.textContent).join('|'))) === 'Visão geral|Vezen BR|CR1|FGV|Personalizado|Vezen MX|Vezen AR|Vezen CL|Vezen CO|Vezen PE|Vezen US' && await p.locator('section.met-entrada').count() === 1 && (await txt(p, '#pers-dados-t')).includes('entrada de dados'));
   check('Atualização dos dados: automáticos, revisão anual, por lei e fixos', (await p.locator('#met-manutencao .d-bloco h3').allTextContents()).join('|') === 'Atualizados sozinhos|Revisão anual|Mudam quando a regra ou o censo muda|Não envelhecem');

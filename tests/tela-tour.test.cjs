@@ -82,10 +82,10 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
     await p.reload(); await p.waitForTimeout(1000);
     check(`${nomeTela}: depois de visto, não abre sozinho`, await p.locator('.tour').count() === 0);
     if (nomeTela === 'celular') { await p.click('.sidebar-menu-button'); await p.waitForTimeout(500); }
-    await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300);
-    check(`${nomeTela}: Ajuda na ordem das outras ferramentas: tour, Métodos, Glossário, Código e documentação, Limpar cache (sem segunda linha) e a versão`, await p.locator('#painel-ajuda.open [data-acao="tour"]').isVisible() && (await p.$$eval('#painel-ajuda .menu-item', xs => xs.map(x => x.textContent.trim()).join('|'))) === 'Tour guiado|Métodos|Glossário|Código e documentação|Limpar cache' && await p.locator('#painel-ajuda [data-clear-cache] small').count() === 0 && /Vezen \d+\.\d+\.\d+/.test(await p.locator('#painel-ajuda .help-about').innerText()));
-    await p.click('#painel-ajuda [data-acao="tour"]'); await p.waitForTimeout(400);
-    check(`${nomeTela}: Ajuda reabre o tour e fecha o painel`, await p.locator('.tour.show').count() === 1 && await esperaTit(titulos[0]) && !(await p.locator('#painel-ajuda.open').count()));
+    await p.click('#lat-pe a[href="#/ajuda"]'); await p.waitForTimeout(500);
+    check(`${nomeTela}: Ajuda é a última do rodapé e abre a página, com o tour, Métodos, Glossário, Código e documentação, Limpar cache e a versão`, await p.evaluate(() => location.hash) === '#/ajuda' && await p.$eval('#lat-pe', e => e.lastElementChild.getAttribute('href')) === '#/ajuda' && await p.locator('#app [data-acao="tour"]').count() === 1 && await p.locator('#app a[href="#/metodos"]').count() === 1 && await p.locator('#app a[href="#/glossario"]').count() === 1 && await p.locator('#app [data-clear-cache]').count() === 1 && /Vezen \d+\.\d+\.\d+/.test(await p.textContent('#app')));
+    await p.click('#app [data-acao="tour"]'); await p.waitForTimeout(400);
+    check(`${nomeTela}: Ajuda reabre o tour`, await p.locator('.tour.show').count() === 1 && await esperaTit(titulos[0]));
     await p.click('[data-tour="next"]'); await esperaTit(titulos[1]); await p.waitForTimeout(400);
     await p.click('[data-tour="prev"]');
     check(`${nomeTela}: Voltar volta um passo`, await esperaTit(titulos[0]));
@@ -101,8 +101,8 @@ const check = (nome, cond, info = '') => { (cond ? ok : falhas).push(nome + (inf
   await p.evaluate(() => { location.hash = '#/empresas'; }); await p.waitForTimeout(400);
   check('a tela vazia de Empresas não repete o tour ao lado da empresa modelo', await p.locator('#app .empty-state [data-acao="tour"]').count() === 0 && await p.locator('#app .empty-state [data-acao="modelo"]').count() === 1);
   check('sem assinatura no fim da tela', await p.locator('.app-footer').count() === 0);
-  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda [data-acao="tour"]'); await p.waitForTimeout(400);
-  check('o tour abre pela Ajuda, na barra lateral', await p.locator('.tour.show').count() === 1);
+  await p.click('#lat-pe a[href="#/ajuda"]'); await p.waitForTimeout(500); await p.click('#app [data-acao="tour"]'); await p.waitForTimeout(400);
+  check('o tour abre pela página Ajuda', await p.locator('.tour.show').count() === 1);
   await ctx.close();
 
   console.log('OK (' + ok.length + '):\n  ' + ok.join('\n  '));

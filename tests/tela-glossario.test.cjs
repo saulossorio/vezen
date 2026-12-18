@@ -35,8 +35,9 @@ const PERMITIDAS = new Set([
   check('Glossário: tem instituições com site oficial (FGV, Brasscom, FEBRABAN)', await motor(() => ['fgv', 'brasscom', 'febraban'].every(i => /^https:\/\//.test(GL_POR_ID.get(i).s))));
 
   // 2. menu e tela
-  check('Ajuda: item Glossário', await p.locator('#painel-ajuda a[href="#/glossario"]').count() === 1);
-  await p.click('#lat-pe [data-popover="painel-ajuda"]'); await p.waitForTimeout(300); await p.click('#painel-ajuda a[href="#/glossario"]'); await p.waitForTimeout(500);
+  await p.click('#lat-pe a[href="#/ajuda"]'); await p.waitForTimeout(500);
+  check('Ajuda: link para o Glossário', await p.locator('#app a[href="#/glossario"]').count() === 1);
+  await p.click('#app a[href="#/glossario"]'); await p.waitForTimeout(500);
   check('Glossário: abre pelo menu Ajuda', (await p.evaluate(() => location.hash)) === '#/glossario' && (await txt(p, 'h1')) === 'Glossário');
   check('Glossário: um verbete por termo, com o contador', await p.locator('.gl-item').count() === dados.n && (await txt(p, '#gl-conta')) === `${dados.n} termos`);
   const letras = await p.$$eval('.gl-letra', hs => hs.map(h => h.textContent.trim()));
