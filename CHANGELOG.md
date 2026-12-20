@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.52.2] - 2026-12-19
+
+### Corrigido
+- Grin 3.31, a mesma versão do Laika e do Canis. Na tabela de uma lista, as setas e Ctrl+C funcionam também depois de uma busca: o clique na célula tira o foco do campo. Com as setas, a tabela rola até a célula marcada.
+
 ## [4.52.1] - 2026-12-18
 
 ### Mudado

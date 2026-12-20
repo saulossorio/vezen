@@ -85,6 +85,9 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('teclado: Shift+setas aumentam o retângulo', await p.locator('#lote-tab td.cell-selected').count() === 4);
   await p.keyboard.press('Shift+Space'); await p.waitForTimeout(100);
   check('Shift+Espaço marca as linhas inteiras', await p.locator('#lote-tab tr[data-row="1"] td.cell-selected').count() === 9);
+  // depois de uma busca, o clique na célula tira o foco do campo e a cópia funciona (Grin 3.30)
+  await p.click('[data-lote-f=q]'); await p.mouse.click(...(await meio('#lote-tab tr[data-row="1"] td:nth-child(4)'))); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100);
+  check('com o foco na busca, o clique marca a célula e as teclas funcionam', await p.locator('#lote-tab tr[data-row="2"] td.cell-selected').count() === 1 && (await copiar()) !== '');
   // largura pelo cabeçalho
   const rz = await p.locator('#lote-tab th[data-key=emp] .col-resize').boundingBox(), w0 = await p.locator('#lote-tab th[data-key=emp]').evaluate(e => e.offsetWidth);
   await p.mouse.move(rz.x + 2, rz.y + 4); await p.mouse.down(); await p.mouse.move(rz.x + 82, rz.y + 4, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(150);
