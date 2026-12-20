@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.52.1] - 2026-12-18
+
+### Mudado
+- Grin 3.29. As células marcadas da lista passam a ser as do Grin (`table[data-cells]`, `components/table/cells.js`): o Vezen só escreve o pé com a soma em reais e a cópia de todas as linhas filtradas (`grin:cellselect`, `grin:cellcopy`, `grin:cellrow`). Nada muda na tela.
+
 ## [4.52.0] - 2026-12-18
 
 ### Mudado
