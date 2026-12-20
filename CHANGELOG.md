@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico.
 
+## [4.52.3] - 2026-12-19
+
+### Corrigido
+- Grin 3.32. Na tabela de uma lista com várias páginas, o clique no título marca a coluna sem mudar para a última página.
+
 ## [4.52.2] - 2026-12-19
 
 ### Corrigido
