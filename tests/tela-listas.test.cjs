@@ -88,6 +88,14 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   // depois de uma busca, o clique na célula tira o foco do campo e a cópia funciona (Grin 3.30)
   await p.click('[data-lote-f=q]'); await p.mouse.click(...(await meio('#lote-tab tr[data-row="1"] td:nth-child(4)'))); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(100);
   check('com o foco na busca, o clique marca a célula e as teclas funcionam', await p.locator('#lote-tab tr[data-row="2"] td.cell-selected').count() === 1 && (await copiar()) !== '');
+  // botão direito (Grin, grin:cellmenu): abrir e copiar, com a linha marcada
+  const direito = async r => { await p.locator(`#lote-tab tr[data-row="${r}"] td[data-value]`).nth(1).click({ button: 'right', position: { x: 8, y: 8 } }); await p.waitForTimeout(80); };
+  await direito(0);
+  check('botão direito: Abrir análise e Copiar, a célula do clique marcada e a linha com fundo', /^Abrir análise ?Copiar célula/.test(await txt(p, '.cells-menu')) && await p.locator('#lote-tab td.cell-selected').count() === 1 && await p.locator('#lote-tab tr[data-row="0"].row-menu').count() === 1, await txt(p, '.cells-menu'));
+  await p.keyboard.press('Escape');
+  check('Esc fecha o menu e mantém a marca', await p.locator('.cells-menu').count() === 0 && await p.locator('#lote-tab td.cell-selected').count() === 1);
+  await direito(0); await p.locator('.cells-menu .menu-item').last().click(); await p.waitForTimeout(150);
+  check('copiar pelo menu: borda tracejada', await p.locator('#lote-tab td.cell-copied').count() === 1);
   // largura pelo cabeçalho
   const rz = await p.locator('#lote-tab th[data-key=emp] .col-resize').boundingBox(), w0 = await p.locator('#lote-tab th[data-key=emp]').evaluate(e => e.offsetWidth);
   await p.mouse.move(rz.x + 2, rz.y + 4); await p.mouse.down(); await p.mouse.move(rz.x + 82, rz.y + 4, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(150);
@@ -116,8 +124,8 @@ const txt = async (p, s) => ((await p.textContent(s)) || '').replace(/\s+/g, ' '
   check('barra de seleção', /2 selecionadas/.test(await txt(p, '.bulk-bar')));
   await p.click('[data-acao=salvar-linhas]'); await p.waitForTimeout(300);
   check('salvas em Empresas', (await p.evaluate(() => S.empresas.length)) === 2 && (await txt(p, '#nav')).includes('Empresas2'));
-  // abrir uma linha como análise
-  await p.click('#lote-tab tbody tr:nth-child(3) [data-acao=abrir-linha]'); await p.waitForTimeout(400);
+  // abrir uma linha como análise, pelo menu do botão direito (o item usa o mesmo botão do nome)
+  await p.locator('#lote-tab tbody tr:nth-child(3) td[data-value]').nth(1).click({ button: 'right', position: { x: 8, y: 8 } }); await p.click('.cells-menu .menu-item >> nth=0'); await p.waitForTimeout(400);
   check('linha aberta como análise', /^#\/analise\//.test(await p.evaluate(() => location.hash)) && (await p.inputValue('#f-nome')).startsWith('Cliente') && (await p.inputValue('#f-funcionarios')) !== '');
   check('linha aberta já diz o que estimar', await p.locator('#sec-objetivo.pede').count() === 0 && typeof (await p.evaluate(() => UI.atual.dados.fatEstimar)) === 'boolean');
   check('origem do arquivo nos campos', (await p.evaluate(() => UI.atual.dados.funcionarios.o)) === 'terceiros' && (await txt(p, '[data-alvo="campo:funcionarios"]')).includes('Estimativa de terceiros'));

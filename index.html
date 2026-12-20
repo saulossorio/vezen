@@ -7,7 +7,7 @@
 <title>Vezen</title>
 <meta name="grin-storage" content="estimador-ti.v1 estimador-ti.v1.* vezen.*">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 6.7 100 86.6'%3E%3Cg fill='%238dc63f'%3E%3Cpolygon points='50,50 0,50 25,6.7'/%3E%3Cpolygon points='50,50 75,6.7 100,50'/%3E%3Cpolygon points='50,50 75,93.3 25,93.3'/%3E%3C/g%3E%3C/svg%3E">
-<!-- Grin 3.33, copiado de https://github.com/saulossorio/grin/releases/tag/v3.33 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.34, copiado de https://github.com/saulossorio/grin/releases/tag/v3.34 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -104,7 +104,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.33 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.34 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1514,6 +1514,9 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 .table[data-cells] td:not(.sticky-col) { position: relative; }
 .table[data-cells] thead th[data-key] { cursor: default; user-select: none; -webkit-user-select: none; }
 .table[data-cells] tbody td.cell-selected, .table[data-cells] tbody tr:hover td.cell-selected, .table[data-cells] th.cell-selected { background: color-mix(in oklch, var(--primary) 16%, var(--surface)); }
+/* The row of the right-click menu, lightly marked while it is open; the menu opens at once, like those of the system */
+.table[data-cells] tbody tr.row-menu td:not(.cell-selected) { background: color-mix(in oklch, var(--primary) 9%, var(--surface)); }
+.cells-menu { position: fixed; animation: none; outline: none; }
 .table[data-cells] th.cell-selected { color: var(--foreground); }
 .table[data-cells] td.cell-selected .input { background: transparent; }
 .table[data-cells] .cell-selected::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 0 solid var(--primary); }
@@ -2291,6 +2294,8 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
    The button opens a popover (popover.js) with the list of problems; each problem has its action. No problem: nothing is shown. */
 .health { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: var(--radius-sm); background: transparent; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; transition: background-color var(--dur-fast); }
 .health:hover, .health[aria-expanded="true"] { background: var(--hover); }
+/* In a table with marked cells (data-cells) the level is text of the cell (span.health), so a click marks the cell */
+span.health, span.health:hover { background: transparent; cursor: inherit; }
 .health svg { width: 16px; height: 16px; flex-shrink: 0; }
 .health.crit { color: var(--crit-fg); } .health.warn { color: var(--warn-fg); } .health.info { color: var(--info-fg); }
 .health-list { width: min(360px, calc(100vw - 24px)); padding: 8px; gap: 0; }
@@ -2320,11 +2325,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.33 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.34 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.33';
+Grin.version = '3.34';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3720,11 +3725,16 @@ Object.assign(Grin, { setupTables });
 // grin:cellcopy (detail = { ...range, text }) before writing the clipboard, with text that the page may replace;
 // grin:cellrow (detail = { row }) when the keyboard reaches a row that is not on the page;
 // grin:cellopen (detail = { row, key }) on a double click or Enter on a cell, for the page to open the record.
+// Right click (or Ctrl+click on a Mac, or the menu key) on a cell: a menu with the actions of the row and the copy of the
+// marked cells. Inside the marked rectangle the marking stays; outside it, that cell is marked first. grin:cellmenu
+// (detail = { row, key, items }) comes before the menu opens: the page adds { label, icon, onSelect } to items, only
+// things such as open and edit, never archiving or deleting. preventDefault() keeps the browser's own menu.
 // The keys and the copy work with the focus on the page or in the table; a field or another control keeps its own keys.
 // The status goes to [data-cells-status] inside the same .table-wrap (or the element named by data-cells-status on the
 // table): number of cells and size, or count, sum and average for one numeric column. preventDefault() on
 // grin:cellselect leaves the status to the page. The selection survives a redraw with the same data-cells name.
 const { toast } = Grin;
+const { icon } = Grin;
 const state = new Map(); // data-cells name -> { a: [row, col], b: [row, col], column, copied }
 let active = null, drag = null;
 
@@ -3839,8 +3849,8 @@ const isField = (el) => el && el.matches && el.matches('input, select, textarea,
 
 document.addEventListener('pointerdown', (e) => {
   const t = tableOf(e.target);
-  if (!t) { if (active && !e.target.closest('[data-cells-status], .toasts')) clearCells(active); return; }
-  if (e.button !== 0 || e.target.closest('input, select, textarea, label, .col-resize, thead button')) return;
+  if (!t) { if (active && !e.target.closest('[data-cells-status], .toasts, .cells-menu')) clearCells(active); return; }
+  if (e.button !== 0 || (e.ctrlKey && isMac()) || e.target.closest('input, select, textarea, label, .col-resize, thead button')) return;
   const th = e.target.closest('thead th[data-key]'), td = e.target.closest('tbody td'), s = state.get(nameOf(t));
   if (th) { const c = heads(t).indexOf(th); selectCells(t, e.shiftKey && s && s.column ? [0, s.a[1]] : [0, c], [lastRow(t), c], { column: true }); drag = { t, column: true }; return; }
   if (!td) return;
@@ -3879,17 +3889,87 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ' ' && e.shiftKey && !mod) { e.preventDefault(); selectCells(t, [s.a[0], 0], [s.b[0], nc]); return; }
   if (e.key === ' ' && mod) { e.preventDefault(); selectCells(t, [0, s.a[1]], [nr, s.b[1]], { column: true }); }
 });
+// the text to copy, after the page had the chance to replace it in grin:cellcopy
+function textOf(t) {
+  const s = state.get(nameOf(t)), R = range(s), detail = { ...R, keys: heads(t).slice(R.c0, R.c1 + 1).map((h) => h.dataset.key), column: !!s.column, text: copyText(t) };
+  t.dispatchEvent(new CustomEvent('grin:cellcopy', { bubbles: true, detail }));
+  return detail.text;
+}
+const count = (t) => { const R = range(state.get(nameOf(t))); return (R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1); };
+const copied = (t) => { markCopied(t); toast(plural(count(t), 'célula copiada', 'células copiadas')); };
 document.addEventListener('copy', (e) => {
   const t = active && document.contains(active) ? active : null, s = t && state.get(nameOf(t));
   if (!s || !hasKeys(t)) return;
   const sel = getSelection(); if (sel && String(sel).trim()) return; // text marked with the mouse copies as text
-  const R = range(s), detail = { ...R, keys: heads(t).slice(R.c0, R.c1 + 1).map((h) => h.dataset.key), column: !!s.column, text: copyText(t) };
-  t.dispatchEvent(new CustomEvent('grin:cellcopy', { bubbles: true, detail }));
-  if (!detail.text) return;
-  e.preventDefault(); e.clipboardData.setData('text/plain', detail.text);
-  s.copied = true; paint(t);
-  const n = (R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1); toast(`${plural(n, 'célula copiada', 'células copiadas')}`);
+  const text = textOf(t); if (!text) return;
+  e.preventDefault(); e.clipboardData.setData('text/plain', text); copied(t);
 });
+
+// ---------- right-click menu ----------
+async function writeClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* no permission, or a page without https */ }
+  const ta = Object.assign(document.createElement('textarea'), { value: text }); ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* stays false */ } ta.remove(); return ok;
+}
+async function copyFromMenu(t) {
+  const text = textOf(t); if (!text) return;
+  if (await writeClipboard(text)) copied(document.contains(t) ? t : active || t); else toast('Não foi possível copiar.', { type: 'crit' });
+}
+let menu = null; // { el, tr, focus }
+function closeCellsMenu(returnFocus) {
+  if (!menu) return;
+  const { el, tr, focus } = menu; menu = null; el.remove(); tr.classList.remove('row-menu');
+  if (returnFocus && focus && focus !== document.body && document.contains(focus)) focus.focus({ preventScroll: true });
+}
+function openCellsMenu(t, tr, items, x, y) {
+  closeCellsMenu();
+  const el = Object.assign(document.createElement('div'), { className: 'menu cells-menu', tabIndex: -1 });
+  el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Ações da linha');
+  for (const it of items) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item' }), label = Object.assign(document.createElement('span'), { className: 'menu-label', textContent: it.label });
+    b.setAttribute('role', 'menuitem'); b.innerHTML = it.icon ? icon(it.icon) : ''; b.append(label);
+    if (it.kbd) b.append(Object.assign(document.createElement('kbd'), { textContent: it.kbd }));
+    b.addEventListener('click', () => { closeCellsMenu(true); it.onSelect(); }); el.append(b);
+  }
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  document.body.append(el);
+  const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  el.style.left = `${Math.max(8, Math.min(x, vw - r.width - 8))}px`;
+  el.style.top = `${y + r.height + 8 <= vh ? y : Math.max(8, y - r.height)}px`;
+  tr.classList.add('row-menu'); menu = { el, tr, focus: document.activeElement }; el.focus({ preventScroll: true });
+}
+document.addEventListener('contextmenu', (e) => {
+  let t = tableOf(e.target), td = t && e.target.closest('tbody td'), x = e.clientX, y = e.clientY;
+  if (!t && active && e.button !== 2 && !e.ctrlKey && document.contains(active) && state.has(nameOf(active)) && hasKeys(active)) { // the menu key, with a cell marked
+    const s = state.get(nameOf(active)), cols = cellsByRow(active).map.get(s.b[0]); td = cols && cols[s.b[1]]; if (!td) return;
+    t = active; const r = td.getBoundingClientRect(); x = r.left + 12; y = r.bottom;
+  }
+  closeCellsMenu();
+  if (!td || isField(e.target) || e.target.closest('label')) return; // a field keeps the browser's menu, with paste and spelling
+  const c = colOf(t, td), tr = td.parentElement, row = rowOf(t, tr), items = []; if (c < 0) return;
+  if (!t.dispatchEvent(new CustomEvent('grin:cellmenu', { bubbles: true, cancelable: true, detail: { row, key: heads(t)[c].dataset.key, items } }))) return;
+  e.preventDefault();
+  if (!td.classList.contains('cell-selected')) selectCells(t, [row, c], [row, c]); else active = t;
+  const n = count(t), now = document.contains(t) ? t : active, line = document.contains(tr) ? tr : bodyRows(now).find((l) => rowOf(now, l) === row);
+  openCellsMenu(now, line, [...items, { label: n === 1 ? 'Copiar célula' : `Copiar ${fmt(n)} células`, icon: 'copy', kbd: isMac() ? '⌘C' : 'Ctrl+C', onSelect: () => copyFromMenu(now) }], x, y);
+});
+// while the menu is open, a click outside only closes it and the marking stays, as in the menus of the system
+document.addEventListener('pointerdown', (e) => {
+  if (!menu || menu.el.contains(e.target)) return;
+  closeCellsMenu(); if (e.button !== 0 || (e.ctrlKey && isMac())) return;
+  e.stopImmediatePropagation();
+  const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, { capture: true, once: true });
+  document.addEventListener('pointerup', () => setTimeout(() => document.removeEventListener('click', stop, true), 0), { capture: true, once: true });
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (!menu) return;
+  const els = [...menu.el.querySelectorAll('.menu-item')], i = els.indexOf(document.activeElement), n = els.length;
+  const to = { ArrowDown: (i + 1) % n, ArrowUp: i < 1 ? n - 1 : i - 1, Home: 0, End: n - 1 }[e.key];
+  if (to != null) els[to].focus(); else if (e.key === 'Escape' || e.key === 'Tab') closeCellsMenu(true); else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+addEventListener('scroll', (e) => { if (menu && !menu.el.contains(e.target)) closeCellsMenu(); }, true);
+for (const ev of ['resize', 'blur', 'hashchange']) addEventListener(ev, () => closeCellsMenu());
 
 // setupCells() repaints the selection after the page redraws a table with the same data-cells name
 function setupCells(root = document) { root.querySelectorAll('table.table[data-cells]').forEach((t) => { if (state.has(nameOf(t))) { if (active && !document.contains(active) && nameOf(active) === nameOf(t)) active = t; paint(t); announce(t); const s = state.get(nameOf(t)); if (s.scroll) { s.scroll = false; reveal(t); } } }); }
@@ -5058,7 +5138,7 @@ details[open]::details-content { block-size: auto; }
 /* ===================== MOTOR DE CÁLCULO (sem DOM) ===================== */
 const VERSAO_DADOS = 1;
 // versão do Vezen, à vista ao lado do nome, no menu: a mesma do package.json e do CHANGELOG (o teste motor-periodo confere)
-const VERSAO_APP = '4.52.4';
+const VERSAO_APP = '4.53.0';
 const Z90 = 1.2816;
 const ENQUADRAMENTOS = ['MEI', 'ME', 'EPP', 'Simples'];
 // etapas da despesa pública: a liquidada é o gasto do ano; as outras ficam acima (dotação, empenho) ou abaixo (pago) e somam incerteza
@@ -10980,6 +11060,12 @@ document.addEventListener('grin:cellcopy', e => {
   if (d.column) linhas.unshift(cols.map(c => c.t).join('\t'));
   d.text = linhas.join('\r\n');
 });
+// botão direito: abrir a empresa como análise, quando o nome também abre; o Grin acrescenta a cópia
+document.addEventListener('grin:cellmenu', e => {
+  if (!e.target.closest('#lote-tab')) return;
+  const b = e.target.querySelector(`tr[data-row="${e.detail.row}"] [data-acao="abrir-linha"]`);
+  if (b) e.detail.items.push({ label: 'Abrir análise', icon: 'eye', onSelect: () => b.click() });
+});
 // a célula ativa fora da página: muda de página
 document.addEventListener('grin:cellrow', e => {
   if (!e.target.closest('#lote-tab')) return;
@@ -13004,7 +13090,7 @@ function telaAjuda() {
     ${h2('receita')}<p>Etapas Empresa, Receita líquida, Estimativa da receita (quando os funcionários entram na receita) e, nas subsidiárias, Receita global do grupo. No Brasil, a busca pelo CNPJ, com a lupa dentro do campo, traz nome, estado, município, natureza e segmento pela Receita Federal, a receita oficial (CVM, Banco Central, ANS ou SUSEP) e, nas companhias abertas, os funcionários. A busca preenche só os campos vazios.</p>
     ${h2('ti')}<p>Primeiro o método, entre os do país da empresa, e o que estimar: CAPEX e OPEX, só CAPEX ou só OPEX. As etapas: Empresa, Porte (só sem receita), gasto de TI conhecido, equipe de TI e usuários de computador.</p>
     ${h2('resultado')}<p>Os caminhos do cálculo, a faixa, a receita, os ajustes e a projeção. O resumo para copiar fica no menu da análise e no resultado.</p>
-    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI: depois do país (Brasil), a aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Em Digitar, cada coluna do Excel vai numa caixa, com as linhas numeradas na mesma ordem: CNPJ (obrigatório) e Funcionários, mais Receita, Profissionais de TI e Gasto de TI do último ano fechado pelos botões ao lado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado é uma tabela de uma linha por empresa, com a coluna Empresa fixa à esquerda: o ícone ao lado do título da coluna ordena (do maior para o menor nos números, de A a Z nos textos; o terceiro clique volta à ordem da lista), a borda do título muda a largura e o nome abre a empresa como análise. As células se marcam como no Excel: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o clique no título, a coluna inteira (todas as linhas filtradas, não só a página); Shift+Espaço, as linhas; Ctrl+A, tudo. Ctrl+C (⌘C no Mac) copia as células marcadas separadas por tabulação, com os números sem formato, para colar no Excel; com uma coluna de números marcada, o pé da tabela mostra a soma e a média. O resultado também tem filtro e exportação em Excel ou CSV.</p>
+    ${h2('listas')}<p>Estima uma lista de empresas de uma vez. A entrada fica em Receita e em Investimento em TI: depois do país (Brasil), a aba Uma lista, ao lado de Uma empresa; Listas guarda as listas já estimadas. Em Digitar, cada coluna do Excel vai numa caixa, com as linhas numeradas na mesma ordem: CNPJ (obrigatório) e Funcionários, mais Receita, Profissionais de TI e Gasto de TI do último ano fechado pelos botões ao lado. O número colado vale no lugar do oficial. A outra entrada é uma planilha (relatório do CRM, Excel ou CSV). Os CNPJs são buscados na Receita Federal, na CVM, no IF.data, na ANS e na SUSEP. O resultado é uma tabela de uma linha por empresa, com a coluna Empresa fixa à esquerda: o ícone ao lado do título da coluna ordena (do maior para o menor nos números, de A a Z nos textos; o terceiro clique volta à ordem da lista), a borda do título muda a largura e o nome abre a empresa como análise. As células se marcam como no Excel: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o clique no título, a coluna inteira (todas as linhas filtradas, não só a página); Shift+Espaço, as linhas; Ctrl+A, tudo. Ctrl+C (⌘C no Mac) copia as células marcadas separadas por tabulação, com os números sem formato, para colar no Excel; com uma coluna de números marcada, o pé da tabela mostra a soma e a média. O botão direito numa célula abre um menu com abrir a análise da empresa e copiar as células marcadas. O resultado também tem filtro e exportação em Excel ou CSV.</p>
     ${h2('empresas')}<p>As análises salvas, com exportação em Excel e o backup em .json no menu da tela. A análise só de receita aparece com "Não estimado" no investimento em TI.</p>
     ${h2('personalizado')}<p>Método calculado sobre uma lista de empresas enviada, com segmento, receita, gasto de TI e funcionários obrigatórios: receita líquida × o percentual de TI medido na lista, por segmento e estado. Uma lista só, de um país.</p>
     ${h2('paises')}<p>Cada país tem os seus métodos e as suas fontes de busca pela identificação fiscal. A análise nova começa pela escolha do país, e o passo Investimento em TI mostra só os métodos desse país.</p>
